@@ -1,8 +1,9 @@
 Resumo:
-Ana vira um símbolo de IA no lugar da foto, em todos os painéis
+Ana vira um cristal de IA com hexágonos no lugar da foto, em todos os painéis
 
 Descrição:
-- A foto da Ana foi trocada por um símbolo de IA: esfera escura com anéis em órbita e uma centelha no centro.
+- A foto da Ana foi trocada por um símbolo de IA em forma de cristal: facetas e hexágonos, como a pirâmide de vidro do Louvre.
+- Linhas de luz correm pelo cristal e o núcleo no centro fica aceso.
 - O símbolo aparece no centro do mapa de cada painel, no botão e na janela de conversa da Ana.
 - As cores acompanham o painel e o símbolo se mexe mais rápido quando a Ana está pensando ou respondendo.
 - Sem mudança de dados, rotas ou configuração.

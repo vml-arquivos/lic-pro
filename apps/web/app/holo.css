@@ -628,16 +628,38 @@
   transform-origin: 50% 50%;
 }
 
-.ana-anel-externo {
-  animation: ana-girar calc(46s / var(--ana-vel, 1)) linear infinite;
+.ana-cristal {
+  animation: ana-girar calc(70s / var(--ana-vel, 1)) linear infinite;
 }
 
-.ana-anel-medio {
-  animation: ana-girar calc(28s / var(--ana-vel, 1)) linear infinite reverse;
+.ana-aro {
+  animation: ana-girar calc(44s / var(--ana-vel, 1)) linear infinite reverse;
 }
 
-.ana-anel-interno {
-  animation: ana-girar calc(16s / var(--ana-vel, 1)) linear infinite;
+.ana-aro-menor {
+  animation: ana-girar calc(12s / var(--ana-vel, 1)) linear infinite;
+}
+
+.ana-grade {
+  animation: ana-cintilar-grade 7s ease-in-out infinite;
+}
+
+.ana-faceta {
+  animation: ana-brilhar calc(5s / var(--ana-vel, 1)) ease-in-out infinite;
+  fill-opacity: 0.1;
+}
+
+.ana-ponto {
+  animation: ana-cintilar calc(3.4s / var(--ana-vel, 1)) ease-in-out infinite;
+}
+
+.ana-pulso {
+  animation: ana-correr calc(6s / var(--ana-vel, 1)) linear infinite;
+}
+
+.ana-pulso-b {
+  animation-direction: reverse;
+  animation-delay: -3s;
 }
 
 /* O núcleo acompanha o ponteiro, de leve, como se olhasse. */
@@ -662,7 +684,9 @@
   --ana-vel: 4;
 }
 
-.ana-avatar-mini .ana-anel-externo {
+.ana-avatar-mini .ana-grade,
+.ana-avatar-mini .ana-aro,
+.ana-avatar-mini .ana-aro-menor {
   display: none;
 }
 
@@ -704,6 +728,33 @@
   }
 }
 
+@keyframes ana-brilhar {
+  50% {
+    fill-opacity: 0.5;
+  }
+}
+
+@keyframes ana-cintilar {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes ana-cintilar-grade {
+  50% {
+    stroke-opacity: 0.45;
+  }
+}
+
+@keyframes ana-correr {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @keyframes ana-pulsar {
   50% {
     transform: scale(1.1);
@@ -734,7 +785,9 @@
     animation: none;
   }
 
-  .ana-simbolo g {
+  .ana-simbolo g,
+  .ana-simbolo path,
+  .ana-simbolo circle {
     animation: none;
   }
 
