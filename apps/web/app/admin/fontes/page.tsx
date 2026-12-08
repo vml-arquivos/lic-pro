@@ -1,0 +1,18 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { SourcesAdmin } from './SourcesAdmin';
+
+export const metadata = {
+  title: 'Fontes de dados | Licita Pro',
+  description: 'Situação da coleta de editais nas fontes públicas.',
+};
+
+export default async function SourcesPage() {
+  await requireArea('administracao');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel admin" title="Fontes de dados" />
+      <SourcesAdmin />
+    </main>
+  );
+}

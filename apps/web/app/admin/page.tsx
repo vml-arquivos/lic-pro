@@ -1,0 +1,20 @@
+import { requireArea } from '../../lib/session';
+import { AreaHub } from '../components/AreaHub';
+import { PageHeader } from '../components/ui';
+import { AdminOverview } from './AdminOverview';
+
+export const metadata = {
+  title: 'Painel admin | Licita Pro',
+  description: 'Visão geral da operação: empresas, assinaturas e coleta de editais.',
+};
+
+export default async function AdminPage() {
+  await requireArea('administracao');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel admin" title="Visão geral" />
+      <AreaHub area="administracao" />
+      <AdminOverview modulo="profissional" />
+    </main>
+  );
+}

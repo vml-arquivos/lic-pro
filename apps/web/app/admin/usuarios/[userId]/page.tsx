@@ -1,0 +1,30 @@
+import { requireArea } from '../../../../lib/session';
+import { PageHeader } from '../../../components/ui';
+import { FichaUsuario } from './FichaUsuario';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Ficha do usuário | Licita Pro',
+  description: 'Dados, acessos, buscas e histórico de um usuário.',
+};
+
+export default async function UserFichaPage({
+  params,
+  searchParams,
+}: Readonly<{
+  params: { userId: string };
+  searchParams: { editar?: string };
+}>) {
+  const session = await requireArea('administracao');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel admin" title="Ficha do usuário" />
+      <FichaUsuario
+        userId={params.userId}
+        selfId={session.id}
+        startEditing={searchParams.editar === '1'}
+      />
+    </main>
+  );
+}

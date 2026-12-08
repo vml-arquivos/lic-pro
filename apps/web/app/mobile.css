@@ -1,0 +1,957 @@
+/*
+ * Celular (até 42rem): visual de aplicativo, enxuto, tudo no mesmo lugar.
+ * Carregado por último. No computador nada muda: os elementos só do celular ficam ocultos aqui.
+ * Nenhuma função some: o que sai da vista fica a um toque (menu, filtros, cartões).
+ */
+
+/* Só no celular: escondidos fora dele ------------------------------------------------------- */
+.mc-barra,
+.mc-fundo,
+.mc-folha,
+.rd-filtros-toggle {
+  display: none;
+}
+
+.rd-facets-toggle {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: default;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+@media (max-width: 42rem) {
+  :root {
+    --mc-barra: 3.6rem;
+    --mc-topo: 3.25rem;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* 1. Estrutura ---------------------------------------------------------------------------- */
+  :root:root .app-sidebar {
+    display: none;
+  }
+
+  :root:root .app-shell-body {
+    padding-bottom: calc(var(--mc-barra) + env(safe-area-inset-bottom) + 0.5rem);
+  }
+
+  /* 2. Cabeçalho compacto ------------------------------------------------------------------- */
+  :root:root:root .app-topbar {
+    gap: 0.5rem;
+    min-height: var(--mc-topo);
+    padding: 0.3rem 0.85rem;
+  }
+
+  :root:root:root .topbar-title {
+    min-width: 0;
+  }
+
+  :root:root:root .topbar-title strong {
+    display: block;
+    font-size: 1.05rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root:root:root .topbar-title small,
+  :root:root:root .area-pill:not(.area-pill-view) {
+    display: none;
+  }
+
+  :root:root:root .topbar-actions {
+    flex-shrink: 0;
+    gap: 0.4rem;
+  }
+
+  :root:root:root .area-pill-view {
+    font-size: 0.66rem;
+    max-width: 6.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 3. Barra inferior ----------------------------------------------------------------------- */
+  :root:root .mc-barra {
+    align-items: stretch;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--lc-line, #e5e7f2);
+    bottom: 0;
+    box-shadow: 0 -8px 24px -18px rgba(28, 27, 79, 0.5);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: calc(var(--mc-barra) + env(safe-area-inset-bottom));
+    left: 0;
+    padding: 0.25rem 0.25rem env(safe-area-inset-bottom);
+    position: fixed;
+    right: 0;
+    z-index: 40;
+  }
+
+  :root:root .mc-aba {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: 0.8rem;
+    color: var(--lc-muted-text, #6b7090);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    gap: 0.15rem;
+    justify-content: center;
+    line-height: 1.1;
+    min-width: 0;
+    padding: 0.2rem 0.1rem;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :root:root .mc-aba span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root:root .mc-aba svg {
+    height: 1.4rem;
+    width: 1.4rem;
+  }
+
+  :root:root .mc-aba.ativa {
+    background: var(--lc-primary-soft, #eef0ff);
+    color: var(--lc-primary-strong, #3f3fa8);
+  }
+
+  :root:root .mc-aba:active {
+    transform: scale(0.96);
+  }
+
+  /* 4. Folha do menu ------------------------------------------------------------------------ */
+  :root:root .mc-fundo {
+    background: rgba(9, 11, 37, 0.45);
+    display: block;
+    inset: 0;
+    position: fixed;
+    z-index: 58;
+  }
+
+  :root:root .mc-folha {
+    background: #fff;
+    border-radius: 1.25rem 1.25rem 0 0;
+    bottom: 0;
+    box-shadow: 0 -20px 50px -20px rgba(9, 11, 37, 0.5);
+    display: flex;
+    flex-direction: column;
+    left: 0;
+    max-height: 88dvh;
+    position: fixed;
+    right: 0;
+    z-index: 59;
+  }
+
+  :root:root .mc-folha[hidden] {
+    display: none;
+  }
+
+  .mc-folha-topo {
+    align-items: center;
+    border-bottom: 1px solid var(--lc-line, #e5e7f2);
+    display: flex;
+    justify-content: space-between;
+    padding: 0.85rem 1rem 0.7rem;
+  }
+
+  .mc-folha-topo div {
+    display: grid;
+    min-width: 0;
+  }
+
+  :root:root:root .mc-folha-topo strong {
+    font-size: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mc-folha-topo small {
+    color: var(--lc-muted-text, #6b7090);
+    font-size: 0.78rem;
+  }
+
+  .mc-fechar {
+    background: var(--lc-primary-soft, #eef0ff);
+    border: 0;
+    border-radius: 50%;
+    color: var(--lc-primary-strong, #3f3fa8);
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 1.5rem;
+    height: 2.5rem;
+    line-height: 1;
+    width: 2.5rem;
+  }
+
+  .mc-folha-corpo {
+    -webkit-overflow-scrolling: touch;
+    display: grid;
+    gap: 0.9rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.8rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  :root:root:root .mc-grupo h2 {
+    color: var(--lc-muted-text, #6b7090);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.4rem;
+    text-transform: uppercase;
+  }
+
+  .mc-itens {
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mc-item {
+    align-items: center;
+    background: #f6f7fd;
+    border: 1px solid transparent;
+    border-radius: 0.85rem;
+    color: var(--lc-ink, #14163a);
+    display: flex;
+    font-size: 0.85rem;
+    font-weight: 700;
+    gap: 0.55rem;
+    line-height: 1.2;
+    min-height: 2.9rem;
+    padding: 0.5rem 0.7rem;
+    text-decoration: none;
+  }
+
+  .mc-item svg {
+    color: var(--lc-primary, #4f46e5);
+    flex-shrink: 0;
+  }
+
+  .mc-item.ativo {
+    background: var(--lc-primary-soft, #eef0ff);
+    border-color: #c9ceff;
+    color: var(--lc-primary-strong, #3f3fa8);
+  }
+
+  .mc-extras:empty {
+    display: none;
+  }
+
+  .mc-extras .view-as {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .mc-extras .sidebar-label {
+    color: var(--lc-muted-text, #6b7090);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  .mc-extras .painel-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mc-extras .painel-links li {
+    background: #f6f7fd;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    padding: 0.4rem 0.8rem;
+  }
+
+  .mc-extras .audience-select {
+    min-height: 2.75rem;
+    width: 100%;
+  }
+
+  .mc-sair {
+    background: #fff;
+    border: 1px solid var(--lc-line, #e5e7f2);
+    border-radius: 0.85rem;
+    color: #b42318;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 800;
+    min-height: 2.9rem;
+  }
+
+  /* 5. Página: margens enxutas, título sem enfeite ------------------------------------------- */
+  :root:root:root .ui-page {
+    margin: 0;
+    max-width: none;
+    padding: 0.85rem 0.85rem 1.5rem;
+    width: 100%;
+  }
+
+  :root:root:root .ui-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+    justify-content: flex-start;
+    margin-bottom: 0.8rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  :root:root:root .ui-header .eyebrow {
+    display: none;
+  }
+
+  :root:root:root .ui-header > div,
+  :root:root:root .ui-header h1 {
+    margin-inline: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  :root:root:root .ui-header h1 {
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  :root:root:root .ui-header .ui-meta {
+    font-size: 0.82rem;
+    margin: 0.15rem 0 0;
+  }
+
+  :root:root:root .ui-header-actions {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  }
+
+  :root:root:root .ui-panel {
+    border-radius: 1rem;
+    margin-bottom: 0.75rem;
+    padding: 0.85rem;
+  }
+
+  :root:root:root .ui-panel h2 {
+    font-size: 1.02rem;
+  }
+
+  :root:root:root .ui-kpis {
+    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0.75rem;
+  }
+
+  :root:root:root .ui-kpi {
+    padding: 0.65rem 0.75rem;
+  }
+
+  :root:root:root .ui-kpi strong {
+    font-size: 1.35rem;
+  }
+
+  :root:root:root .ui-kpi small,
+  :root:root:root .ui-kpi p {
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  /* Telas mais antigas (conta, empresa, módulos): cabeçalho curto, sem texto de apoio. */
+  :root:root:root :is(.account-heading, .module-heading, .workspace-heading) {
+    margin-bottom: 0.7rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  :root:root:root :is(.account-heading, .module-heading, .workspace-heading) .eyebrow,
+  :root:root:root :is(.account-heading, .module-heading, .workspace-heading) p,
+  :root:root:root .account-heading > button {
+    display: none;
+  }
+
+  :root:root:root :is(.account-heading, .module-heading, .workspace-heading) h1 {
+    font-size: 1.3rem;
+    margin: 0;
+  }
+
+  :root:root:root :is(.account-page, .dashboard-page, .module-page, .workspace-page) {
+    margin: 0;
+    max-width: none;
+    padding: 0.85rem 0.85rem 1.5rem;
+  }
+
+  :root:root:root .page-heading .eyebrow,
+  :root:root:root .back-link {
+    display: none;
+  }
+
+  :root:root:root .dashboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 6. Abas de Licitações: faixa fixa embaixo do cabeçalho ----------------------------------- */
+  :root:root:root .lic-nav {
+    background: rgba(246, 247, 253, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--lc-line, #e5e7f2);
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0 -0.85rem 0.8rem;
+    overflow-x: auto;
+    padding: 0 0.5rem;
+    position: sticky;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    top: var(--mc-topo);
+    z-index: 15;
+  }
+
+  :root:root:root .lic-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root:root:root .lic-nav-item {
+    flex-shrink: 0;
+    font-size: 0.88rem;
+    padding: 0.7rem 0.8rem;
+    scroll-snap-align: center;
+    white-space: nowrap;
+  }
+
+  :root:root:root :is(.lic-nav, .an-tabs) {
+    margin-inline: -0.85rem;
+    padding-inline: 0.85rem;
+  }
+
+  /* Indicadores do Alerta de Licitações: faixa baixa que rola para o lado. */
+  :root:root:root .rd-painel .ui-kpis {
+    align-items: start;
+    grid-auto-columns: minmax(8.5rem, 40%);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    margin-inline: -0.85rem;
+    padding: 0.1rem 0.85rem 0.4rem;
+    scroll-padding-inline: 0.85rem;
+  }
+
+  :root:root:root .rd-painel .rd-kpi-button {
+    align-self: start;
+    display: block;
+    height: auto;
+  }
+
+  /* Título repetido: o cabeçalho de cima já diz onde você está. */
+  :root:root:root .ui-header[data-igual-ao-topo] > div:first-child {
+    display: none;
+  }
+
+  :root:root:root .ui-header[data-igual-ao-topo]:not(:has(.ui-header-actions)) {
+    display: none;
+  }
+
+  /* 7. Botão do Hexa: redondo, pequeno, acima da barra ---------------------------------------- */
+  :root:root .ana-widget {
+    bottom: calc(var(--mc-barra) + env(safe-area-inset-bottom) + 0.7rem);
+    right: 0.8rem;
+  }
+
+  :root:root .ana-widget:not(.open) .ana-fab,
+  :root:root[data-ana-hub] .ana-widget:not(.open) .ana-fab {
+    align-items: center;
+    display: inline-flex;
+    font-size: 0;
+    height: 3rem;
+    justify-content: center;
+    padding: 0;
+    width: 3rem;
+  }
+
+  :root:root .ana-widget:not(.open) .ana-fab .ana-avatar {
+    height: 2.6rem;
+    margin: 0;
+    width: 2.6rem;
+  }
+
+  :root:root .ana-widget.open:not(.centro) .ana-panel {
+    max-height: 60dvh;
+    overflow-y: auto;
+    width: min(22rem, calc(100vw - 1.6rem));
+  }
+
+  /* 8. Início: sem a foto grande; atalhos como ícones de aplicativo --------------------------- */
+  :root:root:root .hub {
+    margin-bottom: 0.9rem;
+  }
+
+  :root:root:root .hub-core,
+  :root:root:root .hub-lines {
+    display: none;
+  }
+
+  :root:root:root .hub-stage {
+    gap: 0;
+  }
+
+  :root:root:root .hub-nodes {
+    gap: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :root:root:root .hub-node {
+    align-items: center;
+    border-radius: 1rem;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    justify-content: flex-start;
+    padding: 0.7rem 0.3rem 0.6rem;
+    position: relative;
+    text-align: center;
+  }
+
+  :root:root:root .hub-node-icon {
+    height: 2.4rem;
+    width: 2.4rem;
+  }
+
+  :root:root:root .hub-node-text strong {
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  :root:root:root .hub-node-text small {
+    display: none;
+  }
+
+  :root:root:root .hub-node-badge {
+    margin: 0;
+    position: absolute;
+    right: 0.35rem;
+    top: 0.35rem;
+  }
+
+  :root:root:root .hub-cta {
+    display: none;
+  }
+
+  /* 9. Alerta de Licitações: filtros recolhidos, cartões compactos ---------------------------- */
+  :root:root:root .rd-filtros-toggle {
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--lc-line, #e5e7f2);
+    border-radius: 0.9rem;
+    box-shadow: 0 6px 18px -14px rgba(28, 27, 79, 0.5);
+    color: var(--lc-ink, #14163a);
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 800;
+    justify-content: space-between;
+    margin: 0 0 0.6rem;
+    min-height: 2.9rem;
+    padding: 0.5rem 0.9rem;
+    width: 100%;
+  }
+
+  :root:root:root .rd-filtros-toggle small {
+    background: var(--lc-primary-soft, #eef0ff);
+    border-radius: 999px;
+    color: var(--lc-primary-strong, #3f3fa8);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 0.15rem 0.6rem;
+  }
+
+  :root:root:root .rd-filtros-corpo[data-aberto='nao'] {
+    display: none;
+  }
+
+  :root:root:root .rd-atalhos {
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin: 0 -0.85rem 0.7rem;
+    overflow-x: auto;
+    padding: 0 0.85rem;
+    scrollbar-width: none;
+  }
+
+  :root:root:root .rd-atalhos::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root:root:root .rd-atalhos-rotulo {
+    display: none;
+  }
+
+  :root:root:root .rd-atalho {
+    flex-shrink: 0;
+    font-size: 0.82rem;
+    min-height: 2.4rem;
+    white-space: nowrap;
+  }
+
+  :root:root:root .rd-layout {
+    gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:root:root .rd-main {
+    min-width: 0;
+  }
+
+  :root:root:root .rd-facets {
+    border-radius: 0.9rem;
+    padding: 0.2rem 0.9rem;
+  }
+
+  :root:root:root .rd-facets h2 {
+    margin: 0;
+  }
+
+  :root:root:root .rd-facets-toggle {
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 800;
+    min-height: 2.6rem;
+    position: relative;
+    width: 100%;
+  }
+
+  :root:root:root .rd-facets-toggle::after {
+    content: '▾';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  :root:root:root .rd-facets[data-aberto='sim'] .rd-facets-toggle::after {
+    content: '▴';
+  }
+
+  :root:root:root .rd-facets[data-aberto='nao'] > section {
+    display: none;
+  }
+
+  :root:root:root .rd-facets[data-aberto='sim'] {
+    padding-bottom: 0.8rem;
+  }
+
+  :root:root:root .rd-toolbar {
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  :root:root:root .rd-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  :root:root:root .rd-toolbar-actions {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root:root:root .rd-order {
+    grid-column: 1 / -1;
+  }
+
+  :root:root:root .rd-order select {
+    width: 100%;
+  }
+
+  :root:root:root .rd-toolbar-actions .ui-btn {
+    font-size: 0.82rem;
+    justify-content: center;
+    padding-inline: 0.4rem;
+  }
+
+  :root:root:root .rd-save {
+    flex-wrap: nowrap;
+    margin-bottom: 0.6rem;
+  }
+
+  :root:root:root .rd-save input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  :root:root:root .rd-save .ui-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  :root:root:root .rd-list {
+    gap: 0.6rem;
+  }
+
+  :root:root:root .rd-card {
+    border-radius: 1rem;
+    gap: 0.45rem;
+    padding: 0.8rem;
+  }
+
+  :root:root:root .rd-card-topo {
+    order: 0;
+  }
+
+  :root:root:root .rd-card .rd-descricao {
+    font-size: 0.98rem;
+    line-height: 1.3;
+    order: 1;
+  }
+
+  :root:root:root .rd-card .rd-infos-topo {
+    order: 2;
+  }
+
+  :root:root:root .rd-card .rd-infos:not(.rd-infos-topo) {
+    order: 3;
+  }
+
+  :root:root:root .rd-card .rd-card-acoes,
+  :root:root:root .rd-card .rd-painel,
+  :root:root:root .rd-card .rd-painel-msg {
+    order: 4;
+  }
+
+  :root:root:root .rd-infos {
+    gap: 0.45rem 0.8rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.55rem 0.7rem;
+  }
+
+  :root:root:root .rd-info-largo {
+    grid-column: 1 / -1;
+  }
+
+  :root:root:root .rd-info dt {
+    font-size: 0.62rem;
+  }
+
+  :root:root:root .rd-info dd {
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  :root:root:root .rd-info-destaque dd {
+    font-size: 0.9rem;
+  }
+
+  :root:root:root .rd-card-acoes {
+    gap: 0.4rem;
+    padding-top: 0.55rem;
+  }
+
+  :root:root:root .rd-acoes-principais {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  :root:root:root .rd-acoes-principais .ui-btn {
+    font-size: 0.82rem;
+    justify-content: center;
+    min-height: 2.6rem;
+    padding-inline: 0.5rem;
+    text-align: center;
+  }
+
+  :root:root:root .rd-acoes-extra {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  :root:root:root .rd-link-btn {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.6rem;
+  }
+
+  :root:root:root .rd-painel {
+    max-width: none;
+    position: static;
+  }
+
+  /* Quadro de decisão */
+  :root:root:root .qd-filtros {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root:root:root .qd-filtros label {
+    min-width: 0;
+  }
+
+  :root:root:root .qd-filtros select,
+  :root:root:root .qd-filtros input:not([type='checkbox']) {
+    width: 100%;
+  }
+
+  :root:root:root .qd-card {
+    padding: 0.8rem;
+  }
+
+  :root:root:root .qd-fatos {
+    gap: 0.4rem 0.8rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root:root:root .qd-fatos dd {
+    font-size: 0.84rem;
+    line-height: 1.25;
+  }
+
+  /* 10. Tabelas viram cartões ---------------------------------------------------------------- */
+  :root:root:root .ui-table-wrap {
+    overflow-x: visible;
+  }
+
+  :root:root:root table.ui-table,
+  :root:root:root table.module-table,
+  :root:root:root table.lead-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  :root:root:root table.ui-table thead,
+  :root:root:root table.module-table thead,
+  :root:root:root table.lead-table thead {
+    display: none;
+  }
+
+  :root:root:root table.ui-table tbody,
+  :root:root:root table.module-table tbody,
+  :root:root:root table.lead-table tbody {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  :root:root:root table.ui-table tr,
+  :root:root:root table.module-table tr,
+  :root:root:root table.lead-table tr {
+    background: #fff;
+    border: 1px solid var(--lc-line, #e5e7f2);
+    border-radius: 0.9rem;
+    display: grid;
+    padding: 0.3rem 0.8rem;
+  }
+
+  :root:root:root table.ui-table td,
+  :root:root:root table.module-table td,
+  :root:root:root table.lead-table td {
+    align-items: baseline;
+    border: 0;
+    border-bottom: 1px solid var(--lc-line, #eef0f7);
+    display: grid;
+    font-size: 0.86rem;
+    gap: 0.6rem;
+    grid-template-columns: minmax(0, 6.2rem) minmax(0, 1fr);
+    padding: 0.35rem 0;
+    word-break: break-word;
+  }
+
+  :root:root:root table.ui-table td:last-child,
+  :root:root:root table.module-table td:last-child,
+  :root:root:root table.lead-table td:last-child {
+    border-bottom: 0;
+  }
+
+  :root:root:root table.ui-table td::before,
+  :root:root:root table.module-table td::before,
+  :root:root:root table.lead-table td::before {
+    color: var(--lc-muted-text, #6b7090);
+    content: attr(data-label);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  :root:root:root table.ui-table td:not([data-label])::before,
+  :root:root:root table.module-table td:not([data-label])::before,
+  :root:root:root table.lead-table td:not([data-label])::before {
+    content: none;
+  }
+
+  :root:root:root table.ui-table td:not([data-label]),
+  :root:root:root table.module-table td:not([data-label]),
+  :root:root:root table.lead-table td:not([data-label]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:root:root .ui-alert {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    padding: 0.6rem 0.8rem;
+  }
+
+  /* 11. Toque: alvos de 44 px e campos sem zoom ---------------------------------------------- */
+  :root:root:root .ui-btn,
+  :root:root:root button.ui-btn,
+  :root:root:root a.ui-btn {
+    min-height: 2.75rem;
+  }
+
+  :root:root:root .ui-btn-small {
+    min-height: 2.5rem;
+  }
+
+  :root:root:root input[type='checkbox'],
+  :root:root:root input[type='radio'] {
+    height: 1.2rem;
+    width: 1.2rem;
+  }
+
+  /* Rolagem horizontal da página nunca: o que for largo fica dentro do seu cartão. */
+  :root:root:root .app-shell-content,
+  :root:root:root .ui-page {
+    max-width: 100vw;
+    min-width: 0;
+  }
+
+  :root:root:root .app-shell-content img,
+  :root:root:root .app-shell-content video,
+  :root:root:root .app-shell-content canvas,
+  :root:root:root .app-shell-content svg {
+    max-width: 100%;
+  }
+
+  :root:root:root pre,
+  :root:root:root code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}

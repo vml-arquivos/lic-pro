@@ -1,0 +1,19 @@
+import { requireArea } from '../../lib/session';
+import { PageHeader } from '../components/ui';
+import { MentorAlunos } from './MentorAlunos';
+
+export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Meus alunos | Licita Pro',
+  description: 'Acompanhamento dos alunos do curso.',
+};
+
+export default async function MentorPage() {
+  await requireArea('administracao', 'curso', 'mentor');
+  return (
+    <div className="ui-page">
+      <PageHeader eyebrow="Mentoria" title="Meus alunos" />
+      <MentorAlunos />
+    </div>
+  );
+}

@@ -1,0 +1,20 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { SubscribersAdmin } from './SubscribersAdmin';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Assinantes | Licita Pro',
+  description: 'Empresas em teste grátis e com plano, com ações de ajuste.',
+};
+
+export default async function AssinantesPage() {
+  await requireArea('administracao');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel admin" title="Assinantes" />
+      <SubscribersAdmin />
+    </main>
+  );
+}

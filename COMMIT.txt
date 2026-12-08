@@ -1,0 +1,7 @@
+Resumo:
+Assistente Ana passa a se chamar Hexa
+
+Descrição:
+- O nome da assistente mudou de Ana para Hexa em todas as telas, no botão "Fale com o Hexa", na conversa, nos e-mails, no site e nas instruções da IA.
+- Frases ajustadas para o masculino ("o Hexa", "seu assistente").
+- Endereços, códigos e nomes internos continuam iguais, para nada parar de funcionar.

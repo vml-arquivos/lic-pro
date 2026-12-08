@@ -1,0 +1,20 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { FinanceAdmin } from './FinanceAdmin';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Financeiro | Licita Pro',
+  description: 'Receita e assinantes do sistema profissional.',
+};
+
+export default async function FinanceiroPage() {
+  await requireArea('administracao');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel admin" title="Financeiro" />
+      <FinanceAdmin modulo="profissional" />
+    </main>
+  );
+}

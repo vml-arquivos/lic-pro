@@ -1,0 +1,18 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { MentorsAdmin } from '../../admin/mentores/MentorsAdmin';
+
+export const metadata = {
+  title: 'Mentores | Licita Pro',
+  description: 'Mentores do curso: convite, alunos acompanhados e situação.',
+};
+
+export default async function MentorsPage() {
+  await requireArea('curso');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel da mentoria" title="Mentores" />
+      <MentorsAdmin />
+    </main>
+  );
+}

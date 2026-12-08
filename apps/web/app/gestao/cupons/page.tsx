@@ -1,0 +1,20 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { CouponsAdmin } from '../../admin/cupons/CouponsAdmin';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Cupons do curso | Licita Pro',
+  description: 'Códigos de desconto para o curso.',
+};
+
+export default async function CuponsPage() {
+  await requireArea('curso');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel da mentoria" title="Cupons do curso" />
+      <CouponsAdmin modulo="curso" />
+    </main>
+  );
+}

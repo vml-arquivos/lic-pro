@@ -1,0 +1,20 @@
+import { requireArea } from '../../../lib/session';
+import { PageHeader } from '../../components/ui';
+import { FinanceAdmin } from '../../admin/financeiro/FinanceAdmin';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Vendas do curso | Licita Pro',
+  description: 'Receita e vendas do curso.',
+};
+
+export default async function VendasPage() {
+  await requireArea('curso');
+  return (
+    <main className="ui-page">
+      <PageHeader eyebrow="Painel da mentoria" title="Vendas do curso" />
+      <FinanceAdmin modulo="curso" />
+    </main>
+  );
+}
