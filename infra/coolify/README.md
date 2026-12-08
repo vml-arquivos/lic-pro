@@ -88,4 +88,4 @@ O resultado esperado para roles de aplicação é `rolsuper = false`, `rolbypass
 - `admin.` → Painel admin (`PANEL_URL_ADMIN`), `app.` → Empresa (`PANEL_URL_EMPRESA`), `alunos.` → Aluno e mentor (`PANEL_URL_ALUNO`), `mentoria.` → Painel da mentoria (`PANEL_URL_CURSO`). O domínio raiz e o `www.` ficam com o site (`SITE_URL`).
 - Todos os endereços do app web apontam para o mesmo serviço web no Coolify; o site tem o próprio serviço.
 - `SUPERADMIN_EMAILS` (core-api): e-mails com acesso total e que gerenciam a equipe. A conta precisa ser da equipe (`pnpm admin:promote-platform`).
-- `COOKIE_DOMAIN` (web), ex.: `.licitecomigo.com.br`: a equipe entra uma vez e vale em todos os painéis. Empresa, aluno e mentor não são afetados.
+- `COOKIE_DOMAIN` (web), só quando os painéis ficam sob um mesmo domínio raiz: a equipe entra uma vez e vale em todos. Com os painéis em subdomínios irmãos de `buscarr.com.br`, deixe vazio. Empresa, aluno e mentor não são afetados.

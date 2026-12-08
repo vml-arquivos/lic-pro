@@ -540,7 +540,7 @@
   width: 100%;
 }
 
-/* Retrato da Ana: o ponto de encontro das conexões fica atrás do rosto. */
+/* Símbolo da Ana: o ponto de encontro das conexões fica atrás dele. */
 .hub-core-art.hub-core-art--ana {
   height: 5rem;
   width: 5rem;
@@ -581,7 +581,11 @@
   overflow: visible;
 }
 
-/* O mesmo rosto acompanha a atividade da conversa. */
+.hub-core-art--ana .ana-simbolo {
+  filter: drop-shadow(0 0 0.9rem color-mix(in srgb, var(--holo-a, #5b8cff) 55%, transparent));
+}
+
+/* O mesmo símbolo acompanha a atividade da conversa. */
 .ana-avatar {
   --ana-contorno: var(--holo-a, #5548e8);
   position: relative;
@@ -591,7 +595,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #f0eeff;
+  background: #0a0c28;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ana-contorno) 45%, transparent);
 }
 
@@ -613,13 +617,53 @@
   border-radius: inherit;
 }
 
-.ana-avatar img {
+.ana-simbolo {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scale(1.07) translate(calc(var(--look-x, 0) * 2%), calc(var(--look-y, 0) * 2%));
+}
+
+.ana-simbolo g {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.ana-anel-externo {
+  animation: ana-girar calc(46s / var(--ana-vel, 1)) linear infinite;
+}
+
+.ana-anel-medio {
+  animation: ana-girar calc(28s / var(--ana-vel, 1)) linear infinite reverse;
+}
+
+.ana-anel-interno {
+  animation: ana-girar calc(16s / var(--ana-vel, 1)) linear infinite;
+}
+
+/* O núcleo acompanha o ponteiro, de leve, como se olhasse. */
+.ana-olhar {
+  transform: translate(calc(var(--look-x, 0) * 2px), calc(var(--look-y, 0) * 2px));
   transition: transform 350ms ease;
+}
+
+.ana-nucleo {
+  animation: ana-pulsar calc(4s / var(--ana-vel, 1)) ease-in-out infinite;
+}
+
+.ana-avatar[data-estado='ativando'] {
+  --ana-vel: 3;
+}
+
+.ana-avatar[data-estado='respondendo'] {
+  --ana-vel: 2.5;
+}
+
+.ana-avatar[data-estado='pensando'] {
+  --ana-vel: 4;
+}
+
+.ana-avatar-mini .ana-anel-externo {
+  display: none;
 }
 
 .ana-avatar-lg .ana-avatar-recorte {
@@ -654,6 +698,18 @@
   }
 }
 
+@keyframes ana-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ana-pulsar {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
 @keyframes ana-aceno {
   40% {
     transform: translateY(2%) scale(0.975);
@@ -678,8 +734,11 @@
     animation: none;
   }
 
-  .ana-avatar img {
-    transform: scale(1.07);
+  .ana-simbolo g {
+    animation: none;
+  }
+
+  .ana-olhar {
     transition: none;
   }
 }

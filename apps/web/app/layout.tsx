@@ -17,6 +17,7 @@ import './theme.css';
 import './commerce.css';
 import './holo.css';
 import './polish.css';
+import './mobile.css';
 
 export const dynamic = 'force-dynamic';
 

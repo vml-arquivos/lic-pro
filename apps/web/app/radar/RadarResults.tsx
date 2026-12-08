@@ -27,11 +27,26 @@ export function FacetPanel({
   params: URLSearchParams;
   onChange: (next: URLSearchParams) => void;
 }>) {
+  // Só no celular: "Refinar" fica recolhido atrás de um botão (no computador, sempre aberto).
+  const [aberto, setAberto] = useState(false);
   const groups = Object.entries(facets).filter(([, items]) => items && items.length > 0);
   if (!groups.length) return null;
   return (
-    <aside className="rd-facets" aria-label="Refinar resultados">
-      <h2>Refinar</h2>
+    <aside
+      className="rd-facets"
+      aria-label="Refinar resultados"
+      data-aberto={aberto ? 'sim' : 'nao'}
+    >
+      <h2>
+        <button
+          type="button"
+          className="rd-facets-toggle"
+          aria-expanded={aberto}
+          onClick={() => setAberto((valor) => !valor)}
+        >
+          Refinar
+        </button>
+      </h2>
       {groups.map(([campo, items]) => (
         <section key={campo}>
           <h3>{FACET_TITLES[campo] ?? campo}</h3>

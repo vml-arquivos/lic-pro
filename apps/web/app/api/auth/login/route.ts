@@ -61,7 +61,7 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  // Login único: com `COOKIE_DOMAIN` definido (ex.: .licitecomigo.com.br), a conta da equipe
+  // Login único: com `COOKIE_DOMAIN` definido (domínio raiz em comum), a conta da equipe
   // fica logada em todos os painéis. Empresa, aluno e mentor continuam presos ao próprio endereço.
   const cookieDomain = process.env.COOKIE_DOMAIN?.trim();
   let compartilhar = false;

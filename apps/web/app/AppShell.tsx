@@ -17,7 +17,9 @@ import {
 } from '@licitecomigo/shared';
 import type { Session } from '../lib/session';
 import { Icon } from './components/Icon';
+import { MenuCelular } from './components/MenuCelular';
 import { NotificationBell } from './components/NotificationBell';
+import { TabelasEmCartoes } from './components/TabelasEmCartoes';
 
 type PainelLink = { area: Area; url: string; atual: boolean };
 type AppShellProps = Readonly<{
@@ -159,6 +161,50 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
     );
   }
 
+  const extrasDoMenu = (
+    <>
+      {paineis.length ? (
+        <div className="view-as">
+          <p className="sidebar-label">Painéis</p>
+          <ul className="painel-links">
+            {paineis.map((painel) => (
+              <li key={painel.area}>
+                {painel.atual ? (
+                  <strong>{AREA_LABELS[painel.area]}</strong>
+                ) : (
+                  <a href={painel.url}>{AREA_LABELS[painel.area]}</a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {session?.plataforma && !session.painel_fixo ? (
+        <div className="view-as">
+          <p className="sidebar-label">Ver como</p>
+          <label className="audience-select-label">
+            <span className="sr-only">Área que você quer visualizar</span>
+            <select
+              className="audience-select"
+              value={area ?? 'administracao'}
+              disabled={busy}
+              onChange={(event) => void viewAs(event.target.value as Area)}
+            >
+              {AREAS.map((option) => (
+                <option key={option} value={option}>
+                  {AREA_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {viewingAs ? (
+            <p className="view-as-note">Só muda a tela. Suas permissões continuam as da equipe.</p>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
@@ -219,47 +265,7 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
             );
           })}
         </nav>
-        {paineis.length ? (
-          <div className="view-as">
-            <p className="sidebar-label">Painéis</p>
-            <ul className="painel-links">
-              {paineis.map((painel) => (
-                <li key={painel.area}>
-                  {painel.atual ? (
-                    <strong>{AREA_LABELS[painel.area]}</strong>
-                  ) : (
-                    <a href={painel.url}>{AREA_LABELS[painel.area]}</a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {session?.plataforma && !session.painel_fixo ? (
-          <div className="view-as">
-            <p className="sidebar-label">Ver como</p>
-            <label className="audience-select-label">
-              <span className="sr-only">Área que você quer visualizar</span>
-              <select
-                className="audience-select"
-                value={area ?? 'administracao'}
-                disabled={busy}
-                onChange={(event) => void viewAs(event.target.value as Area)}
-              >
-                {AREAS.map((option) => (
-                  <option key={option} value={option}>
-                    {AREA_LABELS[option]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {viewingAs ? (
-              <p className="view-as-note">
-                Só muda a tela. Suas permissões continuam as da equipe.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {extrasDoMenu}
         {session ? (
           <button type="button" className="sidebar-signout" onClick={() => void signOut()}>
             Sair
@@ -269,6 +275,16 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
           <span className="status-dot" /> Acesso protegido
         </div>
       </aside>
+      <TabelasEmCartoes />
+      <MenuCelular
+        groups={groups}
+        pathname={pathname}
+        nome={name}
+        subtitulo={area ? AREA_LABELS[area] : 'Você ainda não entrou'}
+        entrou={Boolean(session)}
+        onSair={() => void signOut()}
+        extras={<div className="mc-extras">{extrasDoMenu}</div>}
+      />
       <div className="app-shell-body">
         <header className="app-topbar">
           <div className="topbar-title">

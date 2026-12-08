@@ -1,62 +1,8 @@
 Resumo:
-Documentos do edital sem texto ilegível, carregamento mais rápido e bloqueio de visualização de código
+Ana vira um símbolo de IA no lugar da foto, em todos os painéis
 
 Descrição:
-- Documentos do edital: trechos e páginas que o PDF guarda sem texto legível (como páginas de jornal) deixam de aparecer como símbolos; ficam como "Trecho não legível." ou "Página sem texto legível." e saem da busca e da leitura automática de prazos. As leituras guardadas antes são refeitas.
-- Concorrentes, Preços pagos e Valores fechados: as páginas do PNCP e do Compras.gov.br são lidas ao mesmo tempo e com tempo de espera menor. Se a fonte demorar, a tela mostra "buscando" e atualiza sozinha, em vez de dar erro.
-- O que foi lido das fontes passa a ficar guardado no banco e continua valendo depois de deploy ou reinício (migration 0040, tabela cache_fontes). Sem a migration, o sistema segue funcionando e guarda só na memória.
-- Ao listar os editais, os primeiros já têm contratos do órgão e preços pagos preparados em segundo plano; ao abrir o edital, o dado está pronto.
-- Sincronização: os editais novos aparecem na lista enquanto a rodada ainda corre, sem esperar o fim; a tela confere a cada 4 segundos.
-- Bloqueio de código: sem botão direito, sem atalhos de inspeção (F12, Ctrl+U, Ctrl+S, Ctrl+Shift+I/J/C), sem selecionar nem copiar o texto da página e sem arrastar imagens. Campos de digitação e botões de copiar continuam funcionando.
-- Sem mapas de código no navegador, sem aviso da tecnologia do servidor, sem mensagens de console em produção e com cabeçalhos de segurança nos dois sites. O arquivo manus-routes.json saiu da pasta pública e foi para docs.
-- Portais: o filtro do Alerta de Licitações agora lista todos os portais (os conhecidos e os que aparecem na coleta, com a quantidade de cada um) e deixa escolher vários de uma vez.
-- Página Portais refeita: editais, abertos, que encerram em 3 dias e valor dos abertos por portal; filtros por estado, modalidade e palavra-chave; ordenação; busca pelo nome do portal; botão "Avisar de novos" (cria a busca e o alerta do portal) e "Ver editais" já com os filtros.
-- A contagem por portal passa a ser direta pelo identificador do portal; antes usava só os 40 maiores e um portal pequeno podia aparecer com zero.
-- Se o servidor subir antes da migration 0039, a lista de filtros e a ficha do edital continuam funcionando (só ficam sem os seis campos novos), e a rotina de campos do PNCP espera a migration.
-- Alerta de Licitações: novos filtros Fonte orçamentária, Normativo base, Critério de julgamento, Emenda parlamentar, Item sigiloso e Exige nota fiscal eletrônica, com as opções reais da base. Os mesmos filtros valem para buscas salvas e alertas.
-- Ficha do edital mostra os seis campos novos quando o PNCP informa.
-- Nova rotina leve no core-api (a cada 30 min) completa esses campos nos editais já coletados, lendo a busca pública do PNCP (recebendo propostas e em julgamento) e, para os mais novos que faltarem, buscando pelo número do edital. Se o PNCP falhar, a rodada é pulada e nada é apagado.
-- Migration 0039 (colunas novas em editais e função de gravação da rotina).
-- Variáveis opcionais PNCP_ENRICH_ENABLED, PNCP_ENRICH_MINUTES e PNCP_ENRICH_PAGES (padrões já valem). Lista de modalidades ampliável em PNCP_SYNC_MODALIDADES (exemplo no .env.example).
-- Filtros do Alerta de Licitações iguais aos do PNCP: Status (recebendo propostas, em julgamento, encerradas, todos), Instrumento convocatório, Ano da contratação, Modo de disputa, Amparo legal, Órgão (nome ou CNPJ) e Unidade (código).
-- Radar de licitações passa a se chamar Alerta de Licitações (só o nome na tela; endereços e links continuam os mesmos). Menu, títulos, textos, site, avisos e Ana usam o novo nome. Os alertas e avisos em tempo real continuam como estavam.
-- Depois do cadastro ou do pagamento, a empresa cai direto na criação do perfil do Alerta de Licitações; a página Assinatura avisa quando o perfil falta.
-- Financeiro (Painel admin): lista de Inativos (assinaturas canceladas ou vencidas) com contato, plano, desde quando e último pagamento.
-- Nova Consulta de concorrência: por assunto (quem mais fecha contratos) e por CNPJ (contratos, valor, órgãos e estados), lida do PNCP, com link de cada contrato.
-- Novos Fornecedores acompanhados: a empresa guarda CNPJs de concorrentes e vê os contratos novos desde a última visita (migration 0038).
-- Nova página Consultas ativas: as buscas salvas ligadas, com quantas licitações abertas e novas em 24 h cada uma tem.
-- Novo Robô de lances: calcula o piso (custo + lucro mínimo), a sequência de lances e o próximo lance. Não envia lance a portal.
-- Nova página Fonte de dados: de onde vem cada dado, última coleta e editais por portal.
-- Menu e bloqueio por acesso dos itens novos (empresa e colaborador). Painéis de alunos e de empresas continuam separados.
-- Migration 0038 (tabela fornecedores_acompanhados). Sem variável nova.
-- Acesso master (superadmin) pelo e-mail em SUPERADMIN_EMAILS: vê tudo, cria acessos de equipe e marca o que cada um não pode abrir (menu, páginas e API). Nova tela em Equipe administrativa e também no convite.
-- Login único entre os painéis para a equipe (COOKIE_DOMAIN) e atalhos para trocar de painel.
-- Migration 0037 (colunas acessos_bloqueados).
-- Domínios finais nos exemplos do .env.example.
-- Card e ficha do edital: fonte, número do edital e datas agora aparecem em cima; a descrição da licitação fica embaixo.
-- Portais: o portal de cada licitação passa a ser gravado (o PNCP informa em usuarioNome; antes o campo era lido com o nome errado e ficava vazio). Nova página Portais, filtro "Portal de compras" no Radar e link direto para o portal de origem.
-- Nova migration 0036 (coluna portal_slug e preenchimento dos editais já coletados).
-- Documentação técnica automática no edital: o que reunir para participar (habilitação, proposta, declarações, garantias, credenciamento no portal), com a origem de cada item.
-- Critérios das análises: quadro mostrando o que entra em "mais interessantes", "mais lucrativas", "mais fáceis" e "melhor preço", com o peso de cada critério, no Ranking e dentro do card.
-- Página do edital carrega tudo sozinha, sem botões: documentação técnica, documentos, preços pagos e concorrentes (cada um em um bloco separado). Preços pagos compara o estimado com o que outros órgãos pagaram pelo mesmo CATMAT (Compras.gov.br). Concorrentes lista quem venceu neste edital (quando já há resultado), os contratos parecidos do órgão e os fornecedores dos mesmos itens (PNCP).
-- O sistema lê os PDFs do edital no PNCP e mostra na tela prazos, garantia, amostra, visita técnica, multas e habilitação, cada um com a página de onde saiu, mais avisos curtos do que pede atenção. Os documentos abrem como texto na própria página (com busca), sem link para baixar o PDF.
-- A documentação técnica passa a marcar "No edital" com base no texto real dos documentos.
-- Valores fechados carregam sozinhos nos pregões encerrados.
-- Nova biblioteca unpdf no core-api (pnpm-lock atualizado). Sem migration nova.
-- Textos mais curtos e diretos em toda a plataforma: removidos avisos e explicações de fonte (Preços e concorrentes, Documentação técnica, Portais, Critérios, Preços de referência, Valores fechados).
-- Textos da Ana mais simples e diretos.
-- Novo Quadro de decisão no Radar (aba Quadro): as melhores oportunidades abertas em cards com edital, portal, situação, prazo, órgão, local e valor, e a análise já pronta em cada um (o que o edital pede, preços pagos e concorrentes). Filtros por ordem, prazo, busca, estados e perfil.
-- Quadro: botão Baixar Excel (planilha com cabeçalho fixo, abre também no Google Planilhas) e Salvar em PDF.
-- Nova rota POST /analise/quadro/xlsx no core-api. Sem migration nova.
-- Radar: ao abrir um edital e voltar, a busca, os filtros, a ordem e a página continuam iguais e a lista aparece na hora, atualizando ao fundo.
-- Ficha do edital abre na hora, sem esperar a lista de empresas; detalhes, itens, documentos e leitura carregam sozinhos.
-- Valores fechados e Concorrentes passam a usar o mesmo resultado oficial do PNCP, com situação por item (publicado, aguardando, sem registro, falhou) e quantos itens foram consultados.
-- Se o PNCP falhar ou demorar, fica o último dado válido com a data, em vez de tela vazia.
-- Consultas às fontes com limite de chamadas, espera entre tentativas, trabalho único por edital e cache compartilhado (Redis, se houver).
-- Leitura dos PDFs com fila por prioridade e nova tentativa quando só parte falha.
-- Novo docs/radar-diagnostico-2026-11.md. Sem migration nova e sem variável nova.
-- Página do edital: ficha em colunas; documentação técnica e leitura dos PDFs em duas colunas; Preços pagos e Concorrentes lado a lado; listas de concorrentes em colunas.
-- Concorrentes, Preços pagos e Valores fechados carregam sozinhos (sem botão). Se falhar, tentam de novo sozinhos e conferem a cada 10 minutos com a página aberta. O botão Atualizar só aparece se não der certo.
-- Todos os painéis: removidos os subtítulos e textos explicativos; títulos curtos (Radar de licitações, Pregões, Alertas, Agenda, Pipeline etc.).
-- Cabeçalho de página redesenhado e igual em todos os painéis.
-- Cartões do Radar e dos painéis sem legendas explicativas; ficam só os números.
+- A foto da Ana foi trocada por um símbolo de IA: esfera escura com anéis em órbita e uma centelha no centro.
+- O símbolo aparece no centro do mapa de cada painel, no botão e na janela de conversa da Ana.
+- As cores acompanham o painel e o símbolo se mexe mais rápido quando a Ana está pensando ou respondendo.
+- Sem mudança de dados, rotas ou configuração.

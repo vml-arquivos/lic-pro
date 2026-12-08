@@ -70,6 +70,8 @@ export function RadarApp({
   chaveAtual.current = chave;
   const forcar = useRef(false);
   const primeiraVez = useRef(true);
+  // Só no celular: perfil e filtros ficam recolhidos atrás de um botão (no computador, sempre abertos).
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [versaoDados, setVersaoDados] = useState(0);
   const [atualizando, setAtualizando] = useState(false);
   const [result, setResult] = useState<ListResponse | null>(null);
@@ -255,33 +257,52 @@ export function RadarApp({
       {signedIn ? (
         <RadarPainel onPick={pick} refreshKey={profileVersion} onProfile={setHasProfile} />
       ) : null}
-      {signedIn && perfilDados ? (
-        <PerfilRadar
-          key={JSON.stringify(perfilDados)}
-          dados={perfilDados}
-          modalidades={modalidades}
-          nichosTravados={nichosTravados}
-          usando={usandoPerfil}
-          onUsar={(usar) => {
-            const next = new URLSearchParams(params);
-            if (usar) next.delete(SEM_PERFIL);
-            else next.set(SEM_PERFIL, '1');
+      <button
+        type="button"
+        className="rd-filtros-toggle"
+        aria-expanded={filtrosAbertos}
+        aria-controls="rd-filtros-corpo"
+        onClick={() => setFiltrosAbertos((valor) => !valor)}
+      >
+        <span>Filtros e perfil</span>
+        <small>{filterCount ? `${filterCount} ativo(s)` : 'Nenhum'}</small>
+      </button>
+      <div
+        id="rd-filtros-corpo"
+        className="rd-filtros-corpo"
+        data-aberto={filtrosAbertos ? 'sim' : 'nao'}
+      >
+        {signedIn && perfilDados ? (
+          <PerfilRadar
+            key={JSON.stringify(perfilDados)}
+            dados={perfilDados}
+            modalidades={modalidades}
+            nichosTravados={nichosTravados}
+            usando={usandoPerfil}
+            onUsar={(usar) => {
+              const next = new URLSearchParams(params);
+              if (usar) next.delete(SEM_PERFIL);
+              else next.set(SEM_PERFIL, '1');
+              apply(next);
+            }}
+            onSaved={() => {
+              esquecerListas();
+              recarregarPerfil();
+              setProfileVersion((value) => value + 1);
+            }}
+          />
+        ) : null}
+        <RadarFilters
+          params={params}
+          onApply={(next) => {
             apply(next);
+            setFiltrosAbertos(false);
           }}
-          onSaved={() => {
-            esquecerListas();
-            recarregarPerfil();
-            setProfileVersion((value) => value + 1);
-          }}
+          signedIn={signedIn}
+          hasProfile={hasProfile}
+          meusNichos={perfilDados?.nichos ?? []}
         />
-      ) : null}
-      <RadarFilters
-        params={params}
-        onApply={apply}
-        signedIn={signedIn}
-        hasProfile={hasProfile}
-        meusNichos={perfilDados?.nichos ?? []}
-      />
+      </div>
 
       {signedIn ? (
         <nav className="rd-atalhos" aria-label="Busca rápida">
