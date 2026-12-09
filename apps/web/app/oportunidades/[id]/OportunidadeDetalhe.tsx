@@ -14,6 +14,7 @@ import {
   useResource,
 } from '../../components/ui';
 import { DecisionForm } from '../OportunidadesApp';
+import { EsteiraPanel } from './Esteira';
 import {
   DEADLINE_TYPES,
   DECISION_LABEL,
@@ -91,11 +92,14 @@ type Models = {
 export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
   const [detail, reload] = useResource<Detail>(`/opportunities/${id}`);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  // Cada ação que muda a oportunidade também atualiza o passo a passo.
+  const [versao, setVersao] = useState(0);
 
   async function run(action: () => Promise<unknown>, success?: string) {
     try {
       await action();
       if (success) setNotice({ kind: 'success', text: success });
+      setVersao((atual) => atual + 1);
       reload();
     } catch (error) {
       setNotice({ kind: 'error', text: errorText(error) });
@@ -132,7 +136,19 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
             {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
             <div className="op-detail">
               <div className="op-detail-main">
-                <StatusPanel data={data} run={run} />
+                <EsteiraPanel
+                  id={data.oportunidade.id}
+                  editalId={data.oportunidade.edital_id}
+                  titulo={data.oportunidade.titulo}
+                  versao={versao}
+                  onChange={() => {
+                    setVersao((atual) => atual + 1);
+                    reload();
+                  }}
+                />
+                <div id="etapa">
+                  <StatusPanel data={data} run={run} />
+                </div>
                 <ChecklistPanel data={data} run={run} />
                 <AgendaPanel data={data} run={run} />
               </div>
@@ -244,39 +260,78 @@ function ChecklistPanel({ data, run }: Readonly<{ data: Detail; run: Run }>) {
   const [model, setModel] = useState(data.modelo_sugerido);
   return (
     <Panel title="Checklist de habilitação">
-      <Resource value={models}>
-        {(catalog) => (
-          <form
-            className="ui-form op-inline"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(
-                () =>
-                  send('POST', `/opportunities/${data.oportunidade.id}/checklists`, {
-                    modelo: model,
-                  }),
-                'Checklist criado.',
-              );
-            }}
-          >
-            <label>
-              Modelo
-              <select value={model} onChange={(event) => setModel(event.target.value)}>
-                {catalog.data.map((entry) => (
-                  <option key={entry.codigo} value={entry.codigo}>
-                    {entry.nome} ({entry.itens} itens)
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="ui-form-actions">
-              <button type="submit" className="ui-btn">
-                Criar checklist
-              </button>
-            </div>
-          </form>
-        )}
-      </Resource>
+      {data.checklists.length > 0 ? (
+        <details className="es-outro">
+          <summary>Adicionar outro checklist</summary>
+          <Resource value={models}>
+            {(catalog) => (
+              <form
+                className="ui-form op-inline"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void run(
+                    () =>
+                      send('POST', `/opportunities/${data.oportunidade.id}/checklists`, {
+                        modelo: model,
+                      }),
+                    'Checklist criado.',
+                  );
+                }}
+              >
+                <label>
+                  Modelo
+                  <select value={model} onChange={(event) => setModel(event.target.value)}>
+                    {catalog.data.map((entry) => (
+                      <option key={entry.codigo} value={entry.codigo}>
+                        {entry.nome} ({entry.itens} itens)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="ui-form-actions">
+                  <button type="submit" className="ui-btn">
+                    Criar checklist
+                  </button>
+                </div>
+              </form>
+            )}
+          </Resource>
+        </details>
+      ) : (
+        <Resource value={models}>
+          {(catalog) => (
+            <form
+              className="ui-form op-inline"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(
+                  () =>
+                    send('POST', `/opportunities/${data.oportunidade.id}/checklists`, {
+                      modelo: model,
+                    }),
+                  'Checklist criado.',
+                );
+              }}
+            >
+              <label>
+                Modelo
+                <select value={model} onChange={(event) => setModel(event.target.value)}>
+                  {catalog.data.map((entry) => (
+                    <option key={entry.codigo} value={entry.codigo}>
+                      {entry.nome} ({entry.itens} itens)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="ui-form-actions">
+                <button type="submit" className="ui-btn">
+                  Criar checklist
+                </button>
+              </div>
+            </form>
+          )}
+        </Resource>
+      )}
       {data.checklists.length === 0 ? (
         <Empty>Nenhum checklist ainda. Escolha um modelo e crie.</Empty>
       ) : null}

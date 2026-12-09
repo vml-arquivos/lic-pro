@@ -126,7 +126,7 @@ async function resolveCompany(
   return result.rows[0]?.id ?? null;
 }
 
-async function recordHistory(
+export async function recordHistory(
   client: DbClient,
   request: FastifyRequest,
   row: { tenant_id: string; empresa_id: string; oportunidade_id: string },

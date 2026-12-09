@@ -10,6 +10,12 @@ export function AnaChat() {
   const contexto = useAnaContexto(true);
   const end = useRef<HTMLDivElement>(null);
 
+  // Vindo de “Perguntar ao Hexa” em outra tela: a pergunta já aparece no campo, sem enviar sozinha.
+  useEffect(() => {
+    const pergunta = new URLSearchParams(window.location.search).get('pergunta');
+    if (pergunta) setMessage(pergunta.slice(0, 2000));
+  }, []);
+
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [messages.length, loading]);

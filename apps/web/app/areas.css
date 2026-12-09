@@ -1689,3 +1689,96 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* Passo a passo da oportunidade (esteira guiada). */
+.es-wrap {
+  display: grid;
+  gap: 0.9rem;
+}
+.es-passos {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.es-passo {
+  align-items: flex-start;
+  border: 1px solid var(--workspace-line, #d8dee6);
+  border-radius: 0.6rem;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+}
+.es-passo small {
+  color: var(--workspace-muted);
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.es-marca {
+  font-weight: 800;
+  min-width: 1rem;
+}
+.es-feito .es-marca {
+  color: #1a7f4b;
+}
+.es-atual {
+  border-color: var(--workspace-accent, #1f4e79);
+  box-shadow: 0 0 0 2px rgba(31, 78, 121, 0.18);
+}
+.es-pendente,
+.es-encerrado {
+  opacity: 0.65;
+}
+.es-proximo {
+  background: rgba(31, 78, 121, 0.07);
+  border-radius: 0.7rem;
+  padding: 0.8rem 1rem;
+}
+.es-proximo p {
+  margin: 0 0 0.4rem;
+}
+.es-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.es-alertas {
+  color: #9a3412;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.es-docs summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.es-docs ul {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+.es-docs li {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+.es-docs li small {
+  color: var(--workspace-muted);
+  display: block;
+}
+.es-nota {
+  color: var(--workspace-muted);
+  font-size: 0.78rem;
+  margin: 0.6rem 0 0;
+}
+.es-outro summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}

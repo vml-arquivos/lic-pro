@@ -1,7 +1,11 @@
 Resumo:
-Assistente Ana passa a se chamar Hexa
+Passo a passo da licitação, preparar documentação e planilha
 
 Descrição:
-- O nome da assistente mudou de Ana para Hexa em todas as telas, no botão "Fale com o Hexa", na conversa, nos e-mails, no site e nas instruções da IA.
-- Frases ajustadas para o masculino ("o Hexa", "seu assistente").
-- Endereços, códigos e nomes internos continuam iguais, para nada parar de funcionar.
+- Na oportunidade, painel novo "Passo a passo": mostra em que etapa está (escolher, ler o edital, decidir, documentação, proposta, resultado) e qual é o próximo passo, com um botão só.
+- "Preparar documentação": cria o checklist, confere cada item com os documentos da empresa (em dia, vencendo, vencido ou faltando), cria as tarefas do que falta e põe a data da documentação na agenda. Pode repetir sem duplicar nada.
+- "Baixar planilha": Excel com as abas Licitação, Documentos, Prazos, Tarefas e Precificação.
+- Checklist: o seletor de modelo fica recolhido quando já existe um checklist.
+- "Perguntar ao Hexa" abre a conversa com a pergunta já escrita.
+- Mais rápido: migration 0042 só com índices (pipeline, checklist, prazos e tarefas). Rodar no deploy.
+- Nada foi removido nem mudou nas telas e rotas que já existiam.

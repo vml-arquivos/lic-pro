@@ -169,3 +169,109 @@ export function buildCsv(
   };
   return `${BOM}${[header, ...rows].map((line) => line.map(quote).join(';')).join('\r\n')}\r\n`;
 }
+
+/** Célula com fórmula (o Excel calcula ao abrir; `valor` é só o que aparece antes disso). */
+export type FormulaCell = { formula: string; valor?: number };
+export type WorkbookCell = SheetCell | FormulaCell;
+export type WorkbookSheet = {
+  nome: string;
+  cabecalho: readonly string[];
+  linhas: readonly (readonly WorkbookCell[])[];
+  larguras?: readonly number[];
+  /** Estilo do cabeçalho em destaque e texto quebrado em linhas. Padrão: ligado. */
+  destaque?: boolean;
+};
+
+function isFormula(value: WorkbookCell): value is FormulaCell {
+  return typeof value === 'object' && value !== null && 'formula' in value;
+}
+
+/**
+ * Planilha com várias abas (cabeçalho em negrito, texto quebrado, primeira linha fixa e
+ * fórmulas simples). Não mexe em `buildXlsx`, que segue sendo usado pelas outras exportações.
+ */
+export function buildWorkbook(sheets: readonly WorkbookSheet[]): Buffer {
+  const list = sheets.slice(0, 12);
+  const usados = new Set<string>();
+  const nomes = list.map((sheet, index) => {
+    const base = sheet.nome.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `Aba ${index + 1}`;
+    let nome = base;
+    for (let n = 2; usados.has(nome.toLowerCase()); n += 1) nome = `${base.slice(0, 28)} ${n}`;
+    usados.add(nome.toLowerCase());
+    return nome;
+  });
+  const cell = (value: WorkbookCell, row: number, col: number, style: number): string => {
+    const ref = `${columnName(col)}${row}`;
+    const s = style ? ` s="${style}"` : '';
+    if (isFormula(value)) {
+      const cached = value.valor !== undefined ? `<v>${value.valor}</v>` : '';
+      return `<c r="${ref}"${s}><f>${escapeXml(value.formula)}</f>${cached}</c>`;
+    }
+    if (value === null || value === undefined || value === '')
+      return style ? `<c r="${ref}"${s}/>` : '';
+    if (typeof value === 'number' && Number.isFinite(value))
+      return `<c r="${ref}"${s}><v>${value}</v></c>`;
+    const text = escapeXml(safeCellText(String(value)));
+    return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${text}</t></is></c>`;
+  };
+  const sheetXml = (sheet: WorkbookSheet): string => {
+    const destaque = sheet.destaque !== false;
+    const rows = [sheet.cabecalho, ...sheet.linhas]
+      .map((line, rowIndex) => {
+        const style = destaque ? (rowIndex === 0 ? 1 : 2) : 0;
+        return `<row r="${rowIndex + 1}">${line.map((value, colIndex) => cell(value, rowIndex + 1, colIndex, style)).join('')}</row>`;
+      })
+      .join('');
+    const views =
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+    const cols = sheet.larguras?.length
+      ? `<cols>${sheet.larguras
+          .map(
+            (width, index) =>
+              `<col min="${index + 1}" max="${index + 1}" width="${Math.min(100, Math.max(6, width))}" customWidth="1"/>`,
+          )
+          .join('')}</cols>`
+      : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${views}${cols}<sheetData>${rows}</sheetData></worksheet>`;
+  };
+  const overrides = list
+    .map(
+      (_, i) =>
+        `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    )
+    .join('');
+  const header = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const styles = `${header}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = [
+    {
+      name: '[Content_Types].xml',
+      data: `${header}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${overrides}</Types>`,
+    },
+    {
+      name: '_rels/.rels',
+      data: `${header}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    },
+    {
+      name: 'xl/workbook.xml',
+      data: `${header}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nomes
+        .map(
+          (nome, i) => `<sheet name="${escapeXml(nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`,
+        )
+        .join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`,
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      data: `${header}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list
+        .map(
+          (_, i) =>
+            `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+        )
+        .join(
+          '',
+        )}<Relationship Id="rId${list.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    },
+    { name: 'xl/styles.xml', data: styles },
+    ...list.map((sheet, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(sheet) })),
+  ].map((file) => ({ name: file.name, data: Buffer.from(file.data, 'utf8') }));
+  return zip(files);
+}
