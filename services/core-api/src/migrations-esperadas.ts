@@ -4,7 +4,7 @@
  * quando o banco está atrás do código: telas que dependem de tabelas novas falham até a
  * migration rodar.
  */
-export const ULTIMA_MIGRATION_ESPERADA = '0042_indices_pipeline.sql';
+export const ULTIMA_MIGRATION_ESPERADA = '0045_marca_licitai_pro.sql';
 
 export type EstadoMigrations = {
   esperada: string;

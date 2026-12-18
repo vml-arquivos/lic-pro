@@ -46,7 +46,7 @@ export function HomeWorkspace({ demoMode }: HomeWorkspaceProps) {
   return (
     <main className="workspace-page">
       <div className="workspace-heading">
-        <p className="eyebrow">Licita Pro · Empresas</p>
+        <p className="eyebrow">LicitAI Pro · Empresas</p>
         <h1>Início</h1>
       </div>
       <section className="workspace-hero" aria-labelledby="hero-title">

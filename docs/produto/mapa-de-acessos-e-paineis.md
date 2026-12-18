@@ -4,16 +4,16 @@ Dois módulos, cada um com a sua administração (veja `modulos-curso-e-profissi
 pessoa vê só a sua área. Com endereços por painel (veja `docs/permissoes.md`, "Endereços por
 painel"), cada área tem a sua porta:
 
-| Módulo       | Painel                             | Endereço sugerido                           | Quem entra                          |
-| ------------ | ---------------------------------- | ------------------------------------------- | ----------------------------------- |
-| Profissional | Painel admin                       | `admin.seudominio`                          | Equipe do Licita Pro             |
-| Profissional | Empresa                            | `app.seudominio`                            | Empresas assinantes                 |
-| Profissional | Colaborador                        | `equipe.seudominio` (ou o da Administração) | Equipe de operação do Licita Pro |
-| Curso        | Aluno, Mentor e Painel da mentoria | `mentoria.seudominio`                       | Alunos, mentores e a equipe         |
+| Módulo       | Painel                             | Endereço sugerido                           | Quem entra                        |
+| ------------ | ---------------------------------- | ------------------------------------------- | --------------------------------- |
+| Profissional | Painel admin                       | `admin.seudominio`                          | Equipe do LicitAI Pro             |
+| Profissional | Empresa                            | `app.seudominio`                            | Empresas assinantes               |
+| Profissional | Colaborador                        | `equipe.seudominio` (ou o da Administração) | Equipe de operação do LicitAI Pro |
+| Curso        | Aluno, Mentor e Painel da mentoria | `mentoria.seudominio`                       | Alunos, mentores e a equipe       |
 
 Sem esses endereços, a equipe pode "ver como" cada área no mesmo endereço.
 
-## Painel admin (equipe do Licita Pro)
+## Painel admin (equipe do LicitAI Pro)
 
 Menu: Visão geral · Leads de empresas · Fontes de dados · Financeiro · Assinantes · Cupons ·
 Planos e preços · Auditoria · Empresas clientes · Colaboradores · Equipe administrativa.
@@ -88,13 +88,13 @@ Hexa · Minha conta.
 O painel mostra os alunos vinculados, quem está sem estudar há 7 dias e o progresso.
 Em Encontros ao vivo o mentor marca o encontro (para uma turma ou todas); os alunos são avisados.
 
-## Colaborador (equipe de operação do Licita Pro)
+## Colaborador (equipe de operação do LicitAI Pro)
 
 Menu: Início · Explorar licitações · Buscas salvas · Alertas · Oportunidades · Agenda ·
 Documentos · Pregões publicados · Preços pagos · Dados da empresa · Academia · Hexa ·
 Minha conta.
 
-O Licita Pro também atua com licitações: o colaborador busca, consulta e acompanha editais
+O LicitAI Pro também atua com licitações: o colaborador busca, consulta e acompanha editais
 em nome da operação, dentro da conta da plataforma, sem ver financeiro, leads, cobrança, outras
 contas nem o curso.
 
@@ -104,7 +104,7 @@ contas nem o curso.
   edital, prazos chegando e sessão ao vivo). Empresas clientes têm a mesma tela.
 - **Sessão ao vivo**: aviso 1 hora antes, 15 minutos antes e no começo da sessão de disputa.
   Lances e chat do pregoeiro em tempo real dependem de integração com o portal (fase futura).
-- **Primeiro uso**: cadastrar o CNPJ do Licita Pro em Dados da empresa; sem ele não há onde
+- **Primeiro uso**: cadastrar o CNPJ do LicitAI Pro em Dados da empresa; sem ele não há onde
   salvar oportunidades, agenda e documentos.
 
 ## Como a pessoa entra

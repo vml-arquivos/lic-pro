@@ -1,6 +1,6 @@
-# Licita Pro
+# LicitAI Pro
 
-O **Licita Pro** é a base de uma plataforma SaaS de apoio à decisão e formação para licitações públicas brasileiras. O mesmo sistema atende três perfis de jornada: **iniciante**, **mentorado** e **profissional**. Hexa é a assistente virtual de IA do produto.
+O **LicitAI Pro** é a base de uma plataforma SaaS de apoio à decisão e formação para licitações públicas brasileiras. O mesmo sistema atende três perfis de jornada: **iniciante**, **mentorado** e **profissional**. Hexa é a assistente virtual de IA do produto.
 
 A identidade visual atual é provisória. O wordmark, os tokens, o preset Tailwind e o tema shadcn/ui ficam centralizados em `packages/ui/brand/` para que a futura marca seja aplicada em um único lugar.
 

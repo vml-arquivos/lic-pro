@@ -35,7 +35,7 @@ describe('core-api configuration', () => {
       EMAIL_PROVIDER: 'smtp',
       SIGNUP_ENABLED: 'true',
       SMTP_HOST: 'smtp.example.test',
-      SMTP_FROM: 'Licita Pro <no-reply@example.test>',
+      SMTP_FROM: 'LicitAI Pro <no-reply@example.test>',
     });
 
     expect(config.emailProvider).toBe('smtp');

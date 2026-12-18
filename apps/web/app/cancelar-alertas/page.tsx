@@ -1,7 +1,7 @@
 import { CancelarAlertas } from './CancelarAlertas';
 
 export const metadata = {
-  title: 'Cancelar e-mails de alerta | Licita Pro',
+  title: 'Cancelar e-mails de alerta | LicitAI Pro',
   robots: { index: false },
 };
 

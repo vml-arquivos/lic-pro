@@ -4,7 +4,7 @@ import { PageHeader } from '../components/ui';
 import { AdminOverview } from '../admin/AdminOverview';
 
 export const metadata = {
-  title: 'Painel da mentoria | Licita Pro',
+  title: 'Painel da mentoria | LicitAI Pro',
   description: 'Visão geral do curso: alunos, turmas, mentores, vendas e leads.',
 };
 

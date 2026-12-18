@@ -24,10 +24,10 @@ export const dynamic = 'force-dynamic';
 export function generateMetadata(): Metadata {
   const panel = currentPanel();
   return {
-    title: panel ? `Licita Pro · ${PANEL_COPY[panel].title}` : 'Licita Pro',
+    title: panel ? `LicitAI Pro · ${PANEL_COPY[panel].title}` : 'LicitAI Pro',
     description:
       'Painéis protegidos, licitações, empresas e Academia para organizar decisões públicas.',
-    applicationName: 'Licita Pro',
+    applicationName: 'LicitAI Pro',
     manifest: '/site.webmanifest',
     // Painéis com endereço próprio são áreas de trabalho: não entram em buscadores.
     ...(panel ? { robots: { index: false, follow: false } } : {}),

@@ -7,7 +7,7 @@ import { LicitacoesNav } from '../components/LicitacoesNav';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Preços pagos | Licita Pro',
+  title: 'Preços pagos | LicitAI Pro',
   description: 'O que o governo pagou por item e como fecharam os pregões do seu nicho.',
 };
 

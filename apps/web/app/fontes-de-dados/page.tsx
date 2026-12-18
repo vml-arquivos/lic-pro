@@ -5,7 +5,7 @@ import { FontesApp } from './FontesApp';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Fonte de dados | Licita Pro',
+  title: 'Fonte de dados | LicitAI Pro',
   description: 'De onde vêm os dados e quando foram atualizados.',
 };
 

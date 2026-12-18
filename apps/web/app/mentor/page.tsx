@@ -4,7 +4,7 @@ import { MentorAlunos } from './MentorAlunos';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: 'Meus alunos | Licita Pro',
+  title: 'Meus alunos | LicitAI Pro',
   description: 'Acompanhamento dos alunos do curso.',
 };
 

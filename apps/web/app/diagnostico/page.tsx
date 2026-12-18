@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { DiagnosticoForm } from './DiagnosticoForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Meu diagnóstico | Licita Pro' };
+export const metadata = { title: 'Meu diagnóstico | LicitAI Pro' };
 
 export default async function DiagnosticoPage() {
   const session = await requireArea('administracao', 'curso', 'aluno');

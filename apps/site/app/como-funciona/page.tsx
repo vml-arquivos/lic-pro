@@ -3,7 +3,7 @@ import { ContentPage } from '../../components/ContentPage';
 export const metadata = {
   title: 'Como funciona',
   description:
-    'Veja como encontrar oportunidades, conferir editais e organizar próximos passos no Licita Pro.',
+    'Veja como encontrar oportunidades, conferir editais e organizar próximos passos no LicitAI Pro.',
 };
 export default function HowPage() {
   return (

@@ -10,6 +10,12 @@ import {
   type AsaasPayment,
 } from './asaas.js';
 import { createOpaqueToken, hashOpaqueToken, PublicRateLimiter } from './auth-public.js';
+import {
+  createMercadoPagoClient,
+  verifyMercadoPagoSignature,
+  type MercadoPagoClient,
+} from './mercadopago.js';
+import { emailLayout } from './email-templates.js';
 import { panelBaseUrl, type RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
 import { isValidDocumento, onlyDigits } from './documento.js';
@@ -43,7 +49,13 @@ export class BillingError extends Error {
   }
 }
 
-type Deps = { pool: Pool | undefined; config: RuntimeConfig; asaas?: AsaasClient };
+type Deps = {
+  pool: Pool | undefined;
+  config: RuntimeConfig;
+  asaas?: AsaasClient;
+  /** Só para testes: cliente do Mercado Pago simulado. */
+  mercadopago?: MercadoPagoClient;
+};
 
 const uuid = z.string().uuid();
 const LIMIT_KEYS = ['buscas_salvas'] as const;
@@ -68,6 +80,8 @@ const assinarBody = z.object({
   plano: z.string().trim().min(1).max(80),
   documento: documentoField,
   cupom: z.string().trim().max(32).optional(),
+  /** Aceite do contrato de assinatura (as telas novas mandam sempre). */
+  aceite_contrato: z.boolean().optional(),
 });
 
 const planBody = z.object({
@@ -273,7 +287,94 @@ async function sendAccessEmail(config: RuntimeConfig, fulfilment: Fulfilment): P
   }
 }
 
+/** Link do contrato de assinatura publicado no site. */
+export function contractUrl(config: RuntimeConfig): string | null {
+  const site = (config.siteUrl ?? '').replace(/\/+$/, '');
+  return site ? `${site}/contrato` : null;
+}
+
+/** Avisa a empresa quando a assinatura é ativada, fica em atraso ou é cancelada. Nunca falha a rota. */
+async function sendStatusEmail(config: RuntimeConfig, outcome: EventOutcome): Promise<void> {
+  const c = outcome.cobranca;
+  if (!c || c.tipo !== 'assinatura') return;
+  const painel = `${panelBaseUrl(config, 'empresa')}/assinatura`;
+  const contrato = contractUrl(config);
+  const textos: Record<string, { assunto: string; linhas: string[]; botao?: string }> = {
+    pago: {
+      assunto: 'Pagamento confirmado — sua assinatura LicitAI Pro está ativa',
+      linhas: [
+        `Olá, ${c.comprador_nome}.`,
+        'Recebemos o seu pagamento e a sua assinatura já está ativa. Todos os recursos do seu plano estão liberados.',
+        ...(contrato
+          ? [`O contrato de assinatura aceito na contratação está em ${contrato}.`]
+          : []),
+      ],
+      botao: 'Abrir o LicitAI Pro',
+    },
+    vencida: {
+      assunto: 'Pagamento não identificado — LicitAI Pro',
+      linhas: [
+        `Olá, ${c.comprador_nome}.`,
+        'Não identificamos o pagamento da sua assinatura. Para não perder o acesso, confira o meio de pagamento no painel.',
+      ],
+      botao: 'Ver minha assinatura',
+    },
+    cancelada: {
+      assunto: 'Assinatura cancelada — LicitAI Pro',
+      linhas: [
+        `Olá, ${c.comprador_nome}.`,
+        'Sua assinatura foi cancelada e nenhuma nova cobrança será feita. Seus dados continuam guardados se quiser voltar.',
+      ],
+      botao: 'Ver minha assinatura',
+    },
+  };
+  const texto = textos[outcome.resultado];
+  if (!texto) return;
+  // Mensalidades seguintes de uma assinatura já ativa não geram e-mail de boas-vindas.
+  if (outcome.resultado === 'pago' && c.status === 'paga') return;
+  try {
+    const mail = emailLayout({
+      titulo: texto.assunto,
+      paragrafos: texto.linhas,
+      ...(texto.botao ? { botao: { texto: texto.botao, link: painel } } : {}),
+    });
+    await sendEmail(config, { to: c.comprador_email, subject: texto.assunto, ...mail });
+  } catch {
+    // E-mail é aviso: a cobrança já foi registrada.
+  }
+}
+
+/** Confirma a contratação e manda o contrato e o link de pagamento. Nunca falha a rota. */
+async function sendSubscriptionCreatedEmail(
+  config: RuntimeConfig,
+  input: { to: string; nome: string; plano: string; link: string | null },
+): Promise<void> {
+  const contrato = contractUrl(config);
+  const subject = `Assinatura ${input.plano} — falta só o pagamento`;
+  try {
+    const mail = emailLayout({
+      titulo: subject,
+      paragrafos: [
+        `Olá, ${input.nome}.`,
+        `Recebemos a contratação do plano ${input.plano} do LicitAI Pro. A assinatura fica ativa assim que o pagamento for confirmado.`,
+        ...(contrato
+          ? [
+              `Você aceitou o contrato de assinatura (versão ${config.contractVersion}). Guarde uma cópia: ${contrato}`,
+            ]
+          : []),
+      ],
+      ...(input.link ? { botao: { texto: 'Concluir o pagamento', link: input.link } } : {}),
+      observacao: 'Sem fidelidade: você pode cancelar quando quiser no próprio painel.',
+    });
+    await sendEmail(config, { to: input.to, subject, ...mail });
+  } catch {
+    // E-mail é aviso: o link também aparece no painel.
+  }
+}
+
 const PAID_STATUSES = new Set(['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH']);
+
+type EventOutcome = { resultado: string; cobranca: CobrancaRow | null };
 
 const webhookBody = z
   .object({
@@ -300,6 +401,8 @@ const webhookBody = z
       .optional(),
   })
   .passthrough();
+
+type WebhookEvent = z.infer<typeof webhookBody>;
 
 async function findCobranca(
   client: PoolClient,
@@ -337,17 +440,31 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
   const claimLimiter = new PublicRateLimiter(60);
   let asaasClient = deps.asaas;
   const asaas = (): AsaasClient => {
-    if (!config.billingEnabled && !deps.asaas) {
+    if (!config.billingEnabled && !deps.asaas && !deps.mercadopago) {
       throw new BillingError(
         503,
         'billing_not_configured',
         'A venda ainda não está habilitada. Fale com a equipe.',
       );
     }
+    if (config.paymentProvider === 'mercadopago') return mercadopago();
     asaasClient ??= createAsaasClient(config);
     return asaasClient;
   };
-  const billingOn = (): boolean => config.billingEnabled || Boolean(deps.asaas);
+  let mpClient = deps.mercadopago;
+  const mercadopago = (): MercadoPagoClient => {
+    if (!mpClient && !config.billingEnabled) {
+      throw new BillingError(
+        503,
+        'billing_not_configured',
+        'A venda ainda não está habilitada. Fale com a equipe.',
+      );
+    }
+    mpClient ??= createMercadoPagoClient(config);
+    return mpClient;
+  };
+  const billingOn = (): boolean =>
+    config.billingEnabled || Boolean(deps.asaas) || Boolean(deps.mercadopago);
 
   // -------------------------------------------------------------------------
   // Público: planos à venda, checkout do curso, acompanhamento da compra e webhook.
@@ -517,26 +634,22 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
     return reply.send(view);
   });
 
-  app.post('/webhooks/asaas', async (request, reply) => {
-    if (!pool) return sendDatabaseUnavailable(reply);
-    if (!config.asaasWebhookToken) {
-      return reply.code(503).send({ error: 'billing_not_configured' });
-    }
-    const header = request.headers['asaas-access-token'];
-    const received = Array.isArray(header) ? header[0] : header;
-    if (!received || !safeEqual(received, config.asaasWebhookToken)) {
-      return reply.code(401).send({ error: 'invalid_token' });
-    }
-    const parsed = webhookBody.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: 'invalid_payload' });
-    const event = parsed.data;
+  /**
+   * Processa um aviso de cobrança já validado (formato do Asaas). O aviso do Mercado Pago é
+   * traduzido para este formato, então as duas origens passam pelas mesmas regras.
+   */
+  const handleEvent = async (
+    pool: Pool,
+    event: WebhookEvent,
+  ): Promise<{ outcome: EventOutcome; fulfilment: Fulfilment }> => {
     const payment = event.payment;
     const key =
       event.id ??
       `${event.event}:${payment?.id ?? event.subscription?.id ?? 'x'}:${payment?.status ?? ''}`;
 
     let fulfilment: Fulfilment = {};
-    const outcome = await withBilling(pool, async (db) => {
+    let alvo: CobrancaRow | null = null;
+    const resultado = await withBilling(pool, async (db) => {
       const fresh = await db.query(
         'INSERT INTO cobranca_eventos (chave, evento) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING chave',
         [key, event.event.slice(0, 100)],
@@ -550,6 +663,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
         subscriptionId: payment?.subscription ?? event.subscription?.id ?? null,
       });
       if (!cobranca) return 'ignorado';
+      alvo = cobranca;
       await db.query('UPDATE cobrancas SET ultimo_evento = $2, updated_at = now() WHERE id = $1', [
         cobranca.id,
         event.event.slice(0, 100),
@@ -644,8 +758,130 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
           return 'ignorado';
       }
     });
+    return { outcome: { resultado, cobranca: alvo }, fulfilment };
+  };
+
+  app.post('/webhooks/asaas', async (request, reply) => {
+    if (!pool) return sendDatabaseUnavailable(reply);
+    if (!config.asaasWebhookToken) {
+      return reply.code(503).send({ error: 'billing_not_configured' });
+    }
+    const header = request.headers['asaas-access-token'];
+    const received = Array.isArray(header) ? header[0] : header;
+    if (!received || !safeEqual(received, config.asaasWebhookToken)) {
+      return reply.code(401).send({ error: 'invalid_token' });
+    }
+    const parsed = webhookBody.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_payload' });
+    const { outcome, fulfilment } = await handleEvent(pool, parsed.data);
     await sendAccessEmail(config, fulfilment);
-    return reply.send({ ok: true, resultado: outcome });
+    await sendStatusEmail(config, outcome);
+    return reply.send({ ok: true, resultado: outcome.resultado });
+  });
+
+  /**
+   * Avisos do Mercado Pago. Só a identificação vem no aviso: o pagamento e a assinatura são
+   * sempre consultados direto no Mercado Pago antes de qualquer liberação.
+   */
+  app.post('/webhooks/mercadopago', async (request, reply) => {
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const secret = config.mercadoPagoWebhookSecret;
+    if (!secret && !deps.mercadopago) {
+      return reply.code(503).send({ error: 'billing_not_configured' });
+    }
+    const query = (request.query ?? {}) as Record<string, unknown>;
+    const body = (request.body ?? {}) as {
+      type?: unknown;
+      topic?: unknown;
+      action?: unknown;
+      data?: { id?: unknown } | null;
+    };
+    const text = (value: unknown): string | undefined =>
+      typeof value === 'string' || typeof value === 'number'
+        ? String(value).slice(0, 100)
+        : undefined;
+    const type = text(body.type) ?? text(body.topic) ?? text(query.type) ?? text(query.topic);
+    const dataId = text(query['data.id']) ?? text(body.data?.id) ?? text(query.id);
+    if (secret) {
+      const header = (name: string) => {
+        const value = request.headers[name];
+        return Array.isArray(value) ? value[0] : value;
+      };
+      const valid = verifyMercadoPagoSignature({
+        secret,
+        signature: header('x-signature'),
+        requestId: header('x-request-id'),
+        dataId,
+        maxAgeSeconds: 15 * 60,
+      });
+      if (!valid) return reply.code(401).send({ error: 'invalid_signature' });
+    }
+    if (!type || !dataId || !/^[\w-]+$/.test(dataId)) {
+      return reply.send({ ok: true, resultado: 'ignorado' });
+    }
+    const mp = mercadopago();
+
+    let event: WebhookEvent | null = null;
+    const fromPayment = async (
+      paymentId: string,
+      extra?: { sub?: string | null; ref?: string | null },
+    ) => {
+      const p = await mp.getPayment(paymentId);
+      const name =
+        p.status === 'RECEIVED'
+          ? 'PAYMENT_CONFIRMED'
+          : p.status === 'REFUNDED'
+            ? 'PAYMENT_REFUNDED'
+            : null;
+      if (!name) return null;
+      return {
+        id: `mp:payment:${p.id}:${p.status}`,
+        event: name,
+        payment: {
+          id: p.id,
+          status: p.status,
+          value: p.value,
+          paymentDate: p.paymentDate ?? null,
+          subscription: p.subscription ?? extra?.sub ?? null,
+          externalReference: p.externalReference ?? extra?.ref ?? null,
+        },
+      } satisfies WebhookEvent;
+    };
+    try {
+      if (type === 'payment') {
+        event = await fromPayment(dataId);
+      } else if (type === 'subscription_authorized_payment') {
+        const authorized = await mp.getAuthorizedPayment(dataId);
+        const paymentId = authorized.payment?.id;
+        if (paymentId) {
+          event = await fromPayment(String(paymentId), {
+            sub: authorized.preapproval_id ?? null,
+            ref: authorized.external_reference ?? null,
+          });
+        }
+      } else if (type === 'subscription_preapproval' || type === 'preapproval') {
+        const sub = await mp.getPreapproval(dataId);
+        if (sub.status === 'cancelled') {
+          event = {
+            id: `mp:preapproval:${sub.id}:cancelled`,
+            event: 'SUBSCRIPTION_DELETED',
+            subscription: { id: sub.id, externalReference: sub.external_reference ?? null },
+          };
+        }
+      }
+    } catch (error) {
+      // Mercado Pago fora do ar: responde erro para o aviso ser reenviado depois.
+      if (error instanceof AsaasError && error.status >= 500) {
+        return reply.code(502).send({ error: 'mercadopago_unreachable' });
+      }
+      if (error instanceof AsaasError) return reply.send({ ok: true, resultado: 'ignorado' });
+      throw error;
+    }
+    if (!event) return reply.send({ ok: true, resultado: 'ignorado' });
+    const { outcome, fulfilment } = await handleEvent(pool, event);
+    await sendAccessEmail(config, fulfilment);
+    await sendStatusEmail(config, outcome);
+    return reply.send({ ok: true, resultado: outcome.resultado });
   });
 
   // -------------------------------------------------------------------------
@@ -698,6 +934,9 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
     );
     return reply.send({
       vendas_ativas: billingOn(),
+      provedor: config.paymentProvider,
+      contrato_url: contractUrl(config),
+      contrato_versao: config.contractVersion,
       assinatura: subscription,
       pode_testar: !subscription,
       pagamento_pendente: pending,
@@ -799,7 +1038,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
           valueCents: created.valor,
           nextDueDate: asaasDate(new Date(), 1),
           cycle: created.plan.ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
-          description: `Licita Pro — ${created.plan.nome}`,
+          description: `LicitAI Pro — ${created.plan.nome}`,
           externalReference: created.id,
         });
         const first = (await client.listSubscriptionPayments(subscription.id))[0];
@@ -821,6 +1060,26 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
         );
         throw error;
       }
+      if (body.aceite_contrato) {
+        // Registro do aceite do contrato. Se a migration 0043 ainda não rodou, só não registra.
+        try {
+          await withBilling(pool, (db) =>
+            db.query(
+              `INSERT INTO contrato_aceites (cobranca_id, tenant_id, usuario_id, versao, ip)
+               VALUES ($1, $2, $3, $4, $5)`,
+              [created.id, tenantId, request.user.sub, config.contractVersion, request.ip ?? null],
+            ),
+          );
+        } catch {
+          // segue: a assinatura já foi criada
+        }
+      }
+      await sendSubscriptionCreatedEmail(config, {
+        to: user.email,
+        nome: user.nome,
+        plano: created.plan.nome,
+        link,
+      });
       return reply.code(201).send({ link_pagamento: link });
     } catch (error) {
       return sendBillingError(reply, error);
@@ -1033,8 +1292,16 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
           inativos,
           cobranca: {
             ligada: billingOn(),
-            ambiente: config.asaasEnv,
-            webhook_url: base ? `${base}/webhooks/asaas` : null,
+            provedor: config.paymentProvider,
+            ambiente:
+              config.paymentProvider === 'mercadopago'
+                ? (config.mercadoPagoAccessToken ?? '').startsWith('TEST-')
+                  ? 'sandbox'
+                  : 'production'
+                : config.asaasEnv,
+            webhook_url: base
+              ? `${base}/webhooks/${config.paymentProvider === 'mercadopago' ? 'mercadopago' : 'asaas'}`
+              : null,
           },
           receita,
           assinaturas,

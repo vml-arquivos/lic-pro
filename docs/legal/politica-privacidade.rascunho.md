@@ -1,4 +1,4 @@
-# RASCUNHO — Política de Privacidade do Licita Pro
+# RASCUNHO — Política de Privacidade do LicitAI Pro
 
 **Status: RASCUNHO PARA REVISÃO POR ADVOGADO. Não publicar como política definitiva.**
 

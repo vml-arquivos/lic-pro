@@ -5,7 +5,7 @@ import { EditalWorkspace } from './EditalWorkspace';
 
 type DetailPageProps = { params: { editalId: string } };
 
-export const metadata = { title: 'Detalhe do edital | Licita Pro' };
+export const metadata = { title: 'Detalhe do edital | LicitAI Pro' };
 
 export default async function EditalDetailPage({ params }: DetailPageProps) {
   const session = await getSession();

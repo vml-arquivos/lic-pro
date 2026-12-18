@@ -32,7 +32,7 @@ export function LeadsTable({ modulo = 'profissional' }: Readonly<{ modulo?: Modu
       if (!response.ok) {
         setMessage(
           response.status === 403
-            ? 'Somente a equipe do Licita Pro pode ver os leads.'
+            ? 'Somente a equipe do LicitAI Pro pode ver os leads.'
             : 'Não foi possível carregar leads.',
         );
         return;

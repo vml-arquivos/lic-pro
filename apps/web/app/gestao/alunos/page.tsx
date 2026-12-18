@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { StudentsAdmin } from '../../admin/alunos/StudentsAdmin';
 
 export const metadata = {
-  title: 'Alunos e turmas | Licita Pro',
+  title: 'Alunos e turmas | LicitAI Pro',
   description: 'Matrícula, turmas, convites e progresso dos alunos do curso.',
 };
 

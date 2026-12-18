@@ -1,6 +1,6 @@
 # CONTEXTO
 
-Projeto Licita Pro (monorepo pnpm; apps/web, services core-api, ai, ingest, bid-engine, realtime-gw; Postgres 16 + pgvector, Redis, RabbitMQ). MVP 1 entregue. A produção será no Coolify com **um recurso por serviço, build por Dockerfile (SEM Docker Compose em produção)**. Execute a **FASE 3.3** abaixo e PARE ao final. Não inicie o MVP 2.
+Projeto LicitAI Pro (monorepo pnpm; apps/web, services core-api, ai, ingest, bid-engine, realtime-gw; Postgres 16 + pgvector, Redis, RabbitMQ). MVP 1 entregue. A produção será no Coolify com **um recurso por serviço, build por Dockerfile (SEM Docker Compose em produção)**. Execute a **FASE 3.3** abaixo e PARE ao final. Não inicie o MVP 2.
 
 # REGRAS
 

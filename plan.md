@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Publicar somente o que funciona hoje no Licita Pro. O app deve oferecer Início, Radar, Empresas, Leads para administradores, Academia e Hexa. Onboarding permanece acessível por fluxo interno, mas fora do menu principal. As telas ainda demonstrativas só podem ser acessadas com `DEMO_MODE=true`.
+Publicar somente o que funciona hoje no LicitAI Pro. O app deve oferecer Início, Radar, Empresas, Leads para administradores, Academia e Hexa. Onboarding permanece acessível por fluxo interno, mas fora do menu principal. As telas ainda demonstrativas só podem ser acessadas com `DEMO_MODE=true`.
 
 O site institucional será reescrito com comunicação objetiva, visual claro e teal/verde como ação, inspirado na estrutura enxuta observada em https://lisix.com.br/ sem copiar textos, marca ou ativos. A página não exibirá slogans genéricos, números, depoimentos ou dados que não existam.
 

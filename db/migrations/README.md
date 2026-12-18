@@ -67,7 +67,7 @@ cria a conta da equipe direto.
 
 - Materiais de apoio, diagnóstico do aluno e encontros ao vivo da turma, com prazo de acesso.
 
-## Colaboradores da Licite Comigo (0027 e 0028)
+## Colaboradores da LicitAI Pro (0027 e 0028)
 
 - `0027`: novo valor `colaborador` no tipo `papel_usuario`. Fica em arquivo próprio porque um
   valor novo de enum só pode ser usado depois de confirmado (cada migration roda numa transação).
@@ -138,7 +138,8 @@ conhecido. Só acrescenta coluna e índice; nada existente muda.
 para cada acesso da equipe; vazia = tudo liberado). O convite de equipe carrega a lista e a conta criada
 herda. Só acrescenta colunas; nada existente muda.
 
-## 0041 — marca Licita Pro
+## 0041 e 0045 — nome da marca
 
-Troca o nome da marca nos textos já gravados no banco ("Curso Licite Comigo" nos planos e turmas e o
-nome da conta da plataforma). Só atualiza nomes; códigos e endereços internos não mudam.
+A 0041 trocou o nome antigo pelo intermediário nos textos já gravados no banco (planos, turmas e
+nome da conta da plataforma). A 0045 troca qualquer um dos dois nomes anteriores por "LicitAI Pro".
+Só atualiza nomes; códigos e endereços internos não mudam.

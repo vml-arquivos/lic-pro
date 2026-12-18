@@ -1,4 +1,4 @@
-# Prompt mestre de engenharia — Licita Pro
+# Prompt mestre de engenharia — LicitAI Pro
 
 Este documento é para quem for mexer no sistema (pessoa ou assistente). Ele diz o que o
 sistema é, como está montado, o que nunca pode quebrar e como entregar uma alteração sem
@@ -11,7 +11,7 @@ referência que o prompt aponta.
 
 ## 1. Prompt para colar
 
-> Você vai alterar o repositório `vml-arquivos/lic-pro` (Licita Pro), o sistema de mentoria
+> Você vai alterar o repositório `vml-arquivos/lic-pro` (LicitAI Pro), o sistema de mentoria
 > de uma mentora de licitações. Antes de mexer em qualquer coisa, leia `docs/PROMPT-MESTRE-ENGENHARIA.md`
 > inteiro e siga as regras dele.
 >

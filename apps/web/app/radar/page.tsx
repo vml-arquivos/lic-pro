@@ -4,7 +4,7 @@ import { RadarApp } from './RadarApp';
 import './radar.css';
 
 export const metadata = {
-  title: 'Alerta de Licitações | Licita Pro',
+  title: 'Alerta de Licitações | LicitAI Pro',
   description: 'Busque oportunidades públicas com filtros de apoio à decisão.',
 };
 

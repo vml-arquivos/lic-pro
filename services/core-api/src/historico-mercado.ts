@@ -130,7 +130,7 @@ async function getJson(
   const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const response = await fetchImpl(url, {
-      headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0' },
+      headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0' },
       signal: controller.signal,
     });
     const bruto = await response.text();

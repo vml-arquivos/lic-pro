@@ -5,7 +5,7 @@ import { FichaUsuario } from './FichaUsuario';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Ficha do usuário | Licita Pro',
+  title: 'Ficha do usuário | LicitAI Pro',
   description: 'Dados, acessos, buscas e histórico de um usuário.',
 };
 

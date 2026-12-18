@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { CertificadoApp } from './CertificadoApp';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Certificado | Licita Pro' };
+export const metadata = { title: 'Certificado | LicitAI Pro' };
 
 export default async function CertificadoPage() {
   const session = await requireArea('administracao', 'curso', 'aluno');

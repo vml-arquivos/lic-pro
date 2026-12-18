@@ -117,7 +117,7 @@ export function NetworkHub({
   }
 
   return (
-    <section className="hub" aria-label="Rede de especialistas do Licita Pro">
+    <section className="hub" aria-label="Rede de especialistas do LicitAI Pro">
       {head ? (
         <header className="hub-head">
           <p className="hub-eyebrow">{head.eyebrow}</p>

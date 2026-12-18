@@ -7,7 +7,7 @@ import './portais.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Portais de compras | Licita Pro',
+  title: 'Portais de compras | LicitAI Pro',
   description: 'Editais por portal de compras.',
 };
 

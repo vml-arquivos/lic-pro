@@ -1,7 +1,7 @@
 import { OportunidadesApp } from './OportunidadesApp';
 
 export const metadata = {
-  title: 'Oportunidades | Licita Pro',
+  title: 'Oportunidades | LicitAI Pro',
   description: 'Seu pipeline de licitações, da busca à decisão.',
 };
 

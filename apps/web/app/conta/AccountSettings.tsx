@@ -89,7 +89,7 @@ const diagnosisOptions = [
 function roleLabel(role: string) {
   return (
     {
-      plataforma: 'Equipe Licita Pro',
+      plataforma: 'Equipe LicitAI Pro',
       admin: 'Empresa',
       operador: 'Empresa',
       colaborador: 'Colaborador',

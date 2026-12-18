@@ -48,7 +48,7 @@ class RateLimiter:
 
 class UrllibJsonTransport:
     def __init__(
-        self, timeout_seconds: float = 30.0, user_agent: str = "LicitaProIngest/0.2"
+        self, timeout_seconds: float = 30.0, user_agent: str = "LicitAIProIngest/0.2"
     ) -> None:
         self.timeout_seconds = timeout_seconds
         self.user_agent = user_agent

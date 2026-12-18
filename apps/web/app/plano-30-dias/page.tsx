@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { PlanoApp } from './PlanoApp';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Plano de 30 dias | Licita Pro' };
+export const metadata = { title: 'Plano de 30 dias | LicitAI Pro' };
 
 export default async function Plano30Page() {
   const session = await requireArea('administracao', 'curso', 'aluno');

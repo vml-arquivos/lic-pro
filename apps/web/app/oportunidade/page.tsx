@@ -2,7 +2,7 @@ import { requireDemoMode } from '../workspace/demo';
 export const dynamic = 'force-dynamic';
 import { ModulePage } from '../workspace/ModulePage';
 
-export const metadata = { title: 'Analisar oportunidade | Licita Pro' };
+export const metadata = { title: 'Analisar oportunidade | LicitAI Pro' };
 
 export default function OportunidadePage() {
   requireDemoMode();

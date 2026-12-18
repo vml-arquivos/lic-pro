@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 
 /**
  * Passo operacional, uma vez por instalação: transforma uma conta existente em conta da
- * plataforma (equipe do Licita Pro) sem alterar senha nem dados.
+ * plataforma (equipe do LicitAI Pro) sem alterar senha nem dados.
  *
  *   MIGRATION_DATABASE_URL=... PLATFORM_ADMIN_EMAIL=voce@exemplo.com \
  *     node services/core-api/dist/platform-promote.js

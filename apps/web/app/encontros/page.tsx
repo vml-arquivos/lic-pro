@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { EncontrosAluno } from './EncontrosAluno';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Encontros ao vivo | Licita Pro' };
+export const metadata = { title: 'Encontros ao vivo | LicitAI Pro' };
 
 export default async function EncontrosPage() {
   await requireArea('administracao', 'curso', 'aluno');

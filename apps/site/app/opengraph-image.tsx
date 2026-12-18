@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'Licita Pro — organize licitações públicas';
+export const alt = 'LicitAI Pro — organize licitações públicas';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -36,7 +36,7 @@ export default function OpenGraphImage() {
         >
           LC
         </div>
-        <span style={{ fontSize: '30px', fontWeight: 800 }}>Licita Pro</span>
+        <span style={{ fontSize: '30px', fontWeight: 800 }}>LicitAI Pro</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '900px' }}>
         <span style={{ color: '#0f937f', fontSize: '24px', fontWeight: 800 }}>

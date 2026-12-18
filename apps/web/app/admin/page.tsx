@@ -4,7 +4,7 @@ import { PageHeader } from '../components/ui';
 import { AdminOverview } from './AdminOverview';
 
 export const metadata = {
-  title: 'Painel admin | Licita Pro',
+  title: 'Painel admin | LicitAI Pro',
   description: 'Visão geral da operação: empresas, assinaturas e coleta de editais.',
 };
 

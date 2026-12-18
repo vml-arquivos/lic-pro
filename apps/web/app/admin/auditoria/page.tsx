@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { AuditAdmin } from './AuditAdmin';
 
 export const metadata = {
-  title: 'Auditoria | Licita Pro',
+  title: 'Auditoria | LicitAI Pro',
   description: 'Registro das ações administrativas.',
 };
 

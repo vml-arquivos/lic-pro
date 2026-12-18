@@ -6,7 +6,7 @@ import { CursoCheckout } from './CursoCheckout';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Curso | Licita Pro',
+  title: 'Curso | LicitAI Pro',
   description:
     'Aprenda a vender para o governo com trilhas, prática em edital real e mentoria de quem trabalha com licitações.',
 };
@@ -18,7 +18,7 @@ export default async function CursoPage() {
   return (
     <main className="shop">
       <section className="shop-hero">
-        <p className="eyebrow">Curso Licita Pro</p>
+        <p className="eyebrow">Curso LicitAI Pro</p>
         <h1>
           Aprenda a vender para o governo,{' '}
           <span className="hub-grad">com quem faz licitação de verdade.</span>

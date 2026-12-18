@@ -30,7 +30,12 @@ type Inativo = {
 
 type Finance = {
   inativos?: Inativo[];
-  cobranca: { ligada: boolean; ambiente: string; webhook_url: string | null };
+  cobranca: {
+    ligada: boolean;
+    ambiente: string;
+    webhook_url: string | null;
+    provedor?: 'asaas' | 'mercadopago';
+  };
   receita: {
     mes_centavos: string;
     d30_centavos: string;
@@ -110,8 +115,8 @@ export function FinanceAdmin({ modulo = 'profissional' }: Readonly<{ modulo?: Mo
             {message ? <Alert kind={message.kind}>{message.text}</Alert> : null}
             {!info.cobranca.ligada ? (
               <Alert kind="info">
-                A cobrança online está desligada: faltam as chaves do Asaas no servidor. Os números
-                abaixo só mostram o que já foi registrado.
+                A cobrança online está desligada: faltam as chaves do meio de pagamento no servidor.
+                Os números abaixo só mostram o que já foi registrado.
               </Alert>
             ) : null}
 
@@ -250,7 +255,13 @@ export function FinanceAdmin({ modulo = 'profissional' }: Readonly<{ modulo?: Mo
               </Panel>
             )}
 
-            <Panel title="Ligação com o Asaas">
+            <Panel
+              title={
+                info.cobranca.provedor === 'mercadopago'
+                  ? 'Ligação com o Mercado Pago'
+                  : 'Ligação com o Asaas'
+              }
+            >
               <p>
                 Ambiente:{' '}
                 <strong>
@@ -261,7 +272,8 @@ export function FinanceAdmin({ modulo = 'profissional' }: Readonly<{ modulo?: Mo
               </p>
               {info.cobranca.webhook_url ? (
                 <p className="plan-note">
-                  Endereço de avisos (webhook) a cadastrar no Asaas:{' '}
+                  Endereço de avisos (webhook) a cadastrar no{' '}
+                  {info.cobranca.provedor === 'mercadopago' ? 'Mercado Pago' : 'Asaas'}:{' '}
                   <code>{info.cobranca.webhook_url}</code>
                 </p>
               ) : (

@@ -330,7 +330,7 @@ async function getJson(
   for (let attempt = 0; ; attempt += 1) {
     try {
       const response = await fetchImpl(url, {
-        headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0 (coleta PNCP)' },
+        headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0 (coleta PNCP)' },
         signal: AbortSignal.timeout(30_000),
       });
       if (response.status === 204) return {};

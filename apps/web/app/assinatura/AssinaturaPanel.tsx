@@ -9,6 +9,10 @@ import { Alert, Badge, Empty, Panel, Resource, formatDate, useResource } from '.
 
 type Minha = {
   vendas_ativas: boolean;
+  /** Campos novos: podem faltar se a API ainda for a versão anterior. */
+  provedor?: 'asaas' | 'mercadopago';
+  contrato_url?: string | null;
+  contrato_versao?: string;
   pode_testar: boolean;
   assinatura: {
     status: 'trial' | 'ativa' | 'past_due' | 'cancelada' | 'expirada';
@@ -48,6 +52,7 @@ export function AssinaturaPanel() {
     text: string;
   } | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [aceite, setAceite] = useState(false);
 
   async function startTrial(slug: string) {
     setBusy(`trial:${slug}`);
@@ -73,14 +78,16 @@ export function AssinaturaPanel() {
       const result = await send<{ link_pagamento: string | null }>('POST', '/billing/assinar', {
         plano: slug,
         documento,
+        aceite_contrato: true,
         ...(cupom ? { cupom } : {}),
       });
       setMessage({
         kind: 'success',
         text: result.link_pagamento
-          ? 'Assinatura criada. Abra o pagamento para concluir (Pix, boleto ou cartão).'
+          ? 'Assinatura criada. Abra o pagamento para concluir. Também enviamos o link e o contrato por e-mail.'
           : 'Assinatura criada. O link de pagamento aparecerá aqui em instantes.',
       });
+      setAceite(false);
       setSelected(null);
       if (result.link_pagamento) window.open(result.link_pagamento, '_blank', 'noopener');
       reload();
@@ -247,11 +254,35 @@ export function AssinaturaPanel() {
                               ) : null}
                             </label>
                             <CouponField plano={plan.slug} onApplied={setCupom} />
+                            <label className="contrato-aceite">
+                              <input
+                                type="checkbox"
+                                checked={aceite}
+                                onChange={(event) => setAceite(event.target.checked)}
+                              />{' '}
+                              Li e aceito o{' '}
+                              {info.contrato_url ? (
+                                <a href={info.contrato_url} target="_blank" rel="noreferrer">
+                                  contrato de assinatura
+                                </a>
+                              ) : (
+                                'contrato de assinatura'
+                              )}
+                              {info.contrato_versao ? ` (versão ${info.contrato_versao})` : ''}.
+                            </label>
+                            {info.provedor === 'mercadopago' ? (
+                              <small className="plan-note">
+                                Pagamento pelo Mercado Pago, com cobrança mensal no cartão. Cancele
+                                quando quiser.
+                              </small>
+                            ) : null}
                             <div className="ui-form-actions">
                               <button
                                 type="button"
                                 className="ui-btn"
-                                disabled={situacaoDocumento(documento) !== 'ok' || busy !== ''}
+                                disabled={
+                                  situacaoDocumento(documento) !== 'ok' || !aceite || busy !== ''
+                                }
                                 onClick={() => void subscribe(plan.slug)}
                               >
                                 {busy === plan.slug ? 'Criando…' : 'Ir para o pagamento'}
@@ -290,6 +321,7 @@ export function AssinaturaPanel() {
                               }
                               onClick={() => {
                                 setCupom('');
+                                setAceite(false);
                                 setSelected(plan.slug);
                               }}
                             >

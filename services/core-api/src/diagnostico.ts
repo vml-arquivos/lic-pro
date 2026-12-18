@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
-import { createAsaasClient, type AsaasClient } from './asaas.js';
+import { type AsaasClient } from './asaas.js';
+import { createPaymentClient } from './mercadopago.js';
 import type { RuntimeConfig } from './config.js';
 import { buscarDetalhes } from './pncp-detalhes.js';
 import { pncpDate } from './pncp-sync.js';
@@ -115,21 +116,28 @@ export function registerDiagnosticoRoutes(app: FastifyInstance, deps: Deps): voi
                 'Respondeu, mas sem preços para o CATMAT 460789. Teste outro código em Preços pagos.',
             };
       }),
-      timed('asaas', 'Asaas: cobrança', async () => {
-        if (!config.billingEnabled && !deps.asaas) {
-          return {
-            estado: 'nao_configurado',
-            detalhe: 'Faltam ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN no servidor.',
-          };
-        }
-        const client = deps.asaas ?? createAsaasClient(config);
-        if (!client.ping) return { estado: 'ok', detalhe: 'Configurado.' };
-        await client.ping();
-        return {
-          estado: 'ok',
-          detalhe: `Chave aceita (${config.asaasEnv === 'production' ? 'produção' : 'sandbox'}).`,
-        };
-      }),
+      timed(
+        'asaas',
+        config.paymentProvider === 'mercadopago' ? 'Mercado Pago: cobrança' : 'Asaas: cobrança',
+        async () => {
+          const mp = config.paymentProvider === 'mercadopago';
+          if (!config.billingEnabled && !deps.asaas) {
+            return {
+              estado: 'nao_configurado',
+              detalhe: mp
+                ? 'Faltam MERCADOPAGO_ACCESS_TOKEN e MERCADOPAGO_WEBHOOK_SECRET no servidor.'
+                : 'Faltam ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN no servidor.',
+            };
+          }
+          const client = deps.asaas ?? createPaymentClient(config);
+          if (!client.ping) return { estado: 'ok', detalhe: 'Configurado.' };
+          await client.ping();
+          const prod = mp
+            ? !(config.mercadoPagoAccessToken ?? '').startsWith('TEST-')
+            : config.asaasEnv === 'production';
+          return { estado: 'ok', detalhe: `Chave aceita (${prod ? 'produção' : 'sandbox'}).` };
+        },
+      ),
       timed('email', 'E-mail', async () =>
         config.emailProvider === 'smtp'
           ? { estado: 'ok', detalhe: 'SMTP configurado (o envio não é testado aqui).' }

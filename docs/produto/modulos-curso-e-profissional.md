@@ -3,15 +3,15 @@
 O produto tem dois módulos que usam o mesmo domínio-base, o mesmo banco, a mesma conta de
 equipe e a mesma IA (Hexa), mas **não se misturam** em administração, dinheiro, leads e usuários.
 
-|                   | Módulo Curso                                                                                          | Módulo Profissional                                                                                         |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Para quem         | Alunos que compram o curso (Hotmart/Asaas) e mentores                                                 | Empresas assinantes e a operação própria de licitações                                                      |
-| Endereço sugerido | `mentoria.seudominio.com.br`                                                                          | `app.` (empresas), `admin.` (administração), `equipe.` (colaboradores)                                      |
-| Áreas             | Aluno, Mentor, Painel da mentoria (`/gestao`)                                                         | Empresa, Colaborador, Administração (`/admin`, `/leads`)                                                    |
+|                   | Módulo Curso                                                                                           | Módulo Profissional                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Para quem         | Alunos que compram o curso (Hotmart/Asaas) e mentores                                                  | Empresas assinantes e a operação própria de licitações                                                      |
+| Endereço sugerido | `mentoria.seudominio.com.br`                                                                           | `app.` (empresas), `admin.` (administração), `equipe.` (colaboradores)                                      |
+| Áreas             | Aluno, Mentor, Painel da mentoria (`/gestao`)                                                          | Empresa, Colaborador, Administração (`/admin`, `/leads`)                                                    |
 | O que tem         | Tirar dúvidas (Hexa), materiais, academia, plano de 30 dias, prática, mentoria, encontros, certificado | Radar por nicho/local/esfera, alertas, oportunidades, preços pagos, pregões, agenda, documentos, assinatura |
-| Dinheiro          | Cobranças `tipo = 'curso'`                                                                            | Cobranças `tipo = 'assinatura'`                                                                             |
-| Leads             | `perfil` mentorado ou iniciante                                                                       | `perfil` empresario                                                                                         |
-| Planos e cupons   | Plano do curso e cupons dele                                                                          | Planos `empresa-*` e cupons deles                                                                           |
+| Dinheiro          | Cobranças `tipo = 'curso'`                                                                             | Cobranças `tipo = 'assinatura'`                                                                             |
+| Leads             | `perfil` mentorado ou iniciante                                                                        | `perfil` empresario                                                                                         |
+| Planos e cupons   | Plano do curso e cupons dele                                                                           | Planos `empresa-*` e cupons deles                                                                           |
 
 ## Como a separação é feita
 

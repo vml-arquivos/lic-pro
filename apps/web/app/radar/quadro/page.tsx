@@ -8,7 +8,7 @@ import './quadro.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Quadro de decisão | Licita Pro',
+  title: 'Quadro de decisão | LicitAI Pro',
   description: 'As melhores oportunidades abertas, já analisadas.',
 };
 

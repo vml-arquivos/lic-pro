@@ -1,7 +1,7 @@
 import { OportunidadeDetalhe } from './OportunidadeDetalhe';
 
 export const metadata = {
-  title: 'Oportunidade | Licita Pro',
+  title: 'Oportunidade | LicitAI Pro',
   description: 'Decisão, checklist, prazos e histórico de uma oportunidade.',
 };
 

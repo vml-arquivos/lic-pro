@@ -2,8 +2,7 @@ import { ContentPage } from '../../components/ContentPage';
 
 export const metadata = {
   title: 'Política de privacidade',
-  description:
-    'Como o Licita Pro usa os dados enviados à plataforma e aos formulários públicos.',
+  description: 'Como o LicitAI Pro usa os dados enviados à plataforma e aos formulários públicos.',
 };
 
 export default function PrivacyPage() {

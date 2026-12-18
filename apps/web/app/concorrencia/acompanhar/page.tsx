@@ -6,7 +6,7 @@ import '../concorrencia.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Fornecedores acompanhados | Licita Pro',
+  title: 'Fornecedores acompanhados | LicitAI Pro',
   description: 'Contratos novos dos fornecedores que você acompanha.',
 };
 

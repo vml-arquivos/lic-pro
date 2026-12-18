@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { MentoriaAluno } from './MentoriaAluno';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Mentoria | Licita Pro' };
+export const metadata = { title: 'Mentoria | LicitAI Pro' };
 
 export default async function MentoriaPage() {
   await requireArea('administracao', 'curso', 'aluno');

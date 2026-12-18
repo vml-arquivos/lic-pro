@@ -5,7 +5,7 @@ import { AlertasApp } from './AlertasApp';
 import { AvisosPorNicho } from './AvisosPorNicho';
 
 export const metadata = {
-  title: 'Alertas | Licita Pro',
+  title: 'Alertas | LicitAI Pro',
   description: 'Alertas salvas e preferências de recebimento.',
 };
 

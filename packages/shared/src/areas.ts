@@ -94,6 +94,11 @@ const pipeline: MenuItem = { label: 'Oportunidades', href: '/oportunidades', ico
 const agenda: MenuItem = { label: 'Agenda', href: '/agenda', icon: 'calendar' };
 const documents: MenuItem = { label: 'Documentos', href: '/documentos', icon: 'file' };
 const companyData: MenuItem = { label: 'Dados da empresa', href: '/empresas', icon: 'building' };
+const companyProfile: MenuItem = {
+  label: 'Perfil e diagnóstico',
+  href: '/perfil-empresa',
+  icon: 'clipboard',
+};
 const liveMeetings: MenuItem = {
   label: 'Encontros ao vivo',
   href: '/mentor/encontros',
@@ -137,6 +142,7 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
     {
       label: 'Clientes e equipe',
       items: [
+        { label: 'Esteira de clientes', href: '/admin/clientes', icon: 'chart' },
         { label: 'Empresas clientes', href: '/admin/empresas', icon: 'building' },
         { label: 'Colaboradores', href: '/admin/colaboradores', icon: 'users' },
         { label: 'Equipe administrativa', href: '/admin/equipe', icon: 'shield' },
@@ -181,7 +187,7 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
     biddingGroup,
     trackingGroup,
     competitionGroup,
-    { label: 'Minha empresa', items: [companyData, documents, dataSources] },
+    { label: 'Minha empresa', items: [companyData, companyProfile, documents, dataSources] },
     supportGroup,
     { label: 'Conta e financeiro', items: [subscription, account] },
   ],
@@ -269,6 +275,7 @@ export const PAGE_RULES: readonly PageRule[] = [
   { prefix: '/precos', areas: WORK },
   { prefix: '/portais', areas: WORK },
   { prefix: '/assinatura', areas: COMPANY },
+  { prefix: '/perfil-empresa', areas: COMPANY },
   { prefix: '/oportunidades', areas: OPERATION },
   { prefix: '/agenda', areas: OPERATION },
   { prefix: '/documentos', areas: OPERATION },

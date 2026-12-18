@@ -5,7 +5,7 @@ import { SubscribersAdmin } from './SubscribersAdmin';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Assinantes | Licita Pro',
+  title: 'Assinantes | LicitAI Pro',
   description: 'Empresas em teste grátis e com plano, com ações de ajuste.',
 };
 

@@ -1,9 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { AsaasError, createAsaasClient, type AsaasClient } from './asaas.js';
+import { AsaasError, type AsaasClient } from './asaas.js';
+import { createPaymentClient } from './mercadopago.js';
+import { emailLayout } from './email-templates.js';
 import { PublicRateLimiter } from './auth-public.js';
-import type { RuntimeConfig } from './config.js';
+import { panelBaseUrl, type RuntimeConfig } from './config.js';
+import { sendEmail } from './email.js';
 import { normalizeCupomCodigo, resolverCupom } from './cupom-calc.js';
 import { moduloSchema, tipoDeCobrancaDoModulo } from './modulo.js';
 import { withTenant } from './db.js';
@@ -54,7 +57,7 @@ export function registerBillingExtras(app: FastifyInstance, deps: Deps): void {
   let asaasClient = deps.asaas;
   const asaasOrNull = (): AsaasClient | null => {
     if (!config.billingEnabled && !deps.asaas) return null;
-    asaasClient ??= createAsaasClient(config);
+    asaasClient ??= createPaymentClient(config);
     return asaasClient;
   };
 
@@ -94,6 +97,7 @@ export function registerBillingExtras(app: FastifyInstance, deps: Deps): void {
     if (!requireRoles(reply, request, ['admin'])) return reply;
     const body = z.object({ plano: z.string().trim().min(1).max(80) }).parse(request.body);
     if (!pool) return sendDatabaseUnavailable(reply);
+    let welcome: { nome: string; email: string; plano: string; dias: number } | null = null;
     try {
       const result = await withTenant(pool, authContext(request), async (client) => {
         const row = (
@@ -104,7 +108,20 @@ export function registerBillingExtras(app: FastifyInstance, deps: Deps): void {
             plano: body.plano,
           });
         }
-        return row?.r ?? 'plano_sem_teste';
+        if (row?.r !== 'ok') return row?.r ?? 'plano_sem_teste';
+        const info = await client.query<{
+          nome: string;
+          email: string;
+          plano: string;
+          dias: number;
+        }>(
+          `SELECT u.nome, u.email, p.nome AS plano, p.trial_dias AS dias
+             FROM usuarios u, planos p
+            WHERE u.tenant_id = $1 AND u.id = $2 AND p.slug = $3`,
+          [request.user.tenantId, request.user.sub, body.plano],
+        );
+        welcome = info.rows[0] ?? null;
+        return 'ok';
       });
       if (result === 'plano_sem_teste') {
         throw new BillingError(404, 'plano_sem_teste', 'Este plano não tem teste grátis.');
@@ -116,6 +133,7 @@ export function registerBillingExtras(app: FastifyInstance, deps: Deps): void {
           'Esta conta já usou o teste grátis ou já tem plano.',
         );
       }
+      if (welcome) await sendTrialWelcome(config, welcome);
       return reply.code(201).send({ ok: true });
     } catch (error) {
       return sendBillingError(reply, error);
@@ -337,4 +355,30 @@ export function registerBillingExtras(app: FastifyInstance, deps: Deps): void {
       return reply.send(saved);
     });
   });
+}
+
+/** Boas-vindas do teste grátis. Nunca falha a rota. */
+async function sendTrialWelcome(
+  config: RuntimeConfig,
+  input: { nome: string; email: string; plano: string; dias: number },
+): Promise<void> {
+  const subject = `Seu teste grátis de ${input.dias} dias começou — LicitAI Pro`;
+  try {
+    const mail = emailLayout({
+      titulo: subject,
+      paragrafos: [
+        `Olá, ${input.nome}.`,
+        `Seu teste grátis do plano ${input.plano} está liberado por ${input.dias} dias, sem cartão e sem cobrança.`,
+        'Para aproveitar ao máximo: responda o diagnóstico da empresa, salve uma busca no Alerta de Licitações e leve um edital até a documentação pronta com o Passo a passo da licitação.',
+      ],
+      botao: {
+        texto: 'Começar pelo diagnóstico',
+        link: `${panelBaseUrl(config, 'empresa')}/perfil-empresa`,
+      },
+      observacao: 'Antes de o teste acabar, avisamos por e-mail. Nada é cobrado automaticamente.',
+    });
+    await sendEmail(config, { to: input.email, subject, ...mail });
+  } catch {
+    // aviso apenas
+  }
 }

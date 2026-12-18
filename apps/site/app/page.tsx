@@ -9,7 +9,7 @@ const whatsapp = process.env.WHATSAPP_NUMBER
 
 const faq = [
   {
-    q: 'O Licita Pro envia propostas ou lances?',
+    q: 'O LicitAI Pro envia propostas ou lances?',
     a: 'Não. A plataforma organiza informação, documentos, prazos e decisões sob responsabilidade do usuário.',
   },
   {
@@ -23,7 +23,7 @@ const faq = [
 ];
 
 export const metadata = {
-  title: 'Licita Pro | Organize licitações públicas',
+  title: 'LicitAI Pro | Organize licitações públicas',
   description:
     'Encontre oportunidades, confira editais e organize os próximos passos da sua empresa em licitações públicas.',
 };
@@ -33,7 +33,7 @@ export default function HomePage() {
   const organization = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Licita Pro',
+    name: 'LicitAI Pro',
     url: siteUrl,
     description: 'Plataforma para encontrar, ler e organizar licitações públicas.',
   };

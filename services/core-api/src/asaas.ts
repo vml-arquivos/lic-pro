@@ -69,7 +69,7 @@ export function createAsaasClient(config: RuntimeConfig, fetchImpl: Fetch = fetc
         headers: {
           access_token: apiKey,
           'content-type': 'application/json',
-          'user-agent': 'LicitaPro/1.0',
+          'user-agent': 'LicitAIPro/1.0',
         },
         signal: controller.signal,
       };

@@ -1,11 +1,16 @@
 Resumo:
-Passo a passo da licitação, preparar documentação e planilha
+LicitAI Pro: nova marca, Mercado Pago, contrato, diagnóstico, esteira de clientes e e-mails
 
 Descrição:
-- Na oportunidade, painel novo "Passo a passo": mostra em que etapa está (escolher, ler o edital, decidir, documentação, proposta, resultado) e qual é o próximo passo, com um botão só.
-- "Preparar documentação": cria o checklist, confere cada item com os documentos da empresa (em dia, vencendo, vencido ou faltando), cria as tarefas do que falta e põe a data da documentação na agenda. Pode repetir sem duplicar nada.
-- "Baixar planilha": Excel com as abas Licitação, Documentos, Prazos, Tarefas e Precificação.
-- Checklist: o seletor de modelo fica recolhido quando já existe um checklist.
-- "Perguntar ao Hexa" abre a conversa com a pergunta já escrita.
-- Mais rápido: migration 0042 só com índices (pipeline, checklist, prazos e tarefas). Rodar no deploy.
+- Marca LicitAI Pro em todas as telas, e-mails, site, contrato, documentação e textos da IA. Migration 0045 troca os nomes já gravados no banco. Nomes internos (banco, pacotes, containers) não mudam.
+- Cobrança pelo Mercado Pago (PAYMENT_PROVIDER=mercadopago): assinatura recorrente no cartão e Checkout Pro (Pix, boleto ou cartão) para compra única. O aviso em /webhooks/mercadopago confere a assinatura x-signature e consulta o pagamento no Mercado Pago antes de liberar. O Asaas continua no código, desligado.
+- Contrato de assinatura em /contrato no site, com aceite registrado na contratação (versão, data, usuário e IP).
+- Perfil e diagnóstico da empresa (Minha empresa > Perfil e diagnóstico): 9 perguntas de múltipla escolha, com maturidade em licitações, plano indicado e primeiros passos. O Início sugere responder, e a primeira resposta gera um e-mail com o diagnóstico.
+- Esteira de clientes no painel admin (Clientes e equipe > Esteira de clientes): quadro por etapa (cadastro novo, configurando, em teste, negociação, cliente ativo, em risco, perdido), etapa automática ou definida pela equipe, responsável, próxima ação com data, histórico de contatos, busca e filtros.
+- E-mails: confirmação de e-mail e redefinição de senha com modelo novo; teste grátis começou, teste acabando (2 dias antes) e teste encerrado; assinatura criada, ativa, em atraso e cancelada.
+- Planos: novo plano Empresa (R$ 299/mês). Textos com Hexa no lugar de Ana. Planos continuam desativados até a equipe ativar.
+- Painel admin mais rápido (índices em editais) e "Última execução da coleta" com a data certa.
+- Site: símbolo LP no lugar de LC; Termos citam o Mercado Pago e o contrato.
+- CI: formatação, lint e contagem de migrations corrigidos.
+- Migrations 0043, 0044 e 0045: só acrescentam tabelas, índices, funções e políticas de leitura.
 - Nada foi removido nem mudou nas telas e rotas que já existiam.

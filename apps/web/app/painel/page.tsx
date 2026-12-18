@@ -6,8 +6,8 @@ import { MentorDashboard } from './MentorDashboard';
 import { StudentDashboard } from './StudentDashboard';
 
 export const metadata = {
-  title: 'Painel | Licita Pro',
-  description: 'Resumo da sua área no Licita Pro.',
+  title: 'Painel | LicitAI Pro',
+  description: 'Resumo da sua área no LicitAI Pro.',
 };
 
 export default async function PainelPage() {

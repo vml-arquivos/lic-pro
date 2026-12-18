@@ -37,7 +37,7 @@ def validate_runtime_environment() -> None:
 
 
 validate_runtime_environment()
-app = FastAPI(title="Licita Pro Ingest", version="0.3.1")
+app = FastAPI(title="LicitAI Pro Ingest", version="0.3.1")
 
 
 @app.get("/health")

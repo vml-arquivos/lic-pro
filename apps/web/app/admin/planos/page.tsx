@@ -5,7 +5,7 @@ import { PlansAdmin } from './PlansAdmin';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Planos e preços | Licita Pro',
+  title: 'Planos e preços | LicitAI Pro',
   description: 'Defina as assinaturas, o preço e o que cada plano inclui.',
 };
 

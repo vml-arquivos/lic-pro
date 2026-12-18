@@ -3,7 +3,7 @@ import { requireArea } from '../../../lib/session';
 import { MaterialLeitura } from './MaterialLeitura';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Material | Licita Pro' };
+export const metadata = { title: 'Material | LicitAI Pro' };
 
 export default async function MaterialPage({ params }: Readonly<{ params: { id: string } }>) {
   await requireArea('administracao', 'curso', 'aluno', 'mentor');

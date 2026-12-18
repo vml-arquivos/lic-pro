@@ -1,6 +1,6 @@
 # CONTEXTO
 
-Projeto Licita Pro, repositório vml-arquivos/lic-pro, branch main. Uma revisão de 17/10/2026 (leitura do código e chamadas reais à API pública do PNCP) concluiu que a base de segurança é sólida, mas o produto ainda não é funcional. Constatações verificadas:
+Projeto LicitAI Pro, repositório vml-arquivos/lic-pro, branch main. Uma revisão de 17/10/2026 (leitura do código e chamadas reais à API pública do PNCP) concluiu que a base de segurança é sólida, mas o produto ainda não é funcional. Constatações verificadas:
 
 1. `editais`, `itens_edital` e `edital_versoes` são por tenant. Cada cadastro novo cria um tenant e veria o Radar vazio. A ingestão agendada cobre um único tenant (`INGEST_SCHEDULE_TENANT_ID`), uma modalidade, uma UF e uma janela de 1 dia.
 2. O normalizador PNCP descarta campos que a API real devolve: `dataAberturaProposta`, `dataEncerramentoProposta`, `situacaoCompraNome`, `modoDisputaNome`, `srp`, `amparoLegal`, `anoCompra`, `sequencialCompra`, `numeroCompra`, `processo`, `valorTotalHomologado`, `linkProcessoEletronico`, `unidadeOrgao.codigoIbge/municipioNome`, `orgaoEntidade.cnpj`. O código não usa `/v1/contratacoes/proposta` (só exige `dataFinal`; lista compras com propostas abertas; ~17.900 registros hoje) nem `/v1/contratacoes/atualizacao`.

@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { nextDelivery, type Frequency } from './alert-schedule.js';
 import { areaForRole, type Area, type UserRole } from './auth.js';
 import { runReminderCycle } from './reminders.js';
+import { runLifecycleEmails } from './clientes.js';
 import { panelBaseUrl, type RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
 import type { EmailMessage } from './email.js';
@@ -630,7 +631,7 @@ export function buildDigest(
     const detail = [p.orgao, p.uf, money(p.valor_estimado)].filter(Boolean).join(' · ');
     return `• ${parts.filter(Boolean).join(' — ')}\n  ${detail}${p.url_origem ? `\n  ${String(p.url_origem)}` : ''}`;
   });
-  const more = rows.length > 30 ? `\n… e mais ${rows.length - 30} no Licita Pro.\n` : '';
+  const more = rows.length > 30 ? `\n… e mais ${rows.length - 30} no LicitAI Pro.\n` : '';
   const total = rows.length;
   const text = [
     `Olá, ${person.nome.split(' ')[0] ?? ''}.`,
@@ -645,7 +646,7 @@ export function buildDigest(
   ].join('\n');
   return {
     to: person.email,
-    subject: `Licita Pro: ${total} ${total === 1 ? 'aviso novo' : 'avisos novos'} nas suas buscas`,
+    subject: `LicitAI Pro: ${total} ${total === 1 ? 'aviso novo' : 'avisos novos'} nas suas buscas`,
     text,
   };
 }
@@ -710,6 +711,16 @@ export async function runAlertCycle(deps: EngineDeps): Promise<CycleResult> {
       } catch (error) {
         result.errors += 1;
         noteError(result, `conta ${tenantId}`, error);
+      }
+    }
+    if (deps.emailEnabled && deps.sendMail) {
+      try {
+        const ciclo = await runLifecycleEmails(deps.pool, deps.config, deps.sendMail, now);
+        result.emails += ciclo.enviados;
+        result.errors += ciclo.erros;
+      } catch (error) {
+        result.errors += 1;
+        noteError(result, 'ciclo do cliente', error);
       }
     }
     try {

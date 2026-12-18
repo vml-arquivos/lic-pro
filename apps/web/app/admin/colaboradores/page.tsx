@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { ColaboradoresAdmin } from './ColaboradoresAdmin';
 
 export const metadata = {
-  title: 'Colaboradores | Licita Pro',
+  title: 'Colaboradores | LicitAI Pro',
   description: 'Equipe da operação: convite, nichos liberados e situação.',
 };
 

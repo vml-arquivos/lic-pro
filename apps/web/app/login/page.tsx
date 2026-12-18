@@ -3,8 +3,8 @@ import { currentPanel } from '../../lib/panel';
 import { LoginForm } from './LoginForm';
 
 export const metadata = {
-  title: 'Entrar | Licita Pro',
-  description: 'Acesse o seu painel no Licita Pro.',
+  title: 'Entrar | LicitAI Pro',
+  description: 'Acesse o seu painel no LicitAI Pro.',
 };
 
 export default function LoginPage() {

@@ -9,7 +9,7 @@ import './analise.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Análise | Licita Pro',
+  title: 'Análise | LicitAI Pro',
   description:
     'Compare editais, veja quais valem mais a pena e simule o preço da sua proposta antes de disputar.',
 };

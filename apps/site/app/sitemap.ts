@@ -11,6 +11,7 @@ const paths = [
   '/sobre',
   '/contato',
   '/termos',
+  '/contrato',
   '/privacidade',
 ] as const;
 

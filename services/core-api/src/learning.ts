@@ -589,7 +589,7 @@ export function registerLearningRoutes(app: FastifyInstance, { pool }: Deps): vo
     return reply.send({
       ...result,
       aviso:
-        'Certificado interno do Licita Pro. Comprova a conclusão do conteúdo na plataforma e não tem validade jurídica nem equivale a diploma ou habilitação.',
+        'Certificado interno do LicitAI Pro. Comprova a conclusão do conteúdo na plataforma e não tem validade jurídica nem equivale a diploma ou habilitação.',
     });
   });
 

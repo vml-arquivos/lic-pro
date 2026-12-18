@@ -10,7 +10,7 @@ const POINTS = [
 /** Painel de apresentação da tela de entrada. */
 export function AuthAside() {
   return (
-    <aside className="auth-aside" aria-label="Sobre o Licita Pro">
+    <aside className="auth-aside" aria-label="Sobre o LicitAI Pro">
       <p className="hub-eyebrow" style={{ color: 'rgba(255,255,255,0.8)' }}>
         Rede de especialistas
       </p>

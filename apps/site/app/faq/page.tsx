@@ -26,7 +26,7 @@ const questions = [
 export const metadata = {
   title: 'Perguntas frequentes',
   description:
-    'Respostas diretas sobre o Alerta de Licitações, o Hexa, fontes e os limites do Licita Pro.',
+    'Respostas diretas sobre o Alerta de Licitações, o Hexa, fontes e os limites do LicitAI Pro.',
 };
 export default function FaqPage() {
   return (

@@ -1,4 +1,4 @@
-export const PRODUCT_NAME = 'Licita Pro';
+export const PRODUCT_NAME = 'LicitAI Pro';
 
 export type ServiceHealth = {
   service: string;
@@ -112,3 +112,19 @@ export * from './criterios-analise.js';
 export * from './historico-mercado.js';
 export * from './acessos.js';
 export * from './leitura-edital.js';
+
+export {
+  ETAPAS_CLIENTE,
+  MATURIDADE_LABEL,
+  QUESTIONARIO_EMPRESA,
+  analisarPerfil,
+  etapaAutomatica,
+  limparRespostas,
+} from './questionario.js';
+export type {
+  AnalisePerfil,
+  EtapaCliente,
+  Opcao,
+  Questao,
+  RespostasEmpresa,
+} from './questionario.js';

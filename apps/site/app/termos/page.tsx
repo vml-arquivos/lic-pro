@@ -2,7 +2,7 @@ import { ContentPage } from '../../components/ContentPage';
 
 export const metadata = {
   title: 'Termos de uso',
-  description: 'Regras de uso da plataforma Licita Pro e limites dos recursos oferecidos.',
+  description: 'Regras de uso da plataforma LicitAI Pro e limites dos recursos oferecidos.',
 };
 
 export default function TermsPage() {
@@ -10,13 +10,12 @@ export default function TermsPage() {
     <ContentPage
       eyebrow="Termos de Uso"
       title="Regras claras para usar a plataforma."
-      intro="Conheça o que o Licita Pro oferece e quais responsabilidades permanecem com cada usuário."
+      intro="Conheça o que o LicitAI Pro oferece e quais responsabilidades permanecem com cada usuário."
     >
       <h2>Objeto</h2>
       <p>
-        O Licita Pro oferece ferramentas de apoio à busca, leitura e organização de
-        oportunidades. O usuário permanece responsável por conferir fontes, prazos, documentos e
-        decisões.
+        O LicitAI Pro oferece ferramentas de apoio à busca, leitura e organização de oportunidades.
+        O usuário permanece responsável por conferir fontes, prazos, documentos e decisões.
       </p>
       <h2>Limites</h2>
       <p>
@@ -25,11 +24,11 @@ export default function TermsPage() {
       </p>
       <h2>Planos, cobrança e cancelamento</h2>
       <p>
-        As assinaturas são cobradas por Pix, boleto ou cartão, por meio de um meio de pagamento
-        parceiro. Não há fidelidade: você pode cancelar quando quiser e novas cobranças deixam de
-        ser feitas. O teste grátis, quando oferecido, não pede cartão e termina sozinho no fim do
-        prazo. Preços e limites de cada plano ficam na página de planos e podem mudar para novas
-        contratações.
+        As assinaturas são cobradas de forma recorrente no cartão, pelo Mercado Pago, e seguem o
+        contrato de assinatura publicado em /contrato. Não há fidelidade: você pode cancelar quando
+        quiser e novas cobranças deixam de ser feitas. O teste grátis, quando oferecido, não pede
+        cartão e termina sozinho no fim do prazo. Preços e limites de cada plano ficam na página de
+        planos e podem mudar para novas contratações.
       </p>
       <h2>Curso</h2>
       <p>

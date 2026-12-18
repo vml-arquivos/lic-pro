@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { PraticarList } from './PraticarList';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Praticar com editais | Licita Pro' };
+export const metadata = { title: 'Praticar com editais | LicitAI Pro' };
 
 export default async function PraticarPage() {
   await requireArea('administracao', 'curso', 'aluno');

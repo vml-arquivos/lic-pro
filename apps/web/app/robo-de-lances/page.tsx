@@ -6,7 +6,7 @@ import './robo.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Robô de lances | Licita Pro',
+  title: 'Robô de lances | LicitAI Pro',
   description: 'Piso, sequência de lances e próximo lance da disputa.',
 };
 

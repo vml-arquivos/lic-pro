@@ -107,7 +107,7 @@ function ModuleFrame({
   return (
     <main className="module-page">
       <header className="module-heading">
-        <p className="eyebrow">Licita Pro · {eyebrow}</p>
+        <p className="eyebrow">LicitAI Pro · {eyebrow}</p>
         <h1>{title}</h1>
         <p>{description}</p>
       </header>
@@ -958,7 +958,7 @@ export function ModulePage({ module }: { module: ModuleKey }) {
       <section className="module-columns">
         <article className="module-card">
           <span className="tag">Plano atual</span>
-          <h2>Licita Pro Empresa</h2>
+          <h2>LicitAI Pro Empresa</h2>
           <p>Assinatura recorrente; condições e preços serão definidos no módulo comercial.</p>
           <button className="button-primary" type="button">
             Gerenciar assinatura
@@ -983,7 +983,7 @@ export function ModulePage({ module }: { module: ModuleKey }) {
             </tbody>
           </table>
           <div className="module-notice">
-            Este módulo emite nota do serviço de assinatura da Licita Pro, não notas fiscais de
+            Este módulo emite nota do serviço de assinatura da LicitAI Pro, não notas fiscais de
             vendas ao governo.
           </div>
         </article>

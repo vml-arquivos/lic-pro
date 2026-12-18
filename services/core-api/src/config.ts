@@ -61,6 +61,14 @@ export type RuntimeConfig = {
   asaasBaseUrl: string;
   /** Verdadeiro quando a cobrança está pronta: chave da API e token do webhook definidos. */
   billingEnabled: boolean;
+  /** Qual meio de pagamento está ligado (`PAYMENT_PROVIDER`): `mercadopago` ou `asaas`. */
+  paymentProvider: 'asaas' | 'mercadopago';
+  /** Mercado Pago: token de acesso e chave secreta dos avisos (webhook). */
+  mercadoPagoAccessToken?: string;
+  mercadoPagoWebhookSecret?: string;
+  mercadoPagoBaseUrl: string;
+  /** Versão do contrato de assinatura aceita na contratação (`CONTRACT_VERSION`). */
+  contractVersion: string;
 };
 
 /** Variável de ambiente sem espaços nas pontas e em minúsculas (erro comum ao colar valores). */
@@ -123,6 +131,30 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     );
   }
 
+  // Mercado Pago: escolhido por PAYMENT_PROVIDER=mercadopago, ou sozinho quando só ele tem chave.
+  const mercadoPagoAccessToken = (env.MERCADOPAGO_ACCESS_TOKEN ?? '').trim();
+  const mercadoPagoWebhookSecret = (env.MERCADOPAGO_WEBHOOK_SECRET ?? '').trim();
+  const providerEnv = clean(env.PAYMENT_PROVIDER);
+  const paymentProvider: 'asaas' | 'mercadopago' =
+    providerEnv === 'mercadopago' ||
+    (providerEnv !== 'asaas' && mercadoPagoAccessToken && !asaasApiKey)
+      ? 'mercadopago'
+      : 'asaas';
+  if (
+    nodeEnv === 'production' &&
+    paymentProvider === 'mercadopago' &&
+    mercadoPagoAccessToken &&
+    mercadoPagoWebhookSecret.length < 16
+  ) {
+    throw new Error(
+      'MERCADOPAGO_WEBHOOK_SECRET é obrigatório (mínimo de 16 caracteres) quando MERCADOPAGO_ACCESS_TOKEN está definido.',
+    );
+  }
+  const billingEnabled =
+    paymentProvider === 'mercadopago'
+      ? Boolean(mercadoPagoAccessToken && mercadoPagoWebhookSecret.length >= 16)
+      : Boolean(asaasApiKey && asaasWebhookToken.length >= 16);
+
   const config: RuntimeConfig = {
     port: Number(env.CORE_API_PORT ?? 3001),
     jwtSecret: jwtSecret ?? 'test-only-secret',
@@ -173,12 +205,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
       env.ASAAS_BASE_URL?.trim() ||
       (asaasEnv === 'production' ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3')
     ).replace(/\/$/, ''),
-    billingEnabled: Boolean(asaasApiKey && asaasWebhookToken.length >= 16),
+    billingEnabled,
+    paymentProvider,
+    mercadoPagoBaseUrl: (env.MERCADOPAGO_BASE_URL?.trim() || 'https://api.mercadopago.com').replace(
+      /\/$/,
+      '',
+    ),
+    contractVersion: env.CONTRACT_VERSION?.trim() || '2026-12-18',
     termsVersion: env.TERMS_VERSION ?? '2026-10-17-draft',
     privacyVersion: env.PRIVACY_VERSION ?? '2026-10-17-draft',
   };
   if (asaasApiKey) config.asaasApiKey = asaasApiKey;
   if (asaasWebhookToken) config.asaasWebhookToken = asaasWebhookToken;
+  if (mercadoPagoAccessToken) config.mercadoPagoAccessToken = mercadoPagoAccessToken;
+  if (mercadoPagoWebhookSecret) config.mercadoPagoWebhookSecret = mercadoPagoWebhookSecret;
   if (env.PNCP_SYNC_TENANT_ID?.trim()) config.pncpSyncTenantId = env.PNCP_SYNC_TENANT_ID.trim();
   if (env.JWT_ISSUER) config.jwtIssuer = env.JWT_ISSUER;
   if (env.JWT_AUDIENCE) config.jwtAudience = env.JWT_AUDIENCE;

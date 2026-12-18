@@ -10,7 +10,7 @@ import { HomeWorkspace } from './workspace/HomeWorkspace';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Licita Pro | Licitações com mentoria e inteligência conectada',
+  title: 'LicitAI Pro | Licitações com mentoria e inteligência conectada',
   description:
     'Alerta de Licitações com dados do governo, prazos, documentos, curso e mentoria em um só lugar.',
 };
@@ -52,7 +52,7 @@ export default async function HomePage() {
     <main className="landing">
       <div className="landing-bar">
         <span className="sidebar-wordmark">
-          Licita<span>Pro</span>
+          Licit<span>AI</span> Pro
         </span>
         <div className="landing-actions">
           <Link className="ui-btn ui-btn-ghost" href="/radar">

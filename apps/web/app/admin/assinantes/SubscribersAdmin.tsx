@@ -56,7 +56,7 @@ export function SubscribersAdmin() {
   async function adjust(row: Row, acao: 'estender' | 'cancelar' | 'reativar') {
     const text = {
       estender: 'Estender o teste por 7 dias?',
-      cancelar: `Cancelar a assinatura de ${row.empresa ?? row.cliente}? Se houver cobrança recorrente, ela é cancelada no Asaas.`,
+      cancelar: `Cancelar a assinatura de ${row.empresa ?? row.cliente}? Se houver cobrança recorrente, ela é cancelada no meio de pagamento.`,
       reativar: `Reativar ${row.empresa ?? row.cliente} sem cobrança (cortesia)?`,
     }[acao];
     if (!window.confirm(text)) return;

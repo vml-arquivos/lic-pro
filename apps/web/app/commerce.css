@@ -249,3 +249,17 @@ code {
   flex: 1;
   min-width: 0;
 }
+
+.contrato-aceite {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.contrato-aceite input {
+  margin-top: 0.2rem;
+  width: auto;
+}

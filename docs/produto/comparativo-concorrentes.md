@@ -1,13 +1,13 @@
-# Licita Pro frente aos concorrentes (relatório de 11/11/2026)
+# LicitAI Pro frente aos concorrentes (relatório de 11/11/2026)
 
 Base: relatório de benchmark de 11/11/2026 (PNCP, Compras.gov.br, Pesquisa de Preços Lite, Effecti,
 ConLicitação, BLL, Portal de Compras Públicas, Licitações-e, Licitanet e Banco de Preços). O
 relatório não prova cobertura nem desempenho de nenhuma delas; contagens de portais são
-declaradas pelas próprias empresas. Este quadro compara só o que o Licita Pro faz hoje.
+declaradas pelas próprias empresas. Este quadro compara só o que o LicitAI Pro faz hoje.
 
-## O que o relatório diz que ninguém prova, e o Licita Pro faz
+## O que o relatório diz que ninguém prova, e o LicitAI Pro faz
 
-| Ponto do relatório                                                     | Licita Pro hoje                                                                                  |
+| Ponto do relatório                                                     | LicitAI Pro hoje                                                                                    |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Nenhuma solução calcula margem do fornecedor com custos próprios       | Simulador: custo, frete, impostos, comissão, taxa da plataforma, preço de equilíbrio e preço mínimo |
 | Preço de referência não é margem                                       | Lucro estimado = valor provável × margem informada; sempre rotulado como estimativa ou premissa     |
@@ -18,7 +18,7 @@ declaradas pelas próprias empresas. Este quadro compara só o que o Licita Pro 
 
 ## Onde estamos iguais ou atrás (sem promessa)
 
-| Recurso                           | Concorrentes (segundo o relatório)                    | Licita Pro                                                                    | Próximo passo                                                                           |
+| Recurso                           | Concorrentes (segundo o relatório)                    | LicitAI Pro                                                                      | Próximo passo                                                                           |
 | --------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Cobertura de fontes               | Effecti "1.400 portais", ConLicitação "6.000 fontes"  | PNCP (que recebe publicações de várias plataformas) e Compras.gov.br para preços | Mostrar aos usuários a última coleta e as fontes; não comparar contagens autodeclaradas |
 | Alertas por e-mail                | ConLicitação: boletim 3 vezes ao dia                  | Alertas no sino e por e-mail quando o envio (SMTP) está configurado no ambiente  | Configurar SMTP no Coolify; avaliar boletim diário                                      |

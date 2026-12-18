@@ -3,13 +3,13 @@ import { z } from 'zod';
 /**
  * Papéis gravados no banco.
  *
- * - `plataforma`: equipe do Licita Pro. Único papel que enxerga a Administração (a do módulo
+ * - `plataforma`: equipe do LicitAI Pro. Único papel que enxerga a Administração (a do módulo
  *   Profissional e a do módulo Curso, que são separadas).
  * - `admin`: dono da conta de uma empresa cliente (uma empresa = um usuário).
  * - `operador`: reservado para equipe de empresa; hoje tem as mesmas permissões de `admin`
  *   sobre a própria conta.
  * - `mentor` e `aluno`: curso e mentoria, vivem na conta da plataforma.
- * - `colaborador`: equipe de operação do Licita Pro (busca e acompanha licitações pela
+ * - `colaborador`: equipe de operação do LicitAI Pro (busca e acompanha licitações pela
  *   própria empresa). Vive na conta da plataforma, com nichos definidos pela Administração.
  */
 export const userRoleSchema = z.enum([

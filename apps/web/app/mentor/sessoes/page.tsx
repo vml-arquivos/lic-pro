@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { Sessoes } from './Sessoes';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Sessões de mentoria | Licita Pro' };
+export const metadata = { title: 'Sessões de mentoria | LicitAI Pro' };
 
 export default async function SessoesPage() {
   const session = await requireArea('administracao', 'curso', 'mentor');

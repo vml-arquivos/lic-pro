@@ -3,7 +3,7 @@ import { requireArea } from '../../../lib/session';
 import { PraticarForm } from './PraticarForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Praticar com edital | Licita Pro' };
+export const metadata = { title: 'Praticar com edital | LicitAI Pro' };
 
 export default async function PraticarEditalPage({ params }: { params: { editalId: string } }) {
   const session = await requireArea('administracao', 'curso', 'aluno');

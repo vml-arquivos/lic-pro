@@ -5,7 +5,7 @@ import { FinanceAdmin } from './FinanceAdmin';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Financeiro | Licita Pro',
+  title: 'Financeiro | LicitAI Pro',
   description: 'Receita e assinantes do sistema profissional.',
 };
 

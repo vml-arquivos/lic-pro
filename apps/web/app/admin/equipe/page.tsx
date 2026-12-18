@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { TeamAdmin } from './TeamAdmin';
 
 export const metadata = {
-  title: 'Equipe administrativa | Licita Pro',
+  title: 'Equipe administrativa | LicitAI Pro',
   description: 'Quem acessa o Painel admin: convite, edição e senha.',
 };
 

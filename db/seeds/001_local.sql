@@ -5,7 +5,7 @@ SELECT set_config('app.user_id', '00000000-0000-0000-0000-000000000002', true);
 SELECT set_config('app.auth_flow', 'true', true);
 
 INSERT INTO tenants (id, nome, slug)
-VALUES ('00000000-0000-0000-0000-000000000001', 'Licita Pro Local', 'licite-comigo-local')
+VALUES ('00000000-0000-0000-0000-000000000001', 'LicitAI Pro Local', 'licite-comigo-local')
 ON CONFLICT (id) DO UPDATE SET nome = EXCLUDED.nome, slug = EXCLUDED.slug;
 
 INSERT INTO usuarios (id, tenant_id, email, nome, papel, perfil_jornada, onboarding_concluido, password_hash)
@@ -43,7 +43,7 @@ VALUES (
   '00000000-0000-0000-0000-000000000003',
   '00000000-0000-0000-0000-000000000001',
   '00000000000191',
-  'Empresa Demo Licita Pro Ltda.',
+  'Empresa Demo LicitAI Pro Ltda.',
   'Empresa Demo',
   'micro',
   'servicos administrativos',

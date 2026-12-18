@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { BuscasApp } from './BuscasApp';
 
 export const metadata = {
-  title: 'Buscas salvas | Licita Pro',
+  title: 'Buscas salvas | LicitAI Pro',
   description: 'Suas buscas salvas e os avisos de cada uma.',
 };
 

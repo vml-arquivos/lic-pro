@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { Devolutivas } from './Devolutivas';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Devolutivas | Licita Pro' };
+export const metadata = { title: 'Devolutivas | LicitAI Pro' };
 
 export default async function DevolutivasPage() {
   const session = await requireArea('administracao', 'curso', 'mentor');

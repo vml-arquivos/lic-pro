@@ -12,6 +12,7 @@ import { moduloSchema } from './modulo.js';
 import { withTenant } from './db.js';
 import { sendEmail } from './email.js';
 import { assertStrongPassword, hashPassword } from './password.js';
+import { registerClientesRoutes } from './clientes.js';
 import { registerPlatformUserRoutes } from './platform-users.js';
 import { auditPublic, sendDatabaseUnavailable, withPlatform } from './request-context.js';
 
@@ -112,6 +113,7 @@ export function registerPlatformRoutes(app: FastifyInstance, { pool, config }: D
     });
 
     registerPlatformUserRoutes(platform, { pool, config });
+    registerClientesRoutes(platform, { pool, config });
 
     // Aviso de banco desatualizado (migrations por aplicar). Leitura simples, sem auditoria:
     // a Administração consulta ao abrir a visão geral.
@@ -179,7 +181,13 @@ export function registerPlatformRoutes(app: FastifyInstance, { pool, config }: D
           ),
           ingestao: await row(
             `SELECT (SELECT count(*) FROM ingest_checkpoints WHERE tenant_id = $1)::int AS checkpoints,
-                    (SELECT max(updated_at) FROM ingest_checkpoints WHERE tenant_id = $1) AS ultima_execucao,
+                    -- A coleta roda no core-api (coleta_pncp_execucoes); o checkpoint antigo do
+                    -- serviço de ingestão ficava parado e mostrava uma data velha.
+                    GREATEST(
+                      (SELECT max(updated_at) FROM ingest_checkpoints WHERE tenant_id = $1),
+                      (SELECT max(finalizado_em) FROM coleta_pncp_execucoes
+                        WHERE status IN ('ok', 'parcial') AND finalizado_em IS NOT NULL)
+                    ) AS ultima_execucao,
                     (SELECT count(*) FROM ingest_dead_letters WHERE tenant_id = $1 AND resolvida_em IS NULL)::int AS dead_letters_pendentes`,
             [tenantId],
           ),
@@ -852,8 +860,8 @@ async function deliverInvitationEmail(
   try {
     await sendEmail(config, {
       to,
-      subject: 'Seu acesso ao Licita Pro',
-      text: `Olá, ${nome}.\n\nCrie sua senha e acesse o Licita Pro pelo link abaixo. Ele vale por ${INVITATION_TTL_DAYS} dias e só pode ser usado uma vez.\n\n${link}\n`,
+      subject: 'Seu acesso ao LicitAI Pro',
+      text: `Olá, ${nome}.\n\nCrie sua senha e acesse o LicitAI Pro pelo link abaixo. Ele vale por ${INVITATION_TTL_DAYS} dias e só pode ser usado uma vez.\n\n${link}\n`,
     });
   } catch {
     // O convite continua valendo e o link já foi entregue ao administrador.

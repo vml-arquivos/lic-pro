@@ -3,7 +3,7 @@ import { InviteAccept } from './InviteAccept';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Convite | Licita Pro',
+  title: 'Convite | LicitAI Pro',
   description: 'Crie sua conta a partir do convite recebido.',
   robots: { index: false, follow: false },
 };

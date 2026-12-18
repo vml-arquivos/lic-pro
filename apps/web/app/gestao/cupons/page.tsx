@@ -5,7 +5,7 @@ import { CouponsAdmin } from '../../admin/cupons/CouponsAdmin';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Cupons do curso | Licita Pro',
+  title: 'Cupons do curso | LicitAI Pro',
   description: 'Códigos de desconto para o curso.',
 };
 

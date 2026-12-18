@@ -123,8 +123,7 @@ export function ConcorrenciaApp({
   useEffect(() => {
     if (cnpjInicial) void consultarCnpj(cnpjInicial);
     else if (assuntoInicial.trim().length >= 3) void consultarAssunto();
-    // só na abertura da página
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // só na abertura da página (de propósito, sem dependências)
   }, []);
 
   function verFornecedor(documento: string) {

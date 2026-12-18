@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { MentorsAdmin } from '../../admin/mentores/MentorsAdmin';
 
 export const metadata = {
-  title: 'Mentores | Licita Pro',
+  title: 'Mentores | LicitAI Pro',
   description: 'Mentores do curso: convite, alunos acompanhados e situação.',
 };
 

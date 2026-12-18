@@ -150,9 +150,9 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
     return (
       <div className="auth-shell">
         <header className="auth-shell-bar">
-          <Link href="/login" className="sidebar-brand" aria-label="Licita Pro">
+          <Link href="/login" className="sidebar-brand" aria-label="LicitAI Pro">
             <span className="sidebar-wordmark">
-              Licita<span>Pro</span>
+              Licit<span>AI</span> Pro
             </span>
           </Link>
         </header>
@@ -211,10 +211,10 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
         <Link
           href={area ? homeFor(area) : '/login'}
           className="sidebar-brand"
-          aria-label="Licita Pro — Início"
+          aria-label="LicitAI Pro — Início"
         >
           <span className="sidebar-wordmark">
-            Licita<span>Pro</span>
+            Licit<span>AI</span> Pro
           </span>
         </Link>
         {session && area ? (
@@ -288,7 +288,7 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
       <div className="app-shell-body">
         <header className="app-topbar">
           <div className="topbar-title">
-            <strong>{current?.label ?? 'Licita Pro'}</strong>
+            <strong>{current?.label ?? 'LicitAI Pro'}</strong>
             <small>{session ? session.email : 'Você ainda não entrou'}</small>
           </div>
           <div className="topbar-actions">

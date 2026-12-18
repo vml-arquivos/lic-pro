@@ -35,8 +35,8 @@ export function PlansAdmin({ modulo = 'profissional' }: Readonly<{ modulo?: Modu
           {message ? <Alert kind={message.kind}>{message.text}</Alert> : null}
           {!info.vendas_ativas ? (
             <Alert kind="info">
-              A cobrança online está desligada (faltam as chaves do Asaas). Você já pode preparar os
-              planos; eles só serão vendidos quando a cobrança estiver ligada.
+              A cobrança online está desligada (faltam as chaves do meio de pagamento). Você já pode
+              preparar os planos; eles só serão vendidos quando a cobrança estiver ligada.
             </Alert>
           ) : null}
           <Panel title="Planos">

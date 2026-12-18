@@ -1,4 +1,4 @@
-# Blueprint de decisão para expansão do Licita Pro
+# Blueprint de decisão para expansão do LicitAI Pro
 
 **Status:** decisão de produto e arquitetura, sem alteração de código
 **Base:** oito relatórios de pesquisa e inspeção do monorepo; 110 referências citadas nos relatórios (há URLs repetidas entre frentes).
@@ -6,7 +6,7 @@
 
 ## 0. Decisão executiva
 
-O Licita Pro deve evoluir como **radar brasileiro orientado a evidências**, tendo o **PNCP** como espinha dorsal de descoberta/atualização e o **Compras.gov.br Dados Abertos** como enriquecimento federal (CATMAT, CATSER, UASG, preços, licitações, contratos, atas e resultados). O produto não deve se posicionar como portal de compras, participante de sessão, operador de lances ou substituto do edital.
+O LicitAI Pro deve evoluir como **radar brasileiro orientado a evidências**, tendo o **PNCP** como espinha dorsal de descoberta/atualização e o **Compras.gov.br Dados Abertos** como enriquecimento federal (CATMAT, CATSER, UASG, preços, licitações, contratos, atas e resultados). O produto não deve se posicionar como portal de compras, participante de sessão, operador de lances ou substituto do edital.
 
 A experiência recomendada é:
 
@@ -163,7 +163,7 @@ A busca salva guarda filtros canônicos, versão, tenant/empresa, frequência, j
 
 | Perfil/escopo                                                                  | Deve ver/fazer                                                                                                                                                       | Não deve fazer por padrão                                                                                                                                                        |
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Empresário / empresa** (`proprietario`, `administrador`, `membro`, `leitor`) | Radar, oportunidades, versões, itens, Reader/Hexa read-only, checklist, prazos, tarefas, pipeline, membros conforme vínculo e exportação se concedida.                | Alterar fonte oficial; conceder acesso de mentor; criar `admin`; atuar em portal externo. Leitor é consulta.                                                                     |
+| **Empresário / empresa** (`proprietario`, `administrador`, `membro`, `leitor`) | Radar, oportunidades, versões, itens, Reader/Hexa read-only, checklist, prazos, tarefas, pipeline, membros conforme vínculo e exportação se concedida.               | Alterar fonte oficial; conceder acesso de mentor; criar `admin`; atuar em portal externo. Leitor é consulta.                                                                     |
 | **Mentorado** (`perfil_jornada`/aluno + vínculo empresarial)                   | Diagnóstico, Academia, progresso próprio, metas/tarefas quando implementadas e oportunidades da empresa ao qual está vinculado.                                      | Ver outros mentorados; alterar editorial; aceitar/revogar concessões; acessar empresa sem vínculo.                                                                               |
 | **Mentor** (`mentor` + concessão ativa)                                        | Lista de empresas/mentorados concedidos, progresso, fila de revisão e comentários/sugestões apenas se a capacidade estiver na concessão.                             | Acesso tenant-wide; editar CNPJ/membros/assinaturas; aprovar; conceder acesso a si mesmo; exportar sem capacidade/justificativa. Concessão expirada/revogada nega imediatamente. |
 | **Administrador do tenant**                                                    | Usuários, convites, empresas, vínculos, plano/entitlements, concessões, leads e auditoria do próprio tenant; reautenticação/dupla aprovação para mudanças sensíveis. | Invadir outro tenant; tratar operador como administrador de dados; editar fatos da fonte sem trilha.                                                                             |
@@ -288,7 +288,7 @@ Não editar o código como parte deste blueprint; as fases abaixo são ordem de 
 - PostgreSQL, RabbitMQ e Redis: URLs/credenciais, TLS, roles de serviço e migrations.
 - Scheduler/worker: `INGEST_SCHEDULE_TENANT_ID`, `INGEST_RATE_LIMIT_SECONDS`, timeout, retries e configuração de beat/filas, conforme `.env.example` e `services/ingest`.
 - URLs de base PNCP/Compras.gov.br e identificador `User-Agent` operacional; consultas públicas não devem receber segredo de fornecedor.
-- Chaves JWT do próprio Licita Pro e contexto `tenant_id/user_id/empresa_id/role`; não confundir com JWT da API de manutenção PNCP.
+- Chaves JWT do próprio LicitAI Pro e contexto `tenant_id/user_id/empresa_id/role`; não confundir com JWT da API de manutenção PNCP.
 
 ### 9.2 Necessárias para as fases futuras
 
@@ -303,7 +303,7 @@ Não editar o código como parte deste blueprint; as fases abaixo são ordem de 
 
 ### 9.3 Credenciais que não devem ser solicitadas
 
-Não guardar Gov.br, SICAF, senha de fornecedor, certificado digital, cookies, tokens de sessão, CAPTCHA ou credenciais de portais para enviar proposta/lance. O usuário deve abrir o portal oficial e executar a transação fora do Licita Pro. A API de manutenção do PNCP, com JWT de uma hora, não é necessária para o radar e não autoriza escrita do produto.
+Não guardar Gov.br, SICAF, senha de fornecedor, certificado digital, cookies, tokens de sessão, CAPTCHA ou credenciais de portais para enviar proposta/lance. O usuário deve abrir o portal oficial e executar a transação fora do LicitAI Pro. A API de manutenção do PNCP, com JWT de uma hora, não é necessária para o radar e não autoriza escrita do produto.
 
 ---
 

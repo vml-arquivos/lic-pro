@@ -71,7 +71,7 @@ history = PostgresConversationStore(database_url) if database_url else InMemoryC
 auditor = PostgresToolCallAuditor(database_url) if database_url else InMemoryToolCallAuditor()
 ana = AnaService(analyses, history, auditor, llm_provider, CoreClient.from_env())
 usage = PostgresUsageStore(database_url, limits) if database_url else InMemoryUsageStore(limits)
-app = FastAPI(title="Licita Pro AI", version="0.3.2")
+app = FastAPI(title="LicitAI Pro AI", version="0.3.2")
 
 
 @app.get("/health")

@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { SourcesAdmin } from './SourcesAdmin';
 
 export const metadata = {
-  title: 'Fontes de dados | Licita Pro',
+  title: 'Fontes de dados | LicitAI Pro',
   description: 'Situação da coleta de editais nas fontes públicas.',
 };
 

@@ -1,6 +1,6 @@
 # CONTEXTO
 
-Projeto **Licita Pro** (monorepo pnpm; apps/web Next.js; services core-api, ingest, ai, bid-engine, realtime-gw; Postgres 16 + pgvector, Redis, RabbitMQ; deploy no Coolify). Fases 0, 1, 2, 2B, 3 e 3.1 estão entregues. O produto passa a seguir a **especificação v2** e o **protótipo v2** anexados. Execute a **FASE 3.2 (correções) + MVP 1** descritos abaixo e PARE ao final. Não inicie o MVP 2.
+Projeto **LicitAI Pro** (monorepo pnpm; apps/web Next.js; services core-api, ingest, ai, bid-engine, realtime-gw; Postgres 16 + pgvector, Redis, RabbitMQ; deploy no Coolify). Fases 0, 1, 2, 2B, 3 e 3.1 estão entregues. O produto passa a seguir a **especificação v2** e o **protótipo v2** anexados. Execute a **FASE 3.2 (correções) + MVP 1** descritos abaixo e PARE ao final. Não inicie o MVP 2.
 
 # REGRAS
 

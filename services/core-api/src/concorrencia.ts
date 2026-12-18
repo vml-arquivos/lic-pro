@@ -129,7 +129,7 @@ export async function lerContratosDoPncp(
         const resposta = await fetchImpl(
           urlDaBuscaDeContratos(config, { q: opcoes.q, uf: opcoes.uf, pagina }),
           {
-            headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0' },
+            headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0' },
             signal: controle.signal,
           },
         );

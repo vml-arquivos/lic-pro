@@ -129,6 +129,8 @@ export const API_DOS_RECURSOS: Readonly<Record<string, readonly string[]>> = {
   '/admin/cupons': ['/admin/cupons'],
   '/gestao/cupons': ['/admin/cupons'],
   '/admin/empresas': ['/platform/companies'],
+  '/admin/clientes': ['/platform/crm'],
+  '/perfil-empresa': ['/me/perfil-empresa'],
   '/admin/colaboradores': ['/platform/colaboradores'],
   '/admin/fontes': ['/admin/coleta', '/admin/integracoes', '/operations'],
   '/admin/auditoria': ['/admin/users/audit'],

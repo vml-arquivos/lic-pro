@@ -126,7 +126,7 @@ export function registerAlertRoutes(app: FastifyInstance, { pool, config }: Deps
     );
     return reply.send({
       canais: [
-        { codigo: 'in_app', nome: 'No Licita Pro (sino)', disponivel: true },
+        { codigo: 'in_app', nome: 'No LicitAI Pro (sino)', disponivel: true },
         {
           codigo: 'email',
           nome: 'E-mail',

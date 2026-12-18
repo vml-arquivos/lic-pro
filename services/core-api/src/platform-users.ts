@@ -302,8 +302,8 @@ export function registerPlatformUserRoutes(
         try {
           await sendEmail(config, {
             to: target.email,
-            subject: 'Defina sua senha — Licita Pro',
-            text: `Olá, ${target.nome}.\n\nA equipe do Licita Pro gerou um link para você definir uma nova senha. Ele vale por ${RESET_LINK_TTL_HOURS} horas e só pode ser usado uma vez.\n\n${link}\n`,
+            subject: 'Defina sua senha — LicitAI Pro',
+            text: `Olá, ${target.nome}.\n\nA equipe do LicitAI Pro gerou um link para você definir uma nova senha. Ele vale por ${RESET_LINK_TTL_HOURS} horas e só pode ser usado uma vez.\n\n${link}\n`,
           });
           emailEnviado = true;
         } catch {

@@ -11,10 +11,10 @@ um módulo nunca aparecem no outro (veja `docs/produto/modulos-curso-e-profissio
 
 | Módulo       | Área               | Papel no banco (`papel_usuario`) | Quem é                                |
 | ------------ | ------------------ | -------------------------------- | ------------------------------------- |
-| Profissional | Painel admin       | `plataforma`                     | Equipe do Licita Pro               |
+| Profissional | Painel admin       | `plataforma`                     | Equipe do LicitAI Pro                 |
 | Profissional | Empresa            | `admin` (e `operador`)           | Cliente que busca e filtra licitações |
-| Profissional | Colaborador        | `colaborador`                    | Equipe de operação do Licita Pro   |
-| Curso        | Painel da mentoria | `plataforma` (só "ver como")     | Equipe do Licita Pro               |
+| Profissional | Colaborador        | `colaborador`                    | Equipe de operação do LicitAI Pro     |
+| Curso        | Painel da mentoria | `plataforma` (só "ver como")     | Equipe do LicitAI Pro                 |
 | Curso        | Aluno              | `aluno`                          | Aluno do curso / mentoria             |
 | Curso        | Mentor             | `mentor`                         | Quem acompanha os alunos              |
 
@@ -174,7 +174,9 @@ Regras e menus ficam em `packages/shared/src/areas.ts`, com testes. As páginas 
 
 Rotas públicas da venda: `GET /public/planos`, `POST /public/checkout/curso` (limite por IP),
 `POST /public/compra` (acompanha pelo código da compra), `POST /public/cupom/validar` (limite por IP) e `POST /webhooks/asaas` (confere o
-token secreto, reconsulta o pagamento no Asaas e ignora evento repetido). Plano só limita a
+token secreto, reconsulta o pagamento no Asaas e ignora evento repetido). `POST /webhooks/mercadopago` faz o mesmo para o Mercado Pago: confere a assinatura
+`x-signature` (HMAC com `MERCADOPAGO_WEBHOOK_SECRET`), reconsulta o pagamento ou a assinatura
+no Mercado Pago e só então libera. Plano só limita a
 conta que tem assinatura registrada: contas antigas continuam sem limite.
 
 Rotas públicas do convite: `POST /auth/invitations/preview` e `POST /auth/invitations/accept`
@@ -286,3 +288,14 @@ porte, atividade, endereço e contato; o CEP completo preenche rua, bairro, cida
 continua editável e, se as fontes estiverem fora do ar, a tela avisa e deixa preencher à mão.
 O endereço fica em colunas novas de `empresas` (migration 0034). Checkout do curso e assinatura
 validam CPF/CNPJ pelos dígitos antes de seguir.
+
+## Perfil da empresa e esteira de clientes (0044)
+
+- `GET` e `PUT /me/perfil-empresa`: só `admin` e `operador` da própria empresa. As respostas são
+  conferidas contra o questionário (pergunta ou opção desconhecida é descartada) e a leitura
+  (maturidade, pontuação, plano indicado) é calculada no servidor.
+- `GET /platform/crm`, `PATCH /platform/crm/:tenantId`, `GET` e `POST /platform/crm/:tenantId/notas`:
+  só a equipe da plataforma, com auditoria. As tabelas `crm_clientes` e `crm_notas` só são lidas
+  em sessão da plataforma: a empresa acompanhada nunca vê as anotações da equipe.
+- E-mails do teste grátis: a função `ciclo_vida_alvos` (do dono, sem login) lista quem está com o
+  teste acabando ou encerrado; `ciclo_vida_marcar` garante um envio só por aviso.

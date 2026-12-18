@@ -11,6 +11,8 @@ export type StepInput = {
   prazos_ate_3_dias: number;
   tarefas_atrasadas: number;
   pipeline_total: number;
+  /** Empresa ainda sem o diagnóstico (questionário do perfil). */
+  sem_perfil?: boolean;
 };
 export type Step = { codigo: string; texto: string; href: string };
 
@@ -21,6 +23,13 @@ export function nextSteps(input: StepInput): Step[] {
       codigo: 'empresa',
       texto: 'Cadastre os dados da sua empresa.',
       href: '/empresas',
+    });
+  if (input.sem_perfil)
+    steps.push({
+      codigo: 'perfil',
+      texto:
+        'Responda o diagnóstico da empresa (1 minuto) para receber os primeiros passos e o plano ideal.',
+      href: '/perfil-empresa',
     });
   if (input.documentos_vencidos > 0)
     steps.push({

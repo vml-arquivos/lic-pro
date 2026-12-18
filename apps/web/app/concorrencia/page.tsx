@@ -6,7 +6,7 @@ import './concorrencia.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Consulta de concorrência | Licita Pro',
+  title: 'Consulta de concorrência | LicitAI Pro',
   description: 'Contratos de fornecedores com o governo, direto do PNCP.',
 };
 

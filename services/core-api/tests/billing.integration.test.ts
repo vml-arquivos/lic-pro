@@ -116,14 +116,14 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
 
   const planBody = (extra: Record<string, unknown>) => ({
     slug: 'curso-licite-comigo',
-    nome: 'Curso Licita Pro',
+    nome: 'Curso LicitAI Pro',
     descricao: 'Aprenda a vender para o governo.',
     tipo: 'curso',
     preco_centavos: 49700,
     ciclo: 'unico',
     beneficios: ['Trilhas', 'Mentoria'],
     limites: {},
-    turma_nome: 'Curso Licita Pro',
+    turma_nome: 'Curso LicitAI Pro',
     ordem: 10,
     ativo: true,
     ...extra,

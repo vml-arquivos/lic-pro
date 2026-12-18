@@ -3,7 +3,7 @@ import { LeadForm } from '../../components/LeadForm';
 
 export const metadata = {
   title: 'Contato',
-  description: 'Fale com o Licita Pro sobre produto, lista de espera e mentoria.',
+  description: 'Fale com o LicitAI Pro sobre produto, lista de espera e mentoria.',
 };
 export default function ContactPage() {
   const whatsapp = process.env.WHATSAPP_NUMBER

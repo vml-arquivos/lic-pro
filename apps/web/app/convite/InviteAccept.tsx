@@ -107,7 +107,7 @@ export function InviteAccept() {
         <h1>Este convite não é válido.</h1>
         <p>
           O link pode ter expirado, já ter sido usado ou ter sido cancelado. Peça um novo link à
-          equipe do Licita Pro.
+          equipe do LicitAI Pro.
         </p>
         <Link className="ui-btn" href="/login">
           Ir para o login

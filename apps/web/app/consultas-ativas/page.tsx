@@ -6,7 +6,7 @@ import { ConsultasAtivasApp } from './ConsultasAtivasApp';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Consultas ativas | Licita Pro',
+  title: 'Consultas ativas | LicitAI Pro',
   description: 'Suas buscas ligadas e quantas licitações abertas cada uma encontra agora.',
 };
 

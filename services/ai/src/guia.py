@@ -1,4 +1,4 @@
-"""Guia de uso do Licita Pro: respostas curtas e verificadas sobre onde fica cada coisa.
+"""Guia de uso do LicitAI Pro: respostas curtas e verificadas sobre onde fica cada coisa.
 
 São textos fixos (não dependem de modelo de linguagem), por isso funcionam mesmo sem provedor de IA
 configurado e nunca inventam uma tela que não existe.

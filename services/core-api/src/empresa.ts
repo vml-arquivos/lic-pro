@@ -840,7 +840,7 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
       data: result.rows,
       tipos: DOC_TYPES,
       aviso:
-        'A validade é a que você informa. O Licita Pro não consulta certidões nos órgãos emissores.',
+        'A validade é a que você informa. O LicitAI Pro não consulta certidões nos órgãos emissores.',
     });
   });
 
@@ -1010,7 +1010,22 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
       const d = docs.rows[0] ?? {};
       const f = flags.rows[0] ?? {};
       const pipelineTotal = pipeline.rows.reduce((sum, row) => sum + row.total, 0);
+      // Diagnóstico da empresa (questionário). Protegido: sem a migration 0044, só não sugere.
+      let semPerfil = false;
+      if (request.user.role === 'admin' || request.user.role === 'operador') {
+        await client.query('SAVEPOINT perfil_empresa');
+        try {
+          const perfil = await client.query('SELECT 1 FROM empresa_perfil WHERE tenant_id = $1', [
+            tenantId,
+          ]);
+          semPerfil = !perfil.rows[0];
+          await client.query('RELEASE SAVEPOINT perfil_empresa');
+        } catch {
+          await client.query('ROLLBACK TO SAVEPOINT perfil_empresa');
+        }
+      }
       const steps = nextSteps({
+        sem_perfil: semPerfil,
         tem_empresa: Boolean(company.rows[0]),
         buscas_ativas: searches.rows[0]?.total ?? 0,
         documentos_total: d.total ?? 0,

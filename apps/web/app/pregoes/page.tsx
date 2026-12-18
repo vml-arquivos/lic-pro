@@ -8,7 +8,7 @@ import { LicitacoesNav } from '../components/LicitacoesNav';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Pregões publicados | Licita Pro',
+  title: 'Pregões publicados | LicitAI Pro',
   description:
     'Pregões publicados e capturados de fontes oficiais, com prazo de proposta aberto quando informado.',
 };

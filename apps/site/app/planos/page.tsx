@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Planos e preços',
   description:
-    'Curso e assinaturas do Licita Pro: preços claros, teste grátis e cancelamento quando quiser.',
+    'Curso e assinaturas do LicitAI Pro: preços claros, teste grátis e cancelamento quando quiser.',
 };
 
 type Plan = {
@@ -59,7 +59,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     'Vocês garantem que eu vou ganhar licitações?',
-    'Não. O Licita Pro ajuda a achar, entender e organizar oportunidades. A decisão e o preço da proposta são seus.',
+    'Não. O LicitAI Pro ajuda a achar, entender e organizar oportunidades. A decisão e o preço da proposta são seus.',
   ],
 ];
 

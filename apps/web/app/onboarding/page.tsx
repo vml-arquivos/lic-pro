@@ -4,7 +4,7 @@ import { requireArea } from '../../lib/session';
 import { OnboardingForm } from './OnboardingForm';
 
 export const metadata = {
-  title: 'Comece sua jornada | Licita Pro',
+  title: 'Comece sua jornada | LicitAI Pro',
   description: 'Defina seu perfil de aprendizagem para personalizar a Academia.',
 };
 

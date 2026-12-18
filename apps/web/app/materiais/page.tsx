@@ -3,7 +3,7 @@ import { PageHeader } from '../components/ui';
 import { MateriaisBiblioteca } from './MateriaisBiblioteca';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Materiais | Licita Pro' };
+export const metadata = { title: 'Materiais | LicitAI Pro' };
 
 export default async function MateriaisPage() {
   await requireArea('administracao', 'curso', 'aluno', 'mentor');

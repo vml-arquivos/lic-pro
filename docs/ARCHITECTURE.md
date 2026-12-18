@@ -1,4 +1,4 @@
-# Arquitetura do Licita Pro
+# Arquitetura do LicitAI Pro
 
 ## Visão de blocos
 

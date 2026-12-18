@@ -9,8 +9,8 @@ import { AnaChat } from './AnaChat';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Hexa | Licita Pro',
-  description: 'Seu assistente no Licita Pro.',
+  title: 'Hexa | LicitAI Pro',
+  description: 'Seu assistente no LicitAI Pro.',
 };
 
 export default async function AnaPage() {

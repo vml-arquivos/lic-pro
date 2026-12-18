@@ -2,7 +2,7 @@ import { requireArea } from '../../../lib/session';
 import { LeadsTable } from '../../leads/LeadsTable';
 
 export const metadata = {
-  title: 'Leads de alunos | Licita Pro',
+  title: 'Leads de alunos | LicitAI Pro',
   description: 'Interessados no curso, captados pelo site.',
 };
 

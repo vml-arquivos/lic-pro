@@ -188,26 +188,21 @@ export function AnaAvatar({
               strokeWidth="0.7"
             >
               {RAIOS.map(([a, b], i) => (
-                <line
-                  key={`raio-${i}`}
-                  x1={n2(a[0])}
-                  y1={n2(a[1])}
-                  x2={n2(b[0])}
-                  y2={n2(b[1])}
-                />
+                <line key={`raio-${i}`} x1={n2(a[0])} y1={n2(a[1])} x2={n2(b[0])} y2={n2(b[1])} />
               ))}
             </g>
-            <g
-              fill="none"
-              stroke={`url(#${traco})`}
-              strokeLinejoin="round"
-              strokeWidth="1.25"
-            >
+            <g fill="none" stroke={`url(#${traco})`} strokeLinejoin="round" strokeWidth="1.25">
               <path d={TRIANGULO_A} />
               <path d={TRIANGULO_B} />
               <path d={HEXAGONO_INTERNO} strokeWidth="0.9" strokeOpacity="0.9" />
             </g>
-            <g fill="none" strokeLinecap="round" strokeOpacity="0.9" strokeWidth="1.5" stroke="#e0f7ff">
+            <g
+              fill="none"
+              strokeLinecap="round"
+              strokeOpacity="0.9"
+              strokeWidth="1.5"
+              stroke="#e0f7ff"
+            >
               <path
                 className="ana-pulso ana-pulso-a"
                 d={TRIANGULO_A}
@@ -249,13 +244,7 @@ export function AnaAvatar({
 
           <g className="ana-olhar">
             <g className="ana-nucleo">
-              <circle
-                cx="50"
-                cy="50"
-                r="14"
-                fill={`url(#${nucleo})`}
-                filter={`url(#${brilho})`}
-              />
+              <circle cx="50" cy="50" r="14" fill={`url(#${nucleo})`} filter={`url(#${brilho})`} />
               <path d={NUCLEO_HEX} fill="#ffffff" />
             </g>
           </g>

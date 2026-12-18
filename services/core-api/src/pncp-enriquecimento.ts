@@ -145,7 +145,7 @@ export async function enriquecerEditais(
           const relogio = setTimeout(() => controle.abort(), 20_000);
           try {
             const resposta = await fetchImpl(urlDaBuscaDeEditais(config, { pagina, status }), {
-              headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0' },
+              headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0' },
               signal: controle.signal,
             });
             if (!resposta.ok) throw new Error(`status_${resposta.status}`);
@@ -209,7 +209,7 @@ async function buscarPorNumero(
     const resposta = await deps.fetchImpl(
       urlDaBuscaDeEditais(deps.config, { pagina: 1, status: 'todos', q: id, porPagina: 5 }),
       {
-        headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0' },
+        headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0' },
         signal: controle.signal,
       },
     );

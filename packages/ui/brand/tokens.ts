@@ -1,4 +1,4 @@
-/** Tokens compartilhados da marca Licita Pro — rascunho para revisão jurídica. */
+/** Tokens compartilhados da marca LicitAI Pro — rascunho para revisão jurídica. */
 export const brandTokens = {
   brand: {
     navy: '#10273b',

@@ -3,7 +3,7 @@ import { AgendaApp } from './AgendaApp';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Agenda | Licita Pro',
+  title: 'Agenda | LicitAI Pro',
   description: 'Prazos de editais, tarefas e lembretes da sua empresa.',
 };
 

@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { MateriaisAdmin } from '../../admin/materiais/MateriaisAdmin';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Materiais | Licita Pro' };
+export const metadata = { title: 'Materiais | LicitAI Pro' };
 
 export default async function GestaoMateriaisPage() {
   await requireArea('curso');

@@ -45,6 +45,8 @@ import { assertPlanAllows, BillingError, registerBillingRoutes } from './billing
 import { registerBillingExtras } from './billing-extras.js';
 import { registerDiagnosticoRoutes } from './diagnostico.js';
 import { AsaasError, type AsaasClient } from './asaas.js';
+import type { MercadoPagoClient } from './mercadopago.js';
+import { emailLayout } from './email-templates.js';
 import { registerPriceRoutes } from './precos.js';
 import { registerDetalhesRoutes } from './pncp-detalhes.js';
 import { registerConcorrenciaRoutes } from './concorrencia.js';
@@ -63,6 +65,7 @@ import { applyNicheScope, readUserNiches } from './niche-scope.js';
 import { registerAlertRoutes } from './alerts-routes.js';
 import { registerCompanyRoutes } from './empresa.js';
 import { registerEsteiraRoutes } from './esteira.js';
+import { registerPerfilEmpresaRoutes, salvarPerfil } from './clientes.js';
 import { registerLearningRoutes } from './learning.js';
 import { registerStudentSupportRoutes } from './aluno-apoio.js';
 import { registerAnaliseRoutes } from './analise.js';
@@ -96,6 +99,8 @@ export type BuildAppOptions = {
   logger?: boolean;
   /** Cliente do Asaas (os testes passam um falso). */
   asaas?: AsaasClient;
+  /** Só para testes: Mercado Pago simulado. */
+  mercadopago?: MercadoPagoClient;
   /** Consulta de CNPJ/CEP (os testes passam um `fetch` falso). */
   lookup?: LookupOptions;
   /** Executor das rodadas de coleta disparadas ao acessar (os testes passam um falso). */
@@ -334,7 +339,7 @@ function rejectForbiddenProfileChange(
   if (forbidden) {
     reply.code(403).send({
       error: 'profile_change_forbidden',
-      message: 'O tipo de conta é definido pela equipe do Licita Pro.',
+      message: 'O tipo de conta é definido pela equipe do LicitAI Pro.',
     });
   }
   return forbidden;
@@ -443,6 +448,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       '/public/compra',
       '/public/cupom/validar',
       '/webhooks/asaas',
+      '/webhooks/mercadopago',
     ]);
     if (publicPaths.has(request.url.split('?')[0] ?? '')) {
       return;
@@ -706,10 +712,20 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     } finally {
       client.release();
     }
+    const verifyLink = `${panelBaseUrl(config, 'empresa', request.headers['x-panel-url'] as string | undefined)}/verify-email?token=${verificationToken}`;
     await sendEmail(config, {
       to: body.email,
-      subject: 'Confirme seu e-mail — Licita Pro',
-      text: `Confirme seu e-mail em ${panelBaseUrl(config, 'empresa', request.headers['x-panel-url'] as string | undefined)}/verify-email?token=${verificationToken}`,
+      subject: 'Confirme seu e-mail — LicitAI Pro',
+      text: `Confirme seu e-mail em ${verifyLink}`,
+      html: emailLayout({
+        titulo: 'Confirme seu e-mail — LicitAI Pro',
+        paragrafos: [
+          'Bem-vindo ao LicitAI Pro.',
+          'Para ativar a sua conta, confirme o seu e-mail no botão abaixo.',
+        ],
+        botao: { texto: 'Confirmar e-mail', link: verifyLink },
+        observacao: 'Se você não criou esta conta, ignore este e-mail.',
+      }).html,
     });
     return reply
       .code(202)
@@ -801,10 +817,21 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       }
       await client.query('COMMIT');
       if (token) {
+        const resetLink = `${panelBaseUrl(config, 'empresa', request.headers['x-panel-url'] as string | undefined)}/password-reset?token=${token}`;
         await sendEmail(config, {
           to: body.email,
-          subject: 'Recuperação de senha — Licita Pro',
-          text: `Redefina sua senha em ${panelBaseUrl(config, 'empresa', request.headers['x-panel-url'] as string | undefined)}/password-reset?token=${token}`,
+          subject: 'Recuperação de senha — LicitAI Pro',
+          text: `Redefina sua senha em ${resetLink}`,
+          html: emailLayout({
+            titulo: 'Recuperação de senha — LicitAI Pro',
+            paragrafos: [
+              'Recebemos um pedido para redefinir a senha da sua conta no LicitAI Pro.',
+              'Clique no botão abaixo para criar uma senha nova.',
+            ],
+            botao: { texto: 'Criar senha nova', link: resetLink },
+            observacao:
+              'O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail: a senha atual continua valendo.',
+          }).html,
         });
       }
       return reply
@@ -1449,6 +1476,16 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
           respostas: body.respostas,
           nichos: body.nichos,
         });
+      }
+      if (updated.rows[0] && Object.keys(body.respostas).length > 0) {
+        // Respostas do questionário da empresa, quando vierem. Sem a migration 0044, só não grava.
+        await client.query('SAVEPOINT perfil_onboarding');
+        try {
+          await salvarPerfil(client, request.user.tenantId, request.user.sub, body.respostas);
+          await client.query('RELEASE SAVEPOINT perfil_onboarding');
+        } catch {
+          await client.query('ROLLBACK TO SAVEPOINT perfil_onboarding');
+        }
       }
       return updated.rows[0];
     });
@@ -2222,6 +2259,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerStudentSupportRoutes(app, { pool });
   registerCompanyRoutes(app, { pool });
   registerEsteiraRoutes(app, { pool });
+  registerPerfilEmpresaRoutes(app, { pool, config });
   registerCollectionRoutes(app, {
     pool,
     config,
@@ -2240,7 +2278,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerHistoricoRoutes(app, { pool, config, cache: cacheDasFontes });
   registerConcorrenciaRoutes(app, { pool, config, cache: cacheDasFontes });
   registerLeituraRoutes(app, { pool });
-  registerBillingRoutes(app, { pool, config, ...(options.asaas ? { asaas: options.asaas } : {}) });
+  registerBillingRoutes(app, {
+    pool,
+    config,
+    ...(options.asaas ? { asaas: options.asaas } : {}),
+    ...(options.mercadopago ? { mercadopago: options.mercadopago } : {}),
+  });
   registerBillingExtras(app, { pool, config, ...(options.asaas ? { asaas: options.asaas } : {}) });
   registerDiagnosticoRoutes(app, {
     pool,

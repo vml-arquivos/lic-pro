@@ -42,7 +42,7 @@ export function CertificadoApp({ canIssue }: Readonly<{ canIssue: boolean }>) {
           {trilhas.map((track) =>
             track.codigo ? (
               <section className="cs-cert" key={track.slug}>
-                <p className="eyebrow">Licita Pro · Certificado interno</p>
+                <p className="eyebrow">LicitAI Pro · Certificado interno</p>
                 <h2>{aluno}</h2>
                 <p>concluiu todas as {track.aulas_total} aulas da trilha</p>
                 <h2>{track.titulo}</h2>

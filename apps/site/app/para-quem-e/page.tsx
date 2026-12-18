@@ -3,14 +3,14 @@ import { ContentPage } from '../../components/ContentPage';
 export const metadata = {
   title: 'Para quem é',
   description:
-    'O Licita Pro organiza o caminho de empresas, mentorados e quem está começando em licitações.',
+    'O LicitAI Pro organiza o caminho de empresas, mentorados e quem está começando em licitações.',
 };
 export default function AudiencePage() {
   return (
     <ContentPage
       eyebrow="Para quem é"
       title="O mesmo produto, três pontos de partida."
-      intro="Cada pessoa chega com uma experiência diferente. O Licita Pro organiza o caminho sem prometer o destino."
+      intro="Cada pessoa chega com uma experiência diferente. O LicitAI Pro organiza o caminho sem prometer o destino."
     >
       <section id="empresario">
         <h2>Empresário</h2>

@@ -111,7 +111,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, tempoMs = 25_000): 
   const timer = setTimeout(() => controller.abort(), tempoMs);
   try {
     const response = await fetchImpl(url, {
-      headers: { accept: 'application/json', 'user-agent': 'LicitaPro/1.0' },
+      headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0' },
       signal: controller.signal,
     });
     if (response.status === 204 || response.status === 404) return [];

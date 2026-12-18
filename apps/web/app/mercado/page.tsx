@@ -2,7 +2,7 @@ import { requireDemoMode } from '../workspace/demo';
 export const dynamic = 'force-dynamic';
 import { ModulePage } from '../workspace/ModulePage';
 
-export const metadata = { title: 'Mercado e concorrentes | Licita Pro' };
+export const metadata = { title: 'Mercado e concorrentes | LicitAI Pro' };
 
 export default function MercadoPage() {
   requireDemoMode();

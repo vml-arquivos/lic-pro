@@ -6,7 +6,7 @@ import { AssinaturaPanel } from './AssinaturaPanel';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Assinatura | Licita Pro',
+  title: 'Assinatura | LicitAI Pro',
   description: 'Plano da sua empresa, pagamento e limites.',
 };
 

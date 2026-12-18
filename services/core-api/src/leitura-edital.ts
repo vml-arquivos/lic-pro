@@ -137,7 +137,7 @@ async function baixar(
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
     const resposta = await fetchImpl(url, {
-      headers: { accept: 'application/pdf,*/*', 'user-agent': 'LicitaPro/1.0' },
+      headers: { accept: 'application/pdf,*/*', 'user-agent': 'LicitAIPro/1.0' },
       signal: controller.signal,
     });
     if (!resposta.ok || !resposta.body) return { erro: 'falhou' };

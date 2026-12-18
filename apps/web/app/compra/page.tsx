@@ -3,7 +3,7 @@ import { CompraStatus } from './CompraStatus';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Sua compra | Licita Pro',
+  title: 'Sua compra | LicitAI Pro',
   robots: { index: false, follow: false },
 };
 

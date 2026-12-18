@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { CompaniesAdmin } from './CompaniesAdmin';
 
 export const metadata = {
-  title: 'Empresas clientes | Licita Pro',
+  title: 'Empresas clientes | LicitAI Pro',
   description:
     'Contas de empresas que usam o Alerta de Licitações, com convite e situação de cada uma.',
 };

@@ -1,6 +1,6 @@
 # Compliance e limites de uso
 
-O Licita Pro é uma ferramenta de apoio à decisão e formação. Não promete ganho, lucro, vitória ou resultado garantido e não presta consultoria jurídica. Textos legais e termos de uso em `docs/legal/` permanecem rascunhos até revisão por advogado.
+O LicitAI Pro é uma ferramenta de apoio à decisão e formação. Não promete ganho, lucro, vitória ou resultado garantido e não presta consultoria jurídica. Textos legais e termos de uso em `docs/legal/` permanecem rascunhos até revisão por advogado.
 
 ## Regras de disputa parametrizáveis
 
