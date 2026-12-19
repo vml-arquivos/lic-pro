@@ -133,8 +133,8 @@ conecta como `licite_core`, sem superusuário e sem `BYPASSRLS`. RLS é **força
 Resumo em `docs/produto/mapa-de-acessos-e-paineis.md`; matriz de permissões por rota em
 `docs/permissoes.md`. O teste `permissions-matrix.test.ts` falha se uma rota sair da matriz.
 
-URLs (produção atual): app `applicita.buscarr.com.br`, admin `adminlicita.buscarr.com.br`,
-alunos `alunoslicita.buscarr.com.br`, mentoria `mentorialicita.buscarr.com.br` e API `apilicita.buscarr.com.br`.
+URLs (produção atual): app `applicitaipro.buscarr.com.br`, admin `adminlicitaipro.buscarr.com.br`,
+alunos `alunolicitaipro.buscarr.com.br`, mentoria `mentorlicitaipro.buscarr.com.br`, site `licitaipro.buscarr.com.br` e API `apilicitaipro.buscarr.com.br`.
 O endereço do site (`SITE_URL`) é definido no Coolify. Todas as áreas entram pelo **app**, em `/login`.
 
 Diagnóstico sem segredo: `GET <app>/api/diagnostico` devolve se o web enxerga o core-api e se o
@@ -261,8 +261,8 @@ migrations, build.
 **Conferência depois do deploy** (2 minutos):
 
 ```sh
-curl -fsS https://apilicita.buscarr.com.br/ready
-curl -fsS https://applicita.buscarr.com.br/api/diagnostico
+curl -fsS https://apilicitaipro.buscarr.com.br/ready
+curl -fsS https://applicitaipro.buscarr.com.br/api/diagnostico
 psql "$MIGRATION_DATABASE_URL" -c "select count(*) from schema_migrations;"   # esperado: 25
 ```
 

@@ -13,4 +13,5 @@ Descrição:
 - Site: símbolo LP no lugar de LC; Termos citam o Mercado Pago e o contrato.
 - CI: formatação, lint e contagem de migrations corrigidos.
 - Migrations 0043, 0044 e 0045: só acrescentam tabelas, índices, funções e políticas de leitura.
+- Endereços de exemplo e documentação atualizados para os domínios licitaipro.buscarr.com.br.
 - Nada foi removido nem mudou nas telas e rotas que já existiam.
