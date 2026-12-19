@@ -3,7 +3,7 @@ import { ContentPage } from '../../components/ContentPage';
 const questions = [
   [
     'O produto é consultoria jurídica?',
-    'Não. É uma ferramenta de apoio e formação. Valide documentos e decisões com profissionais adequados.',
+    'Não. É uma ferramenta de apoio. Valide documentos e decisões jurídicas com profissionais habilitados.',
   ],
   [
     'O Hexa pode enviar lances?',
@@ -15,12 +15,9 @@ const questions = [
   ],
   [
     'Quais fontes o Alerta de Licitações usa?',
-    'O projeto documenta conectores oficiais, incluindo PNCP e Compras.gov.br. Confira sempre a fonte de origem.',
+    'O Portal Nacional de Contratações Públicas (PNCP), a fonte oficial da Lei 14.133. Confira sempre a fonte de origem.',
   ],
-  [
-    'Posso cancelar?',
-    'Os planos ainda estão em definição; as condições serão publicadas antes de qualquer cobrança.',
-  ],
+  ['Posso cancelar?', 'Sim. Não há fidelidade. Ao cancelar, novas cobranças deixam de ser feitas.'],
 ];
 
 export const metadata = {

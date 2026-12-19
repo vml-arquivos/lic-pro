@@ -2,30 +2,49 @@
 
 import { useEffect, useState } from 'react';
 
+export const CONSENT_KEY = 'lc-cookie-consent';
+export const CONSENT_EVENT = 'lc-cookie-consent';
+
+function salvar(valor: 'accepted' | 'necessary') {
+  try {
+    window.localStorage.setItem(CONSENT_KEY, valor);
+  } catch {
+    // Navegador sem armazenamento: a escolha vale só nesta visita.
+  }
+  window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: valor }));
+}
+
 export function CookieBanner() {
   const [visible, setVisible] = useState(false);
-  useEffect(() => setVisible(window.localStorage.getItem('lc-cookie-consent') !== 'accepted'), []);
+  useEffect(() => {
+    try {
+      setVisible(window.localStorage.getItem(CONSENT_KEY) === null);
+    } catch {
+      setVisible(true);
+    }
+  }, []);
   if (!visible) return null;
   return (
     <aside className="cookie-banner" role="dialog" aria-label="Preferências de cookies">
       <p>
-        Usamos apenas cookies necessários por padrão. Analytics opcional só será ativado após seu
-        consentimento.
+        Usamos cookies necessários para o site funcionar. Com a sua permissão, usamos também cookies
+        de análise e de anúncios para medir visitas. Veja a{' '}
+        <a href="/privacidade">política de privacidade</a>.
       </p>
       <div>
         <button
           className="button button-primary"
           onClick={() => {
-            window.localStorage.setItem('lc-cookie-consent', 'accepted');
+            salvar('accepted');
             setVisible(false);
           }}
         >
-          Aceitar opcionais
+          Aceitar todos
         </button>
         <button
           className="button button-quiet"
           onClick={() => {
-            window.localStorage.setItem('lc-cookie-consent', 'necessary');
+            salvar('necessary');
             setVisible(false);
           }}
         >

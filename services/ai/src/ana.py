@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 import uuid
@@ -10,11 +11,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
+from .agent import AGENT_RULES, AgentTools, tools_for
 from .core_client import CoreClient
 from .guia import GUIDE, find_guide, topics_for
 from .models import AnaChatResponse, AnaLink, Evidence
 from .personas import build_system_prompt, persona_for, resolve_area
 from .reader import AnalysisStore
+
+logger = logging.getLogger("ana")
 
 
 class ReadOnlyTool(Protocol):
@@ -219,6 +223,7 @@ class AnaService:
         llm_provider: object | None = None,
         core: CoreClient | None = None,
     ) -> None:
+        self.analyses = analyses
         self.history = history
         self.auditor = auditor
         self.llm_provider = llm_provider
@@ -241,6 +246,10 @@ class AnaService:
         self.history.append(tenant_id, user_id, conversation, "usuario", message)
         active = session or AnaSession()
         area = resolve_area(active.role, active.acting_as)
+        agent_response = self._agent_chat(tenant_id, user_id, conversation, message, active, area)
+        if agent_response is not None:
+            self.history.append(tenant_id, user_id, conversation, "assistente", agent_response.texto)
+            return agent_response
         context = self.core.context(active.token, user_id, active.acting_as) if active.token else None
         tool_name, argument = self._intent(message, area)
         if self.auditor is not None:
@@ -281,6 +290,143 @@ class AnaService:
         )
         self.history.append(tenant_id, user_id, conversation, "assistente", response.texto)
         return response
+
+    # ----- relatório do diagnóstico da empresa -----
+
+    def diagnostico(self, session: AnaSession) -> str | None:
+        """Relatório escrito a partir do questionário de perfil (e da situação da conta).
+
+        Devolve None quando a empresa ainda não respondeu ao questionário.
+        """
+        data = self.core.get(session.token, session.acting_as, "/me/perfil-empresa") if session.token else None
+        perfil = data.get("perfil") if isinstance(data, dict) else None
+        if not isinstance(perfil, dict):
+            return None
+        questoes = data.get("questoes") if isinstance(data, dict) else None
+        bruto = perfil.get("respostas")
+        respostas: dict[str, Any] = bruto if isinstance(bruto, dict) else {}
+        legivel: list[str] = []
+        for questao in questoes if isinstance(questoes, list) else []:
+            if not isinstance(questao, dict):
+                continue
+            valor = respostas.get(str(questao.get("id")))
+            rotulo = next(
+                (
+                    opcao.get("rotulo")
+                    for opcao in questao.get("opcoes", [])
+                    if isinstance(opcao, dict) and opcao.get("valor") == valor
+                ),
+                None,
+            )
+            if rotulo:
+                legivel.append(f"- {questao.get('pergunta')}: {rotulo}")
+        recomendacoes = [str(item) for item in perfil.get("recomendacoes") or []]
+        complete_chat = getattr(self.llm_provider, "complete_chat", None)
+        if not callable(complete_chat):
+            linhas = [
+                f"Maturidade em licitações: {perfil.get('maturidade')} ({perfil.get('pontuacao')} de 100).",
+                "Por onde começar:",
+                *(f"{indice}. {texto}" for indice, texto in enumerate(recomendacoes, start=1)),
+            ]
+            return "\n".join(linhas)
+        system = (
+            "Você é o Hexa, consultor de licitações do LicitAI Pro, e escreve em português do Brasil. "
+            "Escreva um relatório de diagnóstico para a empresa, com base só nas respostas abaixo. "
+            "Estrutura: 1) Onde a empresa está hoje (2 a 3 frases); 2) Pontos fortes; 3) O que falta para "
+            "disputar com segurança; 4) Plano de 30 dias em passos semanais e práticos (cadastros, documentos, "
+            "buscas no Alerta de Licitações, primeira participação); 5) Como o LicitAI Pro ajuda em cada passo. "
+            "Seja direto e concreto, use listas curtas, sem jargão sem explicar. Não prometa vitória nem lucro, "
+            "não dê conclusão jurídica e não invente números, leis ou prazos que não estejam nos dados. "
+            "Escreva em texto simples, sem markdown: nada de asteriscos ou #; use títulos curtos em linhas "
+            "próprias e listas com • ou números."
+        )
+        prompt = (
+            "Respostas do questionário:\n"
+            + ("\n".join(legivel) or "(sem respostas legíveis)")
+            + f"\nMaturidade calculada: {perfil.get('maturidade')} ({perfil.get('pontuacao')} de 100)."
+            + f"\nPlano sugerido: {perfil.get('plano_sugerido')}."
+            + "\nRecomendações automáticas: "
+            + "; ".join(recomendacoes)
+        )
+        return cast(Callable[..., str], complete_chat)(system=system, messages=[{"role": "user", "content": prompt}])
+
+    # ----- agente: o modelo escolhe as consultas (somente leitura) -----
+
+    def _agent_chat(
+        self,
+        tenant_id: str,
+        user_id: str,
+        conversation: str,
+        message: str,
+        session: AnaSession,
+        area: str,
+    ) -> AnaChatResponse | None:
+        """Resposta do Hexa como agente, quando o provedor de IA aceita ferramentas.
+
+        Devolve None para seguir o caminho antigo (sem token, sem core-api, provedor sem
+        ferramentas ou qualquer falha do agente), para nunca deixar a pessoa sem resposta.
+        """
+        complete = getattr(self.llm_provider, "complete_with_tools", None)
+        if not callable(complete) or not session.token or not self.core.enabled:
+            return None
+        context_cache: dict[str, dict[str, Any] | None] = {}
+
+        def context() -> dict[str, Any] | None:
+            if "valor" not in context_cache:
+                context_cache["valor"] = self.core.context(session.token, user_id, session.acting_as)
+            return context_cache["valor"]
+
+        tools = AgentTools(
+            self.core,
+            self.analyses,
+            tenant_id=tenant_id,
+            token=session.token,
+            acting_as=session.acting_as,
+            area=area,
+            context=context,
+        )
+        recent = getattr(self.history, "recent", None)
+        history = recent(tenant_id, user_id, conversation, 12) if callable(recent) else []
+        messages = [
+            {"role": "user" if item.role == "usuario" else "assistant", "content": item.text} for item in history
+        ] or [{"role": "user", "content": message}]
+        current = context()
+        system = build_system_prompt(
+            area=area,
+            nome=str(current.get("nome")) if current and current.get("nome") else None,
+            context_text=" ".join(str(line) for line in (current or {}).get("resumo", [])),
+            tool_name="consultas da conta",
+            tool_text="use as ferramentas disponíveis para buscar os dados de que precisar",
+            evidence_text="as que as ferramentas devolverem",
+            page=session.page,
+            guide_topics=topics_for(area),
+        )
+        system = f"{system} {' '.join(AGENT_RULES)}"
+
+        def execute(name: str, arguments: str) -> str:
+            if self.auditor is not None:
+                self.auditor.record(tenant_id, conversation, name, arguments[:500])
+            return tools.execute(name, arguments)
+
+        try:
+            text = cast(Callable[..., str], complete)(
+                system=system, messages=messages, tools=tools_for(area), execute=execute
+            )
+        except Exception:  # noqa: BLE001 - qualquer falha volta ao caminho antigo
+            logger.warning("agente do Hexa indisponível; usando o caminho simples", exc_info=True)
+            return None
+        run = tools.run
+        legal = _asks_for_legal_conclusion(message)
+        if legal:
+            text = f"Posso apontar trechos e perguntas para revisão, mas não posso concluir juridicamente. {text}"
+        needs_disclaimer = legal or any(name in {"ler_analise_edital", "buscar_licitacoes"} for name in run.tools_used)
+        return AnaChatResponse(
+            conversa_id=conversation,
+            texto=f"{text}\n\n{self.disclaimer}" if needs_disclaimer else text,
+            fontes=run.evidence,
+            ferramentas=list(dict.fromkeys(run.tools_used)) or ["conversar"],
+            links=run.links,
+        )
 
     # ----- ferramentas por painel (somente leitura) -----
 

@@ -1,0 +1,395 @@
+/* Página inicial do site. Tudo com prefixo .lp para não afetar as outras páginas. */
+.lp {
+  --marker: #f6e27a;
+  --marker-risk: #ffc9b8;
+  --risk: #b4422a;
+  --paper: #ffffff;
+  --serif: 'Source Serif 4', Georgia, serif;
+}
+.lp-wrap {
+  margin: 0 auto;
+  max-width: 1160px;
+  padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1rem, 4vw, 2rem);
+}
+.lp h2 {
+  max-width: 22ch;
+}
+.lp-section-lead {
+  font-size: 1.1rem;
+  max-width: 60ch;
+}
+
+/* Abertura */
+.lp-hero {
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  margin: 0 auto;
+  max-width: 1240px;
+  padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 4vw, 2rem) clamp(3rem, 7vw, 6rem);
+}
+.lp-kicker {
+  color: var(--teal);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 0.9rem;
+}
+.lp-hero h1 {
+  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  max-width: 14ch;
+}
+.lp-lead {
+  color: #4d5f6d;
+  font-size: 1.15rem;
+  max-width: 52ch;
+}
+.lp-cta {
+  font-size: 1rem;
+  padding: 0.85rem 1.3rem;
+}
+.lp-fine {
+  font-size: 0.85rem;
+  margin-top: 0.9rem;
+}
+
+/* O edital marcado: a peça principal da página */
+.lp-edital {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 13.5rem;
+  margin: 0;
+  position: relative;
+}
+.lp-sheet {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 0 #10273b0d,
+    12px 14px 0 -2px #e3ece8,
+    12px 14px 0 -1px var(--line);
+  color: #2c3a44;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  line-height: 1.75;
+  padding: 1.6rem 1.6rem 1.2rem;
+}
+.lp-sheet p {
+  color: inherit;
+  margin: 0 0 0.9rem;
+}
+.lp-sheet-head {
+  border-bottom: 1px solid var(--line);
+  color: var(--navy) !important;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.45;
+  padding-bottom: 0.8rem;
+}
+.lp-sheet-fade {
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+}
+.lp-mark {
+  background: var(--marker);
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0.04em 0.12em;
+}
+.lp-mark-risk {
+  background: var(--marker-risk);
+}
+.lp-notes {
+  align-content: center;
+  display: grid;
+  gap: 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lp-notes li {
+  background: var(--navy);
+  border-left: 4px solid var(--marker);
+  border-radius: 0 8px 8px 0;
+  color: #dbe7ec;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  padding: 0.75rem 0.85rem;
+}
+.lp-notes b {
+  color: white;
+  display: block;
+  font-size: 0.9rem;
+  margin-bottom: 0.15rem;
+}
+.lp-notes small {
+  color: #8fb0bd;
+  display: block;
+  margin-top: 0.35rem;
+}
+.lp-notes .lp-note-risk {
+  border-left-color: var(--marker-risk);
+}
+.lp-edital figcaption {
+  color: var(--muted);
+  font-size: 0.75rem;
+  grid-column: 1 / -1;
+}
+
+/* Faixa das dores */
+.lp-band {
+  background: var(--navy);
+}
+.lp-band h2 {
+  color: white;
+}
+.lp-dores {
+  display: grid;
+  gap: 1.5rem 4rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.lp-dores ul {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lp-dores li {
+  border-bottom: 1px solid #ffffff26;
+  color: #e4eef1;
+  font-size: 1.05rem;
+  padding: 0.85rem 0;
+}
+.lp-dores li::before {
+  background: var(--marker);
+  border-radius: 2px;
+  content: '';
+  display: inline-block;
+  height: 0.6rem;
+  margin-right: 0.8rem;
+  width: 0.6rem;
+}
+.lp-dores > p {
+  color: #b7cad2;
+  font-size: 1.05rem;
+  grid-column: 1 / -1;
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* Caminho em cinco passos */
+.lp-caminho {
+  counter-reset: none;
+  display: grid;
+  gap: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+}
+.lp-caminho li {
+  border-top: 2px solid var(--line);
+  padding: 1.4rem 1.2rem 0 0;
+  position: relative;
+}
+.lp-caminho li::before {
+  background: var(--teal);
+  content: '';
+  height: 2px;
+  left: 0;
+  position: absolute;
+  top: -2px;
+  width: 2.2rem;
+}
+.lp-step {
+  color: var(--teal);
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 800;
+  margin-bottom: 0.4rem;
+}
+.lp-caminho h3 {
+  font-size: 1.3rem;
+}
+.lp-caminho p {
+  font-size: 0.95rem;
+}
+
+/* IA */
+.lp-ia {
+  background: #e9f4f0;
+}
+.lp-ia-grid {
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.lp-ia-grid > div:first-child > p {
+  color: #4d5f6d;
+  font-size: 1.05rem;
+  max-width: 54ch;
+}
+.lp-chat {
+  display: grid;
+  gap: 0.8rem;
+}
+.lp-chat-q {
+  background: var(--teal);
+  border-radius: 14px 14px 4px 14px;
+  color: white;
+  justify-self: end;
+  margin: 0;
+  max-width: 85%;
+  padding: 0.7rem 1rem;
+}
+.lp-chat-a {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  max-width: 92%;
+  padding: 1rem 1.1rem;
+}
+.lp-chat-a p {
+  color: var(--ink);
+  margin: 0 0 0.6rem;
+}
+.lp-chat-a p:last-child {
+  background: #fff6d6;
+  border-radius: 6px;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.65rem;
+}
+.lp-chat-a ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.lp-chat-a small {
+  background: #eef3f1;
+  border-radius: 4px;
+  color: var(--teal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  white-space: nowrap;
+}
+
+/* Para quem */
+.lp-quem {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 2rem;
+}
+.lp-quem article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+}
+.lp-quem article:first-child {
+  border-top: 4px solid var(--teal);
+}
+.lp-quem article:last-child {
+  border-top: 4px solid var(--navy);
+}
+.lp-quem ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.2rem 0 0;
+  padding-left: 1.1rem;
+}
+.lp-quem li::marker {
+  color: var(--teal);
+}
+
+/* Limites */
+.lp-limites {
+  padding-top: 0;
+}
+.lp-limites dl {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 2rem 0 0;
+}
+.lp-limites dt {
+  color: var(--navy);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.lp-limites dd {
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Fechamento */
+.lp-final {
+  background: var(--gradient);
+}
+.lp-final h2,
+.lp-final-grid > div > p {
+  color: white;
+}
+.lp-final-grid > div > p {
+  font-size: 1.1rem;
+  max-width: 48ch;
+  opacity: 0.88;
+}
+.lp-final-grid {
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.lp .consent {
+  display: block;
+}
+.lp .consent input {
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+.lp-on-dark {
+  border-color: #ffffff55;
+  color: white;
+}
+.lp .button:focus-visible,
+.lp a:focus-visible,
+.lp summary:focus-visible {
+  outline: 3px solid var(--marker);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+  .lp-hero {
+    grid-template-columns: 1fr;
+  }
+  .lp-caminho {
+    gap: 1.5rem 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .lp-edital {
+    grid-template-columns: 1fr;
+  }
+  .lp-dores,
+  .lp-ia-grid,
+  .lp-quem,
+  .lp-final-grid,
+  .lp-limites dl,
+  .lp-caminho {
+    grid-template-columns: 1fr;
+  }
+}

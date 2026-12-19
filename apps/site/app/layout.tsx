@@ -3,17 +3,17 @@ import Link from 'next/link';
 import './globals.css';
 import { CookieBanner } from '../components/CookieBanner';
 import { ProtecaoDeCodigo } from '../components/ProtecaoDeCodigo';
-import { companyPanelUrl, hasSeparateStudentPanel, studentPanelUrl } from '../lib/panels';
+import { Rastreamento } from '../components/Rastreamento';
+import { companyPanelUrl } from '../lib/panels';
 
 const siteUrl = process.env.SITE_URL ?? 'http://localhost:3100';
-const appUrl = companyPanelUrl() || '/';
 const description =
-  'Encontre oportunidades, confira editais e organize os próximos passos em licitações públicas.';
+  'Para empresas e licitantes: encontre licitações no PNCP, entenda o edital com IA e organize documentos e prazos até a disputa.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'LicitAI Pro | Organize licitações públicas',
+    default: 'LicitAI Pro | Licitações para empresas e licitantes',
     template: '%s | LicitAI Pro',
   },
   description,
@@ -22,13 +22,13 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'LicitAI Pro',
     url: siteUrl,
-    title: 'LicitAI Pro | Organize licitações públicas',
+    title: 'LicitAI Pro | Licitações para empresas e licitantes',
     description,
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'LicitAI Pro' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LicitAI Pro | Organize licitações públicas',
+    title: 'LicitAI Pro | Licitações para empresas e licitantes',
     description,
     images: ['/opengraph-image'],
   },
@@ -37,6 +37,7 @@ export const metadata: Metadata = {
 
 export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const signupEnabled = process.env.SIGNUP_ENABLED === 'true';
+  const appUrl = companyPanelUrl() || '/';
   return (
     <html lang="pt-BR">
       <body>
@@ -50,24 +51,21 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/como-funciona">Como funciona</Link>
             <Link href="/recursos">Recursos</Link>
             <Link href="/para-quem-e">Para quem é</Link>
+            <Link href="/planos">Planos</Link>
+            <Link href="/blog">Blog</Link>
             <Link href="/faq">FAQ</Link>
           </nav>
           <div className="header-actions">
             <a className="button button-quiet" href={appUrl}>
-              {hasSeparateStudentPanel() ? 'Sou empresa' : 'Entrar'}
+              Entrar
             </a>
-            {hasSeparateStudentPanel() ? (
-              <a className="button button-quiet" href={studentPanelUrl()}>
-                Sou aluno
-              </a>
-            ) : null}
             {signupEnabled ? (
               <a className="button button-primary" href={`${appUrl.replace(/\/$/, '')}/signup`}>
-                Criar conta
+                Teste grátis
               </a>
             ) : (
-              <a className="button button-primary" href="#lista-de-espera">
-                Entrar na lista de espera
+              <a className="button button-primary" href="/#fale-conosco">
+                Quero conhecer
               </a>
             )}
           </div>
@@ -79,10 +77,11 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
               <span className="mark">LP</span>
               <span>LicitAI Pro</span>
             </span>
-            <p>Encontre, confira e organize licitações públicas.</p>
+            <p>Licitações para empresas e licitantes: encontre, entenda e prepare.</p>
           </div>
           <div className="footer-links">
             <Link href="/sobre">Sobre</Link>
+            <Link href="/blog">Blog</Link>
             <Link href="/contato">Contato</Link>
             <Link href="/termos">Termos</Link>
             <Link href="/contrato">Contrato</Link>
@@ -94,6 +93,10 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
           </small>
         </footer>
         <CookieBanner />
+        <Rastreamento
+          googleTagId={process.env.GOOGLE_TAG_ID?.trim() || undefined}
+          metaPixelId={process.env.META_PIXEL_ID?.trim() || undefined}
+        />
       </body>
     </html>
   );

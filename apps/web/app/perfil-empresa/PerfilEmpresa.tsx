@@ -132,6 +132,55 @@ function Questionario({
   );
 }
 
+const ERRO_RELATORIO: Record<number, string> = {
+  409: 'Salve o questionário primeiro. O relatório usa as respostas salvas.',
+  429: 'O limite de uso da IA deste mês foi atingido. Ele renova no próximo mês.',
+  503: 'A IA está indisponível agora. Tente de novo em alguns minutos.',
+};
+
+function RelatorioIa() {
+  const [texto, setTexto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function gerar() {
+    setBusy(true);
+    setErro(null);
+    try {
+      const response = await fetch('/api/ana/diagnostico', { method: 'POST' });
+      if (!response.ok) {
+        setErro(ERRO_RELATORIO[response.status] ?? 'Não foi possível gerar o relatório agora.');
+        return;
+      }
+      const data = (await response.json()) as { texto?: string };
+      setTexto(data.texto ?? null);
+    } catch {
+      setErro('Não foi possível gerar o relatório agora.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title="Relatório com IA" meta="Hexa">
+      <p>
+        O Hexa lê as respostas salvas e escreve um diagnóstico com pontos fortes, o que falta e um
+        plano de 30 dias para a sua empresa.
+      </p>
+      {erro ? <Alert kind="error">{erro}</Alert> : null}
+      {texto ? <div className="perfil-relatorio">{texto}</div> : null}
+      <div className="ui-form-actions">
+        <button type="button" className="ui-btn" disabled={busy} onClick={() => void gerar()}>
+          {busy ? 'Gerando relatório…' : texto ? 'Gerar de novo' : 'Gerar relatório com IA'}
+        </button>
+      </div>
+      <p className="plan-note">
+        Conteúdo gerado por IA, como orientação. Não é consultoria jurídica.
+      </p>
+    </Panel>
+  );
+}
+
 export function PerfilEmpresa() {
   const [data] = useResource<{ questoes: readonly Questao[]; perfil: Perfil }>(
     '/me/perfil-empresa',
@@ -155,6 +204,7 @@ export function PerfilEmpresa() {
             inicial={info.perfil?.respostas ?? {}}
             {...(info.perfil?.atualizado_em ? { atualizadoEm: info.perfil.atualizado_em } : {})}
           />
+          {info.perfil ? <RelatorioIa /> : null}
         </>
       )}
     </Resource>

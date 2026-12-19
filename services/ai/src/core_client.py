@@ -261,3 +261,10 @@ class CoreClient:
                 rows = [row for row in data["data"] if isinstance(row, dict)]
                 return rows, int(total) if isinstance(total, int | float) else len(rows), words
         return None
+
+    # ----- leituras usadas pelo agente (mesmo token e mesmas permissões da pessoa) -----
+
+    def get(self, token: str, acting_as: str | None, path: str, params: dict[str, str] | None = None) -> Any | None:
+        """GET somente leitura em uma rota do core-api; None se não der para ler."""
+        query = f"?{urllib.parse.urlencode(params)}" if params else ""
+        return self._get(f"{path}{query}", token, acting_as)

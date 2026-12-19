@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { registrarConversao } from './Rastreamento';
 
 type LeadFormProps = { id?: string };
 
@@ -10,7 +11,8 @@ export function LeadForm({ id = 'lista-de-espera' }: LeadFormProps) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const params = new URLSearchParams(window.location.search);
     try {
       const response = await fetch('/api/leads', {
@@ -20,7 +22,7 @@ export function LeadForm({ id = 'lista-de-espera' }: LeadFormProps) {
           nome: data.get('nome'),
           email: data.get('email'),
           whatsapp: data.get('whatsapp'),
-          perfil: data.get('perfil'),
+          perfil: 'empresario',
           consentimento_lgpd: data.get('consentimento_lgpd') === 'on',
           origem: document.referrer || 'site',
           utm_source: params.get('utm_source'),
@@ -31,10 +33,13 @@ export function LeadForm({ id = 'lista-de-espera' }: LeadFormProps) {
       });
       setMessage(
         response.ok
-          ? 'Recebemos seu interesse. Obrigado.'
+          ? 'Recebemos seu contato. Vamos falar com você em breve.'
           : 'Não foi possível enviar agora. Tente novamente em instantes.',
       );
-      if (response.ok) event.currentTarget.reset();
+      if (response.ok) {
+        form.reset();
+        registrarConversao('lead');
+      }
     } catch {
       setMessage('Não foi possível enviar agora. Tente novamente em instantes.');
     } finally {
@@ -56,14 +61,6 @@ export function LeadForm({ id = 'lista-de-espera' }: LeadFormProps) {
           WhatsApp <span>(opcional)</span>
           <input name="whatsapp" autoComplete="tel" />
         </label>
-        <label>
-          Perfil
-          <select name="perfil" defaultValue="empresario">
-            <option value="empresario">Empresário</option>
-            <option value="mentorado">Mentorado</option>
-            <option value="iniciante">Iniciante</option>
-          </select>
-        </label>
       </div>
       <label className="honeypot" aria-hidden="true">
         Website
@@ -74,7 +71,7 @@ export function LeadForm({ id = 'lista-de-espera' }: LeadFormProps) {
         para contato, conforme a <a href="/privacidade">política de privacidade</a>.
       </label>
       <button className="button button-primary" disabled={pending} type="submit">
-        {pending ? 'Enviando…' : 'Quero acompanhar'}
+        {pending ? 'Enviando…' : 'Quero ser chamado'}
       </button>
       {message ? (
         <p role="status" className="form-message">

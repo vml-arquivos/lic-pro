@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'LicitAI Pro — organize licitações públicas';
+export const alt = 'LicitAI Pro — licitações para empresas e licitantes';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -34,7 +34,7 @@ export default function OpenGraphImage() {
             width: '64px',
           }}
         >
-          LC
+          LP
         </div>
         <span style={{ fontSize: '30px', fontWeight: 800 }}>LicitAI Pro</span>
       </div>
@@ -43,11 +43,11 @@ export default function OpenGraphImage() {
           LICITAÇÕES PÚBLICAS
         </span>
         <span style={{ fontSize: '64px', fontWeight: 800, lineHeight: 1.08 }}>
-          Encontre oportunidades. Confira o edital. Organize o próximo passo.
+          Do edital publicado ao dia da disputa, com tudo conferido.
         </span>
       </div>
       <div style={{ color: '#0f937f', fontSize: '24px', fontWeight: 600 }}>
-        Alerta de Licitações · Empresas · Academia · Hexa
+        Para empresas e licitantes
       </div>
     </div>,
     { ...size },

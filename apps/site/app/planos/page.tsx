@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { ContentPage } from '../../components/ContentPage';
-import { companyPanelUrl, studentPanelUrl } from '../../lib/panels';
+import { companyPanelUrl } from '../../lib/panels';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Planos e preços',
   description:
-    'Curso e assinaturas do LicitAI Pro: preços claros, teste grátis e cancelamento quando quiser.',
+    'Planos do LicitAI Pro para empresas e licitantes: preços claros, teste grátis e cancelamento quando quiser.',
 };
 
 type Plan = {
@@ -66,19 +66,17 @@ const FAQ: Array<[string, string]> = [
 export default async function PlansPage() {
   const plans = await loadPlans();
   const appUrl = companyPanelUrl();
-  const studentUrl = studentPanelUrl();
   const signup = process.env.SIGNUP_ENABLED === 'true' ? `${appUrl}/signup` : appUrl || '/';
   const subscriptions = plans.filter((plan) => plan.tipo === 'assinatura');
-  const course = plans.find((plan) => plan.tipo === 'curso');
   const rows = [...new Set(subscriptions.flatMap((plan) => plan.beneficios))];
 
   return (
     <ContentPage
       eyebrow="Planos"
       title="Preço claro, teste grátis e sem fidelidade."
-      intro="Escolha entre acompanhar licitações com o seu plano ou aprender a vender ao governo com o curso."
+      intro="Escolha o plano pelo tamanho da sua operação. Todos começam com teste grátis."
     >
-      {plans.length === 0 ? (
+      {subscriptions.length === 0 ? (
         <section className="plan-placeholder">
           <h2>Em breve</h2>
           <p>
@@ -111,23 +109,6 @@ export default async function PlansPage() {
                 </a>
               </article>
             ))}
-            {course ? (
-              <article className="pricing-card">
-                <h2>{course.nome}</h2>
-                <p>{course.descricao}</p>
-                <p className="pricing-price">
-                  <strong>{brl(course.preco_centavos)}</strong> <small>{CYCLE[course.ciclo]}</small>
-                </p>
-                <ul>
-                  {course.beneficios.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <a className="button button-secondary" href={`${studentUrl}/curso`}>
-                  Quero o curso
-                </a>
-              </article>
-            ) : null}
           </section>
 
           {subscriptions.length > 1 && rows.length > 0 ? (

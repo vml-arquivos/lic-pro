@@ -3,34 +3,36 @@ import { ContentPage } from '../../components/ContentPage';
 export const metadata = {
   title: 'Para quem é',
   description:
-    'O LicitAI Pro organiza o caminho de empresas, mentorados e quem está começando em licitações.',
+    'O LicitAI Pro é feito para empresas que vendem ao governo e para licitantes e assessorias que cuidam de licitações.',
 };
 export default function AudiencePage() {
   return (
     <ContentPage
       eyebrow="Para quem é"
-      title="O mesmo produto, três pontos de partida."
-      intro="Cada pessoa chega com uma experiência diferente. O LicitAI Pro organiza o caminho sem prometer o destino."
+      title="Para quem vive de licitação."
+      intro="Duas rotinas diferentes, o mesmo objetivo: disputar as licitações certas, sem perder prazo nem documento."
     >
       <section id="empresario">
-        <h2>Empresário</h2>
+        <h2>Empresas que vendem ao governo</h2>
         <p>
-          Para quem precisa transformar editais, documentos e prazos em uma rotina verificável para
-          sua equipe.
+          Da pequena empresa que está começando a quem já disputa toda semana. O LicitAI Pro avisa
+          das licitações do que você vende, lê o edital com você, guarda os documentos da empresa
+          com data de validade e mostra a agenda de prazos para toda a equipe.
         </p>
       </section>
-      <section id="mentorado">
-        <h2>Mentorado</h2>
+      <section id="licitante">
+        <h2>Licitantes e assessorias</h2>
         <p>
-          Para quem quer estudar, praticar e compartilhar contexto com um mentor por meio de
-          concessões explícitas.
+          Para quem acompanha licitações de várias empresas e precisa ler, comparar e preparar mais
+          editais no mesmo dia. A leitura com IA, o histórico de preços pagos e as etapas de cada
+          oportunidade deixam o trabalho mais rápido e mais seguro.
         </p>
       </section>
-      <section id="iniciante">
-        <h2>Iniciante</h2>
+      <section id="comecando">
+        <h2>Quem está começando</h2>
         <p>
-          Para quem está conhecendo compras públicas e precisa de linguagem simples, glossário e uma
-          próxima ação possível.
+          Se a sua empresa nunca participou, o diagnóstico do perfil mostra o que já está pronto, o
+          que falta e quais licitações fazem sentido para começar.
         </p>
       </section>
     </ContentPage>

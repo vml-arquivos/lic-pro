@@ -211,9 +211,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
       /\/$/,
       '',
     ),
-    contractVersion: env.CONTRACT_VERSION?.trim() || '2026-12-18',
-    termsVersion: env.TERMS_VERSION ?? '2026-10-17-draft',
-    privacyVersion: env.PRIVACY_VERSION ?? '2026-10-17-draft',
+    contractVersion: env.CONTRACT_VERSION?.trim() || '2026-12-19',
+    termsVersion: env.TERMS_VERSION ?? '2026-12-19',
+    privacyVersion: env.PRIVACY_VERSION ?? '2026-12-19',
   };
   if (asaasApiKey) config.asaasApiKey = asaasApiKey;
   if (asaasWebhookToken) config.asaasWebhookToken = asaasWebhookToken;

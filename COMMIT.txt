@@ -1,17 +1,14 @@
 Resumo:
-LicitAI Pro: nova marca, Mercado Pago, contrato, diagnóstico, esteira de clientes e e-mails
+Hexa agente com Gemini, relatório de diagnóstico com IA e novo site (landing, blog e documentos jurídicos)
 
 Descrição:
-- Marca LicitAI Pro em todas as telas, e-mails, site, contrato, documentação e textos da IA. Migration 0045 troca os nomes já gravados no banco. Nomes internos (banco, pacotes, containers) não mudam.
-- Cobrança pelo Mercado Pago (PAYMENT_PROVIDER=mercadopago): assinatura recorrente no cartão e Checkout Pro (Pix, boleto ou cartão) para compra única. O aviso em /webhooks/mercadopago confere a assinatura x-signature e consulta o pagamento no Mercado Pago antes de liberar. O Asaas continua no código, desligado.
-- Contrato de assinatura em /contrato no site, com aceite registrado na contratação (versão, data, usuário e IP).
-- Perfil e diagnóstico da empresa (Minha empresa > Perfil e diagnóstico): 9 perguntas de múltipla escolha, com maturidade em licitações, plano indicado e primeiros passos. O Início sugere responder, e a primeira resposta gera um e-mail com o diagnóstico.
-- Esteira de clientes no painel admin (Clientes e equipe > Esteira de clientes): quadro por etapa (cadastro novo, configurando, em teste, negociação, cliente ativo, em risco, perdido), etapa automática ou definida pela equipe, responsável, próxima ação com data, histórico de contatos, busca e filtros.
-- E-mails: confirmação de e-mail e redefinição de senha com modelo novo; teste grátis começou, teste acabando (2 dias antes) e teste encerrado; assinatura criada, ativa, em atraso e cancelada.
-- Planos: novo plano Empresa (R$ 299/mês). Textos com Hexa no lugar de Ana. Planos continuam desativados até a equipe ativar.
-- Painel admin mais rápido (índices em editais) e "Última execução da coleta" com a data certa.
-- Site: símbolo LP no lugar de LC; Termos citam o Mercado Pago e o contrato.
-- CI: formatação, lint e contagem de migrations corrigidos.
-- Migrations 0043, 0044 e 0045: só acrescentam tabelas, índices, funções e políticas de leitura.
-- Endereços de exemplo e documentação atualizados para os domínios licitaipro.buscarr.com.br.
-- Nada foi removido nem mudou nas telas e rotas que já existiam.
+- Hexa agora é um agente: o Gemini escolhe e cruza consultas da conta (licitações abertas, oportunidades, agenda de prazos, documentos, preços pagos, perfil da empresa, análise de edital, guia do sistema). Somente leitura, com o token de quem pergunta. Se a IA falhar, volta ao caminho antigo.
+- Novo relatório de diagnóstico com IA na tela Perfil e diagnóstico (POST /api/ana/diagnostico -> ai /ana/diagnostico).
+- Página inicial nova, focada em empresas e licitantes (sem aluno e mentoria): edital marcado pela IA, caminho em 5 passos, IA com fontes, para quem é, limites, contato e FAQ.
+- Menu e rodapé: Entrar, Teste grátis (ou Quero conhecer), Planos e Blog. Curso saiu da página de planos e mentoria saiu do sitemap.
+- Blog com 8 guias (vender ao governo, PNCP, habilitação, pregão, prazos, ME/EPP, dispensa 2026, ler edital), sitemap e RSS.
+- Termos de uso, Política de privacidade (LGPD) e Contrato de prestação de serviços reescritos; versões 2026-12-19.
+- Aviso de cookies corrigido (não reaparece após "somente necessários") e Google Tag / Meta Pixel opcionais, só após o aceite.
+- Formulário de contato corrigido (limpava o formulário com erro) e registra conversão.
+- Novas variáveis do site: EMPRESA_ENCARREGADO, GOOGLE_TAG_ID, META_PIXEL_ID, TERMS_VERSION, PRIVACY_VERSION.
+- Sem migration nova. Nenhuma rota da API mudou.

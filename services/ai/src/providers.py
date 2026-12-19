@@ -6,7 +6,7 @@ import json
 import os
 import urllib.error
 import urllib.request
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Protocol
 
 from .ingestion import DeterministicEmbeddingProvider, EmbeddingProvider
@@ -102,6 +102,67 @@ class OpenAICompatibleProvider:
         payload_messages.extend({"role": message["role"], "content": message["content"]} for message in messages)
         return self._chat(payload_messages)
 
+    def complete_with_tools(
+        self,
+        *,
+        system: str,
+        messages: Sequence[Mapping[str, str]],
+        tools: Sequence[Mapping[str, Any]],
+        execute: Callable[[str, str], str],
+        max_steps: int = 5,
+    ) -> str:
+        """Conversa em que o modelo pode pedir ferramentas (function calling) antes de responder.
+
+        As chamadas de ferramenta voltam ao modelo exatamente como ele mandou (inclusive dados
+        extras do provedor, como a assinatura de raciocínio do Gemini), seguidas do resultado.
+        """
+        conversation: list[dict[str, Any]] = [{"role": "system", "content": system}]
+        conversation.extend({"role": message["role"], "content": message["content"]} for message in messages)
+        for _ in range(max_steps):
+            message = self._message(conversation, tools=tools)
+            calls = message.get("tool_calls") or []
+            if not isinstance(calls, list) or not calls:
+                return _content(message)
+            assistant: dict[str, Any] = {
+                "role": "assistant",
+                "content": message.get("content") or "",
+                "tool_calls": calls,
+            }
+            conversation.append(assistant)
+            for call in calls[:6]:
+                function = call.get("function") if isinstance(call, dict) else None
+                if not isinstance(function, dict):
+                    raise LLMProviderError("llm_provider_invalid_response")
+                name = str(function.get("name") or "")
+                output = execute(name, str(function.get("arguments") or "{}"))
+                conversation.append(
+                    {"role": "tool", "tool_call_id": str(call.get("id") or name), "name": name, "content": output}
+                )
+        conversation.append(
+            {"role": "user", "content": "Responda agora com o que você já consultou, sem chamar mais ferramentas."}
+        )
+        return _content(self._message(conversation))
+
+    def _message(
+        self, messages: Sequence[Mapping[str, Any]], *, tools: Sequence[Mapping[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"model": self.model, "messages": list(messages)}
+        if tools:
+            payload["tools"] = list(tools)
+            payload["tool_choice"] = "auto"
+        if self.model.startswith("gpt-5"):
+            payload["max_completion_tokens"] = 4096
+        else:
+            payload["max_tokens"] = 4096
+        result = _post_json(f"{self.base_url}/chat/completions", self.api_key, payload, self.timeout_seconds)
+        try:
+            message = result["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as error:
+            raise LLMProviderError("llm_provider_invalid_response") from error
+        if not isinstance(message, dict):
+            raise LLMProviderError("llm_provider_invalid_response")
+        return message
+
     def _chat(self, messages: Sequence[Mapping[str, str]], response_format: Mapping[str, Any] | None = None) -> str:
         payload: dict[str, Any] = {"model": self.model, "messages": list(messages)}
         if response_format is not None:
@@ -125,6 +186,15 @@ class OpenAICompatibleProvider:
         if not isinstance(content, str) or not content.strip():
             raise LLMProviderError("llm_provider_empty_response")
         return content.strip()
+
+
+def _content(message: Mapping[str, Any]) -> str:
+    content = message.get("content")
+    if isinstance(content, list):
+        content = "".join(str(item.get("text", "")) for item in content if isinstance(item, dict))
+    if not isinstance(content, str) or not content.strip():
+        raise LLMProviderError("llm_provider_empty_response")
+    return content.strip()
 
 
 class OpenAICompatibleEmbeddingProvider:

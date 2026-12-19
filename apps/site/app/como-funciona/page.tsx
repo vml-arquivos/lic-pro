@@ -9,21 +9,31 @@ export default function HowPage() {
   return (
     <ContentPage
       eyebrow="Como funciona"
-      title="Uma sequência curta para decisões mais claras."
+      title="Cinco passos, da busca à disputa."
       intro="Você mantém a decisão. A plataforma reduz o trabalho de encontrar, entender e organizar o que importa."
     >
       <ol className="numbered-list">
         <li>
           <h2>Encontre no Alerta de Licitações</h2>
-          <p>Filtre oportunidades e confira a fonte oficial antes de salvar.</p>
+          <p>Filtre pelo que a sua empresa vende e pela região. Salve a busca e receba as novas.</p>
         </li>
         <li>
-          <h2>Leia com evidências</h2>
-          <p>Envie o edital, receba uma leitura de apoio e valide página, trecho e contexto.</p>
+          <h2>Entenda o edital com IA</h2>
+          <p>
+            Envie o edital e receba prazos, documentos e riscos, com página e trecho de cada um.
+          </p>
         </li>
         <li>
-          <h2>Organize a execução</h2>
-          <p>Use pipeline, checklists, prazos e tarefas. Nenhum lance é enviado automaticamente.</p>
+          <h2>Decida com dados</h2>
+          <p>Compare com preços já pagos e com o perfil da sua empresa antes de investir tempo.</p>
+        </li>
+        <li>
+          <h2>Prepare os documentos</h2>
+          <p>Confira certidões, validade e checklist do edital. Os prazos vão para a agenda.</p>
+        </li>
+        <li>
+          <h2>Acompanhe até o resultado</h2>
+          <p>Cada oportunidade anda por etapas. O lance você dá no portal oficial.</p>
         </li>
       </ol>
     </ContentPage>

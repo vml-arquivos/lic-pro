@@ -1841,6 +1841,17 @@
   padding-left: 1.25rem;
 }
 
+.perfil-relatorio {
+  background: var(--lc-bg);
+  border: 1px solid var(--lc-line);
+  border-radius: 0.75rem;
+  color: var(--lc-ink);
+  line-height: 1.6;
+  margin: 0.75rem 0;
+  padding: 1rem 1.1rem;
+  white-space: pre-wrap;
+}
+
 /* Esteira de clientes (CRM) */
 .crm-filtros {
   display: flex;

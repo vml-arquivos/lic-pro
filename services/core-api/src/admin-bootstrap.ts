@@ -31,8 +31,8 @@ const run = async (): Promise<void> => {
   // o usuário criado é o dono de uma conta de empresa (`admin`).
   const platform = process.env.BOOTSTRAP_PLATFORM === 'true';
   const role = platform ? 'plataforma' : 'admin';
-  const termsVersion = process.env.TERMS_VERSION ?? '2026-10-17-draft';
-  const privacyVersion = process.env.PRIVACY_VERSION ?? '2026-10-17-draft';
+  const termsVersion = process.env.TERMS_VERSION ?? '2026-12-19';
+  const privacyVersion = process.env.PRIVACY_VERSION ?? '2026-12-19';
   const pool = new Pool({ connectionString: databaseUrl });
   const client = await pool.connect();
   try {

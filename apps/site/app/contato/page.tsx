@@ -3,7 +3,8 @@ import { LeadForm } from '../../components/LeadForm';
 
 export const metadata = {
   title: 'Contato',
-  description: 'Fale com o LicitAI Pro sobre produto, lista de espera e mentoria.',
+  description:
+    'Fale com o LicitAI Pro sobre a plataforma, planos e demonstração para a sua empresa.',
 };
 export default function ContactPage() {
   const whatsapp = process.env.WHATSAPP_NUMBER
@@ -13,7 +14,7 @@ export default function ContactPage() {
     <ContentPage
       eyebrow="Contato"
       title="Fale com a gente."
-      intro="Para dúvidas sobre o produto, lista de espera ou mentoria, deixe seus dados. Responderemos conforme disponibilidade."
+      intro="Quer ver a plataforma com as licitações do seu segmento ou tirar dúvidas sobre planos? Deixe seus dados e falamos com você."
     >
       <a className="button button-secondary" href={whatsapp}>
         Abrir WhatsApp

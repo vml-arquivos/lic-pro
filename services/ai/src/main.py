@@ -144,6 +144,20 @@ def ana_chat_stream(request: AnaChatRequest, auth: AuthDependency) -> StreamingR
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
+@app.post("/ana/diagnostico")
+def ana_diagnostico(auth: AuthDependency) -> dict[str, str]:
+    _guard_rate(auth.tenant_id, auth.user_id)
+    _consume_usage(auth.tenant_id, auth.user_id, "diagnostico", 1)
+    session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
+    try:
+        texto = ana.diagnostico(session)
+    except LLMProviderError as error:
+        raise HTTPException(status_code=503, detail="llm_unavailable") from error
+    if texto is None:
+        raise HTTPException(status_code=409, detail="perfil_nao_respondido")
+    return {"texto": texto}
+
+
 def _guard_rate(tenant_id: str, user_id: str) -> None:
     try:
         rate_limiter.check(tenant_id, user_id)
