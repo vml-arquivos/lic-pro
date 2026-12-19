@@ -7,6 +7,7 @@ import {
   chaveDoDocumento,
   escolherParaLer,
   lerDocumentos,
+  enderecoParaBaixar,
   urlDoPncp,
 } from '../src/leitura-edital.js';
 import { hashPassword } from '../src/password.js';
@@ -24,6 +25,12 @@ const URL_ZIP = 'https://pncp.gov.br/pncp-api/v1/orgaos/1/compras/2026/4/arquivo
 describe('leitura dos documentos do edital', () => {
   it('só aceita endereço do PNCP', () => {
     expect(urlDoPncp(URL_EDITAL)).toBe(true);
+    // O certificado do PNCP só vale com www: o download troca o endereço, o resto continua igual.
+    expect(enderecoParaBaixar(URL_EDITAL)).toBe(
+      URL_EDITAL.replace('//pncp.gov.br', '//www.pncp.gov.br'),
+    );
+    expect(enderecoParaBaixar('https://www.pncp.gov.br/x')).toBe('https://www.pncp.gov.br/x');
+    expect(enderecoParaBaixar('não é url')).toBe('não é url');
     expect(urlDoPncp('https://treina.pncp.gov.br/x')).toBe(true);
     expect(urlDoPncp('http://pncp.gov.br/x')).toBe(false);
     expect(urlDoPncp('https://pncp.gov.br.evil.com/x')).toBe(false);
@@ -92,8 +99,8 @@ describe('leitura dos documentos do edital', () => {
       {
         fetchImpl: async (entrada) => {
           const url = String(entrada);
-          if (url === URL_EDITAL) return resposta('PK\u0003\u0004zip');
-          if (url === URL_TR) return resposta('erro', 500);
+          if (url === enderecoParaBaixar(URL_EDITAL)) return resposta('PK\u0003\u0004zip');
+          if (url === enderecoParaBaixar(URL_TR)) return resposta('erro', 500);
           return resposta(pdf());
         },
         lerPdf: async () => ['', '  '],

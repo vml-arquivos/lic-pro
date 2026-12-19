@@ -554,11 +554,13 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       );
       user.empresa_id = company.rows[0]?.empresa_id ?? null;
       await client.query('COMMIT');
-      const tokenOptions: { expiresIn: number; issuer?: string; audience?: string } = {
+      // O @fastify/jwt 9 (fast-jwt) só grava emissor e público com as chaves `iss` e `aud`;
+      // `issuer`/`audience` eram ignorados e o serviço de IA, que exige os dois, recusava a sessão.
+      const tokenOptions: { expiresIn: number; iss?: string; aud?: string } = {
         expiresIn: config.jwtTtlSeconds,
       };
-      if (config.jwtIssuer) tokenOptions.issuer = config.jwtIssuer;
-      if (config.jwtAudience) tokenOptions.audience = config.jwtAudience;
+      if (config.jwtIssuer) tokenOptions.iss = config.jwtIssuer;
+      if (config.jwtAudience) tokenOptions.aud = config.jwtAudience;
       const accessToken = app.jwt.sign(
         {
           sub: user.id,

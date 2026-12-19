@@ -99,6 +99,20 @@ export function urlDoPncp(url: string): boolean {
   }
 }
 
+/**
+ * Endereço do PNCP para baixar arquivos. Desde dez/2026 o certificado do PNCP só vale para
+ * `www.pncp.gov.br`; os links que a própria API devolve vêm sem o `www` e falhariam no servidor.
+ */
+export function enderecoParaBaixar(url: string): string {
+  try {
+    const endereco = new URL(url);
+    if (endereco.hostname === 'pncp.gov.br') endereco.hostname = 'www.pncp.gov.br';
+    return endereco.toString();
+  } catch {
+    return url;
+  }
+}
+
 /** Edital e termo de referência primeiro; comprovantes e avisos ficam de fora. */
 export function escolherParaLer(documentos: readonly DocumentoParaLer[]): DocumentoParaLer[] {
   const pontos = (doc: DocumentoParaLer): number => {
@@ -136,7 +150,7 @@ async function baixar(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
-    const resposta = await fetchImpl(url, {
+    const resposta = await fetchImpl(enderecoParaBaixar(url), {
       headers: { accept: 'application/pdf,*/*', 'user-agent': 'LicitAIPro/1.0' },
       signal: controller.signal,
     });

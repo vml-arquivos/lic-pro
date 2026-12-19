@@ -1,14 +1,9 @@
 Resumo:
-Hexa agente com Gemini, relatório de diagnóstico com IA e novo site (landing, blog e documentos jurídicos)
+Corrige Hexa (login sem emissor/público), PNCP com www e Hexa mais humana
 
 Descrição:
-- Hexa agora é um agente: o Gemini escolhe e cruza consultas da conta (licitações abertas, oportunidades, agenda de prazos, documentos, preços pagos, perfil da empresa, análise de edital, guia do sistema). Somente leitura, com o token de quem pergunta. Se a IA falhar, volta ao caminho antigo.
-- Novo relatório de diagnóstico com IA na tela Perfil e diagnóstico (POST /api/ana/diagnostico -> ai /ana/diagnostico).
-- Página inicial nova, focada em empresas e licitantes (sem aluno e mentoria): edital marcado pela IA, caminho em 5 passos, IA com fontes, para quem é, limites, contato e FAQ.
-- Menu e rodapé: Entrar, Teste grátis (ou Quero conhecer), Planos e Blog. Curso saiu da página de planos e mentoria saiu do sitemap.
-- Blog com 8 guias (vender ao governo, PNCP, habilitação, pregão, prazos, ME/EPP, dispensa 2026, ler edital), sitemap e RSS.
-- Termos de uso, Política de privacidade (LGPD) e Contrato de prestação de serviços reescritos; versões 2026-12-19.
-- Aviso de cookies corrigido (não reaparece após "somente necessários") e Google Tag / Meta Pixel opcionais, só após o aceite.
-- Formulário de contato corrigido (limpava o formulário com erro) e registra conversão.
-- Novas variáveis do site: EMPRESA_ENCARREGADO, GOOGLE_TAG_ID, META_PIXEL_ID, TERMS_VERSION, PRIVACY_VERSION.
-- Sem migration nova. Nenhuma rota da API mudou.
+- Login: o core-api passava issuer/audience, que o @fastify/jwt 9 ignora; o token saía sem iss/aud e o serviço de IA recusava toda sessão (invalid_session_token). Agora usa iss/aud. Teste novo garante os dois no token.
+- PNCP: desde 19/12 o certificado do PNCP só vale para www.pncp.gov.br. Endereços padrão do core-api passam a usar www, e o download de documentos do edital troca pncp.gov.br por www.pncp.gov.br. Isso fazia falhar coleta de editais, concorrência, itens, preços e leitura de edital.
+- Hexa: regras de conversa reescritas: consultor experiente, explica conhecimento geral de licitações (sem inventar dados da conta), proativo nos alertas, tamanho de resposta adequado.
+- Inclui tudo do out55 (agente Hexa com Gemini, relatório de diagnóstico, novo site, blog e documentos jurídicos).
+- Sem migration nova.

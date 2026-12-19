@@ -63,7 +63,7 @@ describe('core-api configuration', () => {
       pncpSyncDays: 2,
       pncpSyncModalidades: [6, 8, 4, 5, 7, 9],
       pncpSyncMaxPages: 40,
-      pncpBaseUrl: 'https://pncp.gov.br/api/consulta',
+      pncpBaseUrl: 'https://www.pncp.gov.br/api/consulta',
       pncpEnrichEnabled: true,
       pncpEnrichMinutes: 30,
       pncpEnrichPages: 6,

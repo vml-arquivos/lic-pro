@@ -26,6 +26,8 @@ suite('Administração: usuários, ficha, edição e link de senha (PostgreSQL r
   const config = loadConfig({
     NODE_ENV: 'test',
     JWT_SECRET: 'test-secret',
+    JWT_ISSUER: 'licite-comigo',
+    JWT_AUDIENCE: 'licite-comigo-ai',
     APP_URL: 'https://app.example.test',
     PANEL_URL_ADMIN: 'https://admin.example.test',
     PANEL_URL_EMPRESA: 'https://empresa.example.test',
@@ -135,6 +137,11 @@ suite('Administração: usuários, ficha, edição e link de senha (PostgreSQL r
       { email: emails.client, password: PASSWORD },
     );
     expect(login.statusCode, login.body).toBe(200);
+    // O serviço de IA exige emissor e público no token; sem eles o Hexa recusa a sessão.
+    const claims = JSON.parse(
+      Buffer.from(String(login.json().access_token).split('.')[1]!, 'base64url').toString(),
+    ) as { iss?: string; aud?: string };
+    expect(claims).toMatchObject({ iss: 'licite-comigo', aud: 'licite-comigo-ai' });
     await waitFor(async () => {
       const rows = await setup.query(
         `SELECT 1 FROM atividade_usuario WHERE usuario_id = $1 AND recurso = 'login'`,

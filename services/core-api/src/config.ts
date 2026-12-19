@@ -185,14 +185,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     pncpEnrichEnabled: clean(env.PNCP_ENRICH_ENABLED) !== 'false',
     pncpEnrichMinutes: boundedInt(env.PNCP_ENRICH_MINUTES, 30, 5, 1440),
     pncpEnrichPages: boundedInt(env.PNCP_ENRICH_PAGES, 6, 1, 40),
-    pncpBaseUrl: (env.PNCP_BASE_URL?.trim() || 'https://pncp.gov.br/api/consulta').replace(
+    pncpBaseUrl: (env.PNCP_BASE_URL?.trim() || 'https://www.pncp.gov.br/api/consulta').replace(
       /\/$/,
       '',
     ),
-    pncpApiBaseUrl: (env.PNCP_API_BASE_URL?.trim() || 'https://pncp.gov.br/pncp-api/v1').replace(
-      /\/$/,
-      '',
-    ),
+    pncpApiBaseUrl: (
+      env.PNCP_API_BASE_URL?.trim() || 'https://www.pncp.gov.br/pncp-api/v1'
+    ).replace(/\/$/, ''),
     comprasBaseUrl: (
       env.COMPRAS_GOV_BASE_URL?.trim() || 'https://dadosabertos.compras.gov.br'
     ).replace(/\/$/, ''),
