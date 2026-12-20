@@ -2081,3 +2081,28 @@
     opacity: 0.6;
   }
 }
+
+/* Impressão e "Salvar em PDF" de qualquer tela: só o conteúdo, sem menus, Hexa ou barras. */
+@media print {
+  .app-sidebar,
+  .app-topbar,
+  .ana-widget,
+  .ana-fab,
+  .mc-barra,
+  .app-instalar,
+  .no-print {
+    display: none !important;
+  }
+  .app-shell,
+  .app-shell-body,
+  .app-shell-content {
+    display: block !important;
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    width: auto !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

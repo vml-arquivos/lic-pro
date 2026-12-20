@@ -34,6 +34,17 @@ export function AnaMensagem({ item }: Readonly<{ item: ChatMessage }>) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function salvarPdf() {
+    // Abre o texto numa janela limpa e chama a impressão: lá a pessoa escolhe "Salvar como PDF".
+    const janela = window.open('', '_blank');
+    if (!janela) return;
+    janela.document.open();
+    janela.document.write(documentoWord(item.text, 'Hexa · LicitAI Pro'));
+    janela.document.close();
+    janela.focus();
+    window.setTimeout(() => janela.print(), 300);
+  }
+
   return (
     <div className={`ana-message ${item.role}`}>
       <small>{item.role === 'usuario' ? 'Você' : 'Hexa'}</small>
@@ -46,6 +57,9 @@ export function AnaMensagem({ item }: Readonly<{ item: ChatMessage }>) {
           </button>
           <button type="button" onClick={baixar}>
             Baixar para Word
+          </button>
+          <button type="button" onClick={salvarPdf}>
+            Salvar em PDF
           </button>
         </div>
       ) : null}

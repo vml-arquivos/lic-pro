@@ -187,6 +187,13 @@ export function EsteiraPanel({
                   >
                     {ocupado === 'planilha' ? 'Gerando…' : 'Baixar planilha'}
                   </button>
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn-ghost no-print"
+                    onClick={() => window.print()}
+                  >
+                    Salvar em PDF
+                  </button>
                   <Link className="ui-btn ui-btn-ghost" href={hexa}>
                     Perguntar ao Hexa
                   </Link>
