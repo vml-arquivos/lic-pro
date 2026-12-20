@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { UFS } from '@licitecomigo/shared';
 import { api, errorText } from '../../lib/api';
 import { baixarCsv, estatisticaDeVariacao } from '../../lib/csv';
-import { reais } from '../../lib/money';
+import { quantidade, reais } from '../../lib/money';
 import { Alert, Empty, Kpi, Panel, Table, formatDate, formatNumber } from '../components/ui';
 import { GuiaDeValores } from '../components/GuiaDeValores';
 import { Paginado } from '../components/Pager';
@@ -365,7 +365,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
                           <strong>{reais(item.preco)}</strong>
                           {item.unidade ? <small>{item.unidade}</small> : null}
                         </td>
-                        <td>{formatNumber(item.quantidade)}</td>
+                        <td>{quantidade(item.quantidade)}</td>
                         <td>{item.uasg ?? '—'}</td>
                         <td>{item.uf ?? '—'}</td>
                         <td>{item.fornecedor ?? '—'}</td>

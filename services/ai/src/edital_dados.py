@@ -14,6 +14,7 @@ from typing import Any
 # O Brasil não tem horário de verão desde 2019: Brasília é sempre UTC-3.
 BRASILIA = timezone(timedelta(hours=-3), "Brasília")
 
+_NUMERO_DO_BANCO = re.compile(r"^-?\d+\.\d+$")
 _DATA_HORA = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$")
 
 CAMPOS_ITEM = (
@@ -59,8 +60,20 @@ def no_horario_de_brasilia(valor: Any, profundidade: int = 0) -> Any:
     if isinstance(valor, list):
         return [no_horario_de_brasilia(item, profundidade + 1) for item in valor]
     if isinstance(valor, str):
-        return hora_de_brasilia(valor)
+        return _numero_ou_texto(hora_de_brasilia(valor))
     return valor
+
+
+def _numero_ou_texto(texto: str) -> Any:
+    """Número do banco em texto ("5414711.40", "30.000000") vira número: a IA não confunde o ponto
+    decimal com separador de milhar (30.000000 não é trinta milhões)."""
+    if _NUMERO_DO_BANCO.match(texto.strip()):
+        try:
+            numero = float(texto)
+        except ValueError:
+            return texto
+        return int(numero) if numero.is_integer() else numero
+    return texto
 
 
 def enxugar(valor: Any, max_lista: int, profundidade: int = 0) -> Any:
@@ -76,8 +89,10 @@ def enxugar(valor: Any, max_lista: int, profundidade: int = 0) -> Any:
     if isinstance(valor, list):
         return [enxugar(item, max_lista, profundidade + 1) for item in valor[:max_lista]]
     if isinstance(valor, str):
-        valor = hora_de_brasilia(valor)
-        return valor if len(valor) <= 400 else valor[:400] + "…"
+        convertido = _numero_ou_texto(hora_de_brasilia(valor))
+        if not isinstance(convertido, str):
+            return convertido
+        return convertido if len(convertido) <= 400 else convertido[:400] + "…"
     return valor
 
 

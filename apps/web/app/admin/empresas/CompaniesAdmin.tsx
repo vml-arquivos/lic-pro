@@ -2,17 +2,9 @@
 
 import { useState } from 'react';
 import { NICHE_CATALOG } from '@licitecomigo/shared';
-import {
-  Alert,
-  Badge,
-  Empty,
-  Panel,
-  Resource,
-  Table,
-  formatDate,
-  useResource,
-} from '../../components/ui';
+import { Alert, Badge, Empty, Panel, Resource, formatDate, useResource } from '../../components/ui';
 import { InvitationsPanel } from '../_components/InvitationsPanel';
+import './empresas.css';
 import { InviteForm } from '../_components/InviteForm';
 import {
   ResetLinkBox,
@@ -64,64 +56,69 @@ export function CompaniesAdmin() {
         <Resource value={companies}>
           {({ data }) =>
             data.length ? (
-              <Table
-                label="Empresas clientes"
-                head={[
-                  'Empresa',
-                  'Responsável',
-                  'O que procura',
-                  'O que já fez',
-                  'Plano',
-                  'Situação',
-                  'Ações',
-                ]}
-              >
+              <ul className="ce-lista" aria-label="Empresas clientes">
                 {data.map((company) => (
-                  <tr key={company.tenant_id}>
-                    <td>
-                      <strong>{company.razao_social ?? company.nome}</strong>
-                      <small>{company.cnpj ?? 'CNPJ não informado'}</small>
-                      <small>Cliente desde {formatDate(company.created_at)}</small>
-                    </td>
-                    <td>
-                      {company.responsavel ?? '—'}
-                      <small>{company.email ?? ''}</small>
-                    </td>
-                    <td>
-                      {company.nicho_preferencias?.length
-                        ? company.nicho_preferencias.map(nicheLabel).join(', ')
-                        : company.onboarding_concluido === false
-                          ? 'Ainda não definiu'
-                          : '—'}
-                    </td>
-                    <td>
-                      Último acesso: {lastAccessText(company.ultimo_acesso)}
-                      <small>
-                        {company.buscas_ativas} busca(s) salva(s) · {company.oportunidades}{' '}
-                        oportunidade(s)
-                      </small>
-                    </td>
-                    <td>
-                      {company.plano ?? 'Sem plano'}
-                      {company.plano_status ? <small>{company.plano_status}</small> : null}
-                    </td>
-                    <td>
-                      <Badge>{company.ativo === false ? 'Inativo' : 'Ativo'}</Badge>
-                    </td>
-                    <td>
-                      {company.usuario_id ? (
+                  <li key={company.tenant_id} className="ce-card">
+                    <div className="ce-topo">
+                      <div className="ce-nome">
+                        <strong>{company.razao_social ?? company.nome}</strong>
+                        <small>
+                          {company.cnpj ?? 'CNPJ não informado'} · Cliente desde{' '}
+                          {formatDate(company.created_at)}
+                        </small>
+                      </div>
+                      <div className="ce-selos">
+                        <Badge>{company.ativo === false ? 'Inativo' : 'Ativo'}</Badge>
+                        <span className="ce-plano">
+                          {company.plano ?? 'Sem plano'}
+                          {company.plano_status ? ` · ${company.plano_status}` : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <dl className="ce-dados">
+                      <div>
+                        <dt>Responsável</dt>
+                        <dd>
+                          {company.responsavel ?? '—'}
+                          {company.email ? <small>{company.email}</small> : null}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>O que procura</dt>
+                        <dd>
+                          {company.nicho_preferencias?.length
+                            ? company.nicho_preferencias.map(nicheLabel).join(', ')
+                            : company.onboarding_concluido === false
+                              ? 'Ainda não definiu'
+                              : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Último acesso</dt>
+                        <dd>
+                          {lastAccessText(company.ultimo_acesso)}
+                          <small>
+                            {company.buscas_ativas} busca(s) salva(s) · {company.oportunidades}{' '}
+                            oportunidade(s)
+                          </small>
+                        </dd>
+                      </div>
+                    </dl>
+                    {company.usuario_id ? (
+                      <div className="ce-acoes">
                         <UserRowActions
+                          emLinha
                           userId={company.usuario_id}
                           ativo={company.ativo !== false}
                           onGenerated={setLink}
                           onChanged={reload}
                           onError={setError}
                         />
-                      ) : null}
-                    </td>
-                  </tr>
+                      </div>
+                    ) : null}
+                  </li>
                 ))}
-              </Table>
+              </ul>
             ) : (
               <Empty>Nenhuma empresa cadastrada ainda. Gere o primeiro convite acima.</Empty>
             )

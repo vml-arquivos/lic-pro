@@ -1,3 +1,4 @@
+import { reais } from '../../lib/money';
 import type { ResultadoAnalise } from '@licitecomigo/shared';
 
 export type EditalAnalisado = {
@@ -68,10 +69,7 @@ export const moeda = (value: string | number | null | undefined): string => {
     : '—';
 };
 
-export const moeda2 = (value: number | null | undefined): string =>
-  typeof value === 'number'
-    ? value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-    : '—';
+export const moeda2 = (value: number | string | null | undefined): string => reais(value);
 
 export const numero = (value: string | number | null | undefined): number | null => {
   if (value === null || value === undefined || value === '') return null;

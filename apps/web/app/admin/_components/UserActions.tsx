@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adminBase } from '../../../lib/admin-base';
 import { errorText, send } from '../../../lib/api';
 import { ActiveToggle } from './ActiveToggle';
@@ -100,19 +100,41 @@ export function UserRowActions({
   onGenerated,
   onChanged,
   onError,
+  emLinha = false,
 }: Readonly<{
   userId: string;
   ativo: boolean;
   onGenerated: (link: ResetLink) => void;
   onChanged: () => void;
   onError: (message: string) => void;
+  /** Todas as ações à vista (cartões largos). Nas tabelas, "Ver ficha" + menu "Ações". */
+  emLinha?: boolean;
 }>) {
   const base = adminBase(usePathname());
-  return (
-    <span className="ui-table-actions">
-      <Link className="ui-btn ui-btn-small" href={`${base}/usuarios/${userId}`}>
-        Ver ficha
-      </Link>
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  // Fecha o menu ao clicar fora dele ou ao apertar Esc.
+  useEffect(() => {
+    if (emLinha) return undefined;
+    const fechar = (evento: Event) => {
+      const alvo = evento.target;
+      if (menu.current?.open && !(alvo instanceof Node && menu.current.contains(alvo))) {
+        menu.current.open = false;
+      }
+    };
+    const tecla = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape' && menu.current?.open) menu.current.open = false;
+    };
+    document.addEventListener('mousedown', fechar);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fechar);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [emLinha]);
+
+  const demais = (
+    <>
       <Link
         className="ui-btn ui-btn-small ui-btn-ghost"
         href={`${base}/usuarios/${userId}?editar=1`}
@@ -129,6 +151,22 @@ export function UserRowActions({
         }}
         onError={onError}
       />
+    </>
+  );
+
+  return (
+    <span className="ui-table-actions ui-acoes-usuario">
+      <Link className="ui-btn ui-btn-small" href={`${base}/usuarios/${userId}`}>
+        Ver ficha
+      </Link>
+      {emLinha ? (
+        demais
+      ) : (
+        <details className="ui-acoes-menu" ref={menu}>
+          <summary className="ui-btn ui-btn-small ui-btn-ghost">Ações ▾</summary>
+          <div className="ui-acoes-menu-lista">{demais}</div>
+        </details>
+      )}
     </span>
   );
 }

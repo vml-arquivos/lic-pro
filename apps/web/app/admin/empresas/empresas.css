@@ -1,0 +1,75 @@
+/* Empresas clientes: um cartão por empresa, dados em blocos e ações numa linha (nada cortado). */
+.ce-lista {
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ce-card {
+  background: #fff;
+  border: 1px solid var(--workspace-line, #e5e7f2);
+  border-radius: 0.8rem;
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+}
+.ce-topo {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+}
+.ce-nome {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.ce-nome strong {
+  color: var(--workspace-navy, #1d2340);
+  font-size: 1rem;
+}
+.ce-nome small,
+.ce-dados small {
+  color: var(--workspace-muted, #5b6280);
+  display: block;
+  font-size: 0.78rem;
+}
+.ce-selos {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ce-plano {
+  color: var(--workspace-muted, #5b6280);
+  font-size: 0.82rem;
+}
+.ce-dados {
+  display: grid;
+  gap: 0.6rem 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 0;
+}
+.ce-dados dt {
+  color: var(--workspace-muted, #5b6280);
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-bottom: 0.1rem;
+}
+.ce-dados dd {
+  color: var(--workspace-navy, #1d2340);
+  font-size: 0.88rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ce-acoes {
+  border-top: 1px solid var(--workspace-line, #e5e7f2);
+  padding-top: 0.6rem;
+}
+.ce-acoes .ui-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}

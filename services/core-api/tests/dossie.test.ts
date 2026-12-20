@@ -51,6 +51,10 @@ describe('dossiê do edital: montagem', () => {
     expect(rotulo('exigencias_e_condicoes')).toBe('Exigencias e condições');
     expect(celula('2027-01-04T11:30:00Z')).toBe('04/01/2027 08:30');
     expect(celula('2026-12-18')).toBe('18/12/2026');
+    expect(celula('5414711.40')).toBe(5414711.4);
+    expect(celula('30.000000')).toBe(30);
+    expect(celula('39973354000158')).toBe('39973354000158');
+    expect(celula('(9476) | 21-0')).toBe('(9476) | 21-0');
     expect(celula(true)).toBe('Sim');
     expect(celula(Number.NaN)).toBeNull();
     expect(celula({ a: 1 })).toBeNull();
@@ -84,6 +88,28 @@ describe('dossiê do edital: montagem', () => {
       'Valor total estimado',
     ]);
     expect(itens.linhas[0]).toEqual(['1', 'Cimento CP II', 500, 38.5, 19250]);
+    // Itens como o banco devolve (texto): quantidade e valor viram número.
+    const doBanco = montarDossie(ID, {
+      edital: {
+        ...EDITAL,
+        itens: [
+          {
+            numero: '1',
+            descricao: 'Luva',
+            quantidade: '30.000000',
+            valor_unitario_estimado: '44.13',
+          },
+        ],
+      },
+      extras: [],
+    })!;
+    expect(doBanco.secoes.find((s) => s.nome === 'Itens')!.linhas[0]).toEqual([
+      '1',
+      'Luva',
+      30,
+      44.13,
+      1323.9,
+    ]);
     expect(dossie.secoes[3]!.cabecalho).toEqual(['Tipo', 'Documento', 'Link']);
     expect(nomeDoArquivo(dossie)).toBe('dossie-materiais-de-construcao-2026-12-20.xlsx');
   });

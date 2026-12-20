@@ -1,5 +1,6 @@
 'use client';
 
+import { formatarDigitado, lerNumeroDigitado } from '../../lib/money';
 import { useEffect, useMemo, useState } from 'react';
 import { simularProposta } from '@licitecomigo/shared';
 import { Alert, Kpi } from '../components/ui';
@@ -28,10 +29,8 @@ type ChavePlataforma = keyof typeof PLATAFORMAS;
 
 export type SimulacaoInicial = { titulo: string; preco_referencia: number | null };
 
-const numero = (value: string): number => {
-  const parsed = Number(value.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(parsed) ? parsed : 0;
-};
+// Entende "1.234,56" e "1234.56": o ponto nunca multiplica o valor por mil.
+const numero = (value: string): number => lerNumeroDigitado(value) ?? 0;
 const opcional = (value: string): number | null => (value.trim() === '' ? null : numero(value));
 
 function Campo({
@@ -55,6 +54,7 @@ function Campo({
           inputMode="decimal"
           value={valor}
           onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ''))}
+          onBlur={() => onChange(formatarDigitado(valor))}
         />
         {sufixo ? <em>{sufixo}</em> : null}
       </span>

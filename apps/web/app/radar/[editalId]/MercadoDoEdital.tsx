@@ -8,7 +8,7 @@ import {
   type PosicaoDoPreco,
 } from '@licitecomigo/shared';
 import { api, errorText } from '../../../lib/api';
-import { reais } from '../../../lib/money';
+import { quantidade, reais } from '../../../lib/money';
 import { Alert, Badge, Kpi, formatDate } from '../../components/ui';
 import { SituacaoDoDado, type MetaDoDado } from './SituacaoDoDado';
 import './mercado.css';
@@ -320,7 +320,7 @@ export function PrecosDoEdital({
                 <small>
                   CATMAT {item.catmat}
                   {item.quantidade
-                    ? ` · ${item.quantidade.toLocaleString('pt-BR')} ${item.unidade ?? 'un.'}`
+                    ? ` · ${quantidade(item.quantidade)} ${item.unidade ?? 'un.'}`
                     : ''}
                 </small>
                 {item.estatistica ? (
@@ -372,7 +372,7 @@ export function PrecosDoEdital({
                             {[
                               preco.uasg,
                               preco.uf,
-                              preco.quantidade ? `${preco.quantidade} un.` : null,
+                              preco.quantidade ? `${quantidade(preco.quantidade)} un.` : null,
                             ]
                               .filter(Boolean)
                               .join(' · ')}

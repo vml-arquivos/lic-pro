@@ -1,18 +1,18 @@
 Resumo:
-Portais de compras mais limpo (resumo no topo, lista compacta, valores curtos, nomes legíveis e "Ver todos"), título do relatório proporcional e análise sem repetições
+Valores sempre certos (ponto decimal nunca vira milhar), máscara de valor nos campos digitados, planilha de Portais alinhada e ordenável, Empresas clientes em cartões e ações de usuário compactas
 
 Descrição:
-- Página Portais de compras (licite-web): os cartões grandes viraram uma lista compacta.
-  - No computador, é uma tabela com Portal, Abertos, Encerram em 3 dias, Valor e as ações (Ver editais, Avisar, Site). No celular, são cartões curtos.
-  - Resumo no topo com 4 números: editais abertos, portais com editais, encerram em 3 dias e valor em disputa.
-  - Valores curtos que cabem na linha (R$ 7,5 bi, R$ 497,5 mi), com o valor completo ao passar o mouse.
-  - O que encerra em 3 dias aparece em destaque.
-  - Mostra os 12 portais principais e o botão "Ver todos os N portais"; na busca por nome, mostra todos.
-  - Nomes em caixa alta ficam legíveis (siglas como LTDA, GO e SEAP-PR continuam iguais).
-  - Saíram a etiqueta técnica "Outro sistema" e a coluna repetida "Editais" quando o filtro é "só abertas".
-  - Os portais sem editais ficam recolhidos numa linha.
-- Relatório em PDF: o título do edital ficou num tamanho proporcional; antes uma regra geral do painel passava por cima. O título também deixa a caixa alta.
-- Análise da oportunidade (licite-core-api): em "O que chama atenção", amostra, entrega, garantia e pagamento não aparecem mais repetidos.
-- Hexa: o botão pequeno de minimizar fica no canto direito, embaixo da conversa.
-- PWA: corrigido um aviso de lint no service worker (sw.js). Não muda o comportamento.
-- Sem migration nova e sem variável nova. Testes: core-api 990, web 33, shared 118, ai 62; lint, tipos, formatação e build ok.
+- Valores e quantidades:
+  - O banco devolve números como texto ("30.000000", "5414711.40"). Em vários lugares isso aparecia cru e era lido como milhão ("30.000000" = trinta milhões). Agora vira número antes de exibir.
+  - Painel (licite-web): funções únicas numeroDaApi, reais e quantidade em lib/money. Corrigidos a comparação de editais, a aba Mercado do edital, os preços pagos e o reais(), que mostrava "—" quando o valor chegava como texto.
+  - CSV para o Excel em português: casas decimais com vírgula ("30,000000", "44,13"); antes o Excel lia 30 milhões.
+  - Relatório e planilha do edital (licite-core-api): quantidades e valores do banco viram número (saem em reais e com vírgula).
+  - Hexa e análise (licite-ai): os dados enviados à IA convertem esses textos em número, para ela não confundir o ponto decimal com milhar.
+- Máscara de valor nos campos digitados (simulador de proposta, robô de lances, planos e cupons):
+  - Entende "1.234,56", "1234,56", "R$ 1.234.567,89", "1234.56" e "1.500" (mil e quinhentos).
+  - Antes, todos os pontos eram apagados e "1234.56" virava 123.456.
+  - Ao sair do campo, o valor é reescrito no padrão brasileiro.
+- Portais de compras: planilha de verdade, com colunas de largura fixa (números alinhados à direita), linhas alternadas, cabeçalho fixo e ordenação ao clicar no cabeçalho (portal, abertos, encerram, valor). Novo botão "Baixar planilha (Excel)".
+- Empresas clientes (admin): a tabela apertada de 7 colunas, com botões cortados, virou um cartão por empresa, com os dados em blocos e as ações numa linha.
+- Tabelas de usuários (equipe, colaboradores, alunos, mentores): "Ver ficha" + menu "Ações ▾" (editar, link de senha, ativar/desativar). As linhas não ficam mais altíssimas com os botões empilhados.
+- Sem migration nova e sem variável nova. Testes: core-api 990, web 38, shared 118, ai 62; lint, tipos, formatação e build ok.

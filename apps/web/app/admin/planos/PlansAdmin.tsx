@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { errorText, send } from '../../../lib/api';
-import { brl } from '../../../lib/money';
+import { brl, formatarDigitado, lerNumeroDigitado } from '../../../lib/money';
 import type { Modulo } from '../../../lib/modulo';
 import { Alert, Badge, Panel, Resource, Table, useResource } from '../../components/ui';
 
@@ -119,7 +119,8 @@ function PlanForm({
     event.preventDefault();
     setBusy(true);
     try {
-      const cents = Math.round(Number(preco.replace(/\./g, '').replace(',', '.')) * 100);
+      const valorDigitado = lerNumeroDigitado(preco);
+      const cents = valorDigitado === null ? Number.NaN : Math.round(valorDigitado * 100);
       if (!Number.isFinite(cents) || cents < 0)
         throw new Error('Informe um preço válido, como 197,00.');
       const limites: Record<string, number> = {};
@@ -183,6 +184,7 @@ function PlanForm({
             inputMode="decimal"
             value={preco}
             onChange={(e) => setPreco(e.target.value)}
+            onBlur={(e) => setPreco(formatarDigitado(e.target.value))}
           />
         </label>
         {plan.tipo === 'assinatura' ? (

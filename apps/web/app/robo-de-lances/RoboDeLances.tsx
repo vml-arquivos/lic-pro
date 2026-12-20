@@ -1,15 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { reais } from '../../lib/money';
+import { formatarDigitado, lerNumeroDigitado, reais } from '../../lib/money';
 import { Alert, Empty, Kpi, Panel, Table } from '../components/ui';
 import { calcularPiso, planoDeLances, proximoLance, validarPlano } from './robo-lib';
 
-const numero = (texto: string): number => {
-  const limpo = texto.replace(/\./g, '').replace(',', '.').trim();
-  const valor = Number(limpo);
-  return Number.isFinite(valor) ? valor : 0;
-};
+// Entende "1.234,56" e "1234.56": o ponto nunca multiplica o valor por mil.
+const numero = (texto: string): number => lerNumeroDigitado(texto) ?? 0;
 
 export function RoboDeLances() {
   const [custo, setCusto] = useState('');
@@ -50,19 +47,26 @@ export function RoboDeLances() {
             <input
               value={custo}
               onChange={(e) => setCusto(e.target.value)}
+              onBlur={(e) => setCusto(formatarDigitado(e.target.value))}
               inputMode="decimal"
               placeholder="0,00"
             />
           </label>
           <label>
             Lucro mínimo (% sobre o custo)
-            <input value={margem} onChange={(e) => setMargem(e.target.value)} inputMode="decimal" />
+            <input
+              value={margem}
+              onChange={(e) => setMargem(e.target.value)}
+              onBlur={(e) => setMargem(formatarDigitado(e.target.value))}
+              inputMode="decimal"
+            />
           </label>
           <label>
             Valor de referência do edital (R$)
             <input
               value={referencia}
               onChange={(e) => setReferencia(e.target.value)}
+              onBlur={(e) => setReferencia(formatarDigitado(e.target.value))}
               inputMode="decimal"
               placeholder="Opcional"
             />
@@ -72,6 +76,7 @@ export function RoboDeLances() {
             <input
               value={inicial}
               onChange={(e) => setInicial(e.target.value)}
+              onBlur={(e) => setInicial(formatarDigitado(e.target.value))}
               inputMode="decimal"
               placeholder="0,00"
             />
@@ -81,6 +86,7 @@ export function RoboDeLances() {
             <input
               value={decremento}
               onChange={(e) => setDecremento(e.target.value)}
+              onBlur={(e) => setDecremento(formatarDigitado(e.target.value))}
               inputMode="decimal"
               placeholder="0,00"
             />
@@ -111,6 +117,7 @@ export function RoboDeLances() {
             <input
               value={mercado}
               onChange={(e) => setMercado(e.target.value)}
+              onBlur={(e) => setMercado(formatarDigitado(e.target.value))}
               inputMode="decimal"
               placeholder="0,00"
             />

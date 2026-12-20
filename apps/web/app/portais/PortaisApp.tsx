@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useMemo, useState } from 'react';
 import { send } from '../../lib/api';
+import { baixarCsv } from '../../lib/csv';
 import { Empty, Resource, formatNumber, useResource } from '../components/ui';
 import { PORTAIS_A_VISTA, brlCurto, nomeDoPortal, resumoDosPortais } from './portais-lib';
 
@@ -29,6 +30,7 @@ type Filtros = { uf: string; modalidade: string; q: string };
 const ORDENS = [
   ['editais', 'Mais editais'],
   ['abertas', 'Mais abertos'],
+  ['encerram', 'Encerram primeiro'],
   ['valor', 'Maior valor'],
   ['nome', 'A–Z'],
 ] as const;
@@ -37,8 +39,12 @@ type Ordem = (typeof ORDENS)[number][0];
 const ordenar = (lista: Portal[], ordem: Ordem): Portal[] =>
   [...lista].sort((a, b) => {
     if (ordem === 'nome') return a.nome.localeCompare(b.nome, 'pt-BR');
-    const chave = { editais: 'total', abertas: 'abertas', valor: 'valor_abertas' }[ordem] as
-      'total' | 'abertas' | 'valor_abertas';
+    const chave = {
+      editais: 'total',
+      abertas: 'abertas',
+      encerram: 'encerram_3_dias',
+      valor: 'valor_abertas',
+    }[ordem] as 'total' | 'abertas' | 'encerram_3_dias' | 'valor_abertas';
     return b[chave] - a[chave] || a.nome.localeCompare(b.nome, 'pt-BR');
   });
 
@@ -233,10 +239,42 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
                 <>
                   <div className="pt-tabela" role="table" aria-label="Portais de compras">
                     <div className="pt-linha pt-cabeca" role="row">
-                      <span role="columnheader">Portal</span>
-                      <span role="columnheader">{abertas ? 'Abertos' : 'Editais'}</span>
-                      <span role="columnheader">Encerram em 3 dias</span>
-                      <span role="columnheader">Valor</span>
+                      {(
+                        [
+                          ['nome', 'Portal', ''],
+                          [
+                            abertas ? 'abertas' : 'editais',
+                            abertas ? 'Abertos' : 'Editais',
+                            'pt-num',
+                          ],
+                          ['encerram', 'Encerram em 3 dias', 'pt-num'],
+                          ['valor', 'Valor', 'pt-num'],
+                        ] as const
+                      ).map(([codigo, rotulo, classe]) => (
+                        <span
+                          key={codigo}
+                          role="columnheader"
+                          className={classe}
+                          aria-sort={
+                            ordem === codigo
+                              ? codigo === 'nome'
+                                ? 'ascending'
+                                : 'descending'
+                              : 'none'
+                          }
+                        >
+                          <button
+                            type="button"
+                            className={`pt-ordenar${ordem === codigo ? ' ativa' : ''}`}
+                            onClick={() => setOrdem(codigo)}
+                          >
+                            {rotulo}
+                            <span aria-hidden="true">
+                              {ordem === codigo ? (codigo === 'nome' ? ' ↑' : ' ↓') : ''}
+                            </span>
+                          </button>
+                        </span>
+                      ))}
                       <span role="columnheader" className="pt-sr">
                         Ações
                       </span>
@@ -311,6 +349,35 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
                         </div>
                       );
                     })}
+                  </div>
+                  <div className="pt-rodape-lista">
+                    <button
+                      type="button"
+                      className="ui-btn ui-btn-ghost ui-btn-small"
+                      onClick={() =>
+                        baixarCsv(
+                          `portais-de-compras-${new Date().toISOString().slice(0, 10)}.csv`,
+                          [
+                            'Portal',
+                            abertas ? 'Abertos' : 'Editais',
+                            'Encerram em 3 dias',
+                            'Valor (R$)',
+                            'Site',
+                          ],
+                          comEditais.map((portal) => [
+                            nomeDoPortal(portal.nome),
+                            abertas ? portal.abertas : portal.total,
+                            portal.encerram_3_dias,
+                            portal.valor_abertas > 0
+                              ? portal.valor_abertas.toFixed(2).replace('.', ',')
+                              : '',
+                            portal.site ?? '',
+                          ]),
+                        )
+                      }
+                    >
+                      Baixar planilha (Excel)
+                    </button>
                   </div>
                   {!busca && comEditais.length > PORTAIS_A_VISTA ? (
                     <button

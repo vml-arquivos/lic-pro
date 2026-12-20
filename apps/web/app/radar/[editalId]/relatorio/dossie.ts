@@ -7,7 +7,7 @@ export type Dossie = {
 };
 
 const MOEDA = /(valor|pre[çc]o|total)/i;
-const SEM_MILHAR = /(n[úu]mero|ano|p[áa]gina|cnpj|catmat|c[óo]digo|sequencial|uasg)/i;
+const SEM_MILHAR = /(item|n[úu]mero|ano|p[áa]gina|cnpj|catmat|c[óo]digo|sequencial|uasg)/i;
 
 /** Número em reais quando a coluna é de valor; números comuns no padrão brasileiro. */
 export function formatarCelula(valor: string | number | null, coluna?: string): string {

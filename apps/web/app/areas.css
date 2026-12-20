@@ -2155,3 +2155,40 @@
   padding: 0;
   width: 2.4rem;
 }
+
+/* Ações das tabelas de usuários: "Ver ficha" + menu "Ações", sem empilhar botões na coluna. */
+.ui-acoes-usuario {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.ui-acoes-menu {
+  position: relative;
+}
+.ui-acoes-menu > summary {
+  list-style: none;
+  white-space: nowrap;
+}
+.ui-acoes-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.ui-acoes-menu-lista {
+  background: #fff;
+  border: 1px solid var(--workspace-line, #e5e7f2);
+  border-radius: 0.7rem;
+  box-shadow: 0 12px 30px -12px rgba(20, 26, 51, 0.3);
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  min-width: 11rem;
+  padding: 0.45rem;
+  /* Abre embaixo, dentro da célula: a rolagem da tabela não corta o menu. */
+  position: static;
+}
+.ui-acoes-menu-lista > * {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+.ce-acoes .ui-acoes-usuario {
+  flex-wrap: wrap;
+}

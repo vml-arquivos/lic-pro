@@ -39,6 +39,13 @@ def test_horario_de_brasilia() -> None:
         "a": ["04/01/2027 08:30 (horário de Brasília)", 3]
     }
     assert enxugar({"prazo": "2027-01-04T11:30:00Z"}, 5) == {"prazo": "04/01/2027 08:30 (horário de Brasília)"}
+    # Número do banco em texto vira número: "30.000000" é 30, não trinta milhões.
+    assert enxugar({"q": "30.000000", "v": "5414711.40", "cnpj": "39973354000158"}, 5) == {
+        "q": 30,
+        "v": 5414711.4,
+        "cnpj": "39973354000158",
+    }
+    assert no_horario_de_brasilia(["44.13", "Pregão 21.2026"]) == [44.13, "Pregão 21.2026"]
 
 
 def test_ferramentas_por_area() -> None:

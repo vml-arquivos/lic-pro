@@ -1,11 +1,26 @@
 const BOM = String.fromCharCode(0xfeff);
 
+/**
+ * Uma célula do CSV para o Excel em português: vírgula é a casa decimal. "30.000000" (texto do
+ * banco) e 44.13 viram "30,000000" e "44,13"; sem isso o Excel leria trinta milhões e 4.413.
+ */
+export function celulaCsv(valor: string | number | null | undefined): string {
+  const texto =
+    valor === null || valor === undefined
+      ? ''
+      : typeof valor === 'number'
+        ? Number.isFinite(valor)
+          ? String(valor).replace('.', ',')
+          : ''
+        : /^-?\d+\.\d+$/.test(valor.trim())
+          ? valor.trim().replace('.', ',')
+          : String(valor);
+  return /[";\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+}
+
 /** Baixa uma tabela como CSV que o Excel em português abre direto (separador ";" e BOM). */
 export function baixarCsv(nome: string, cabecalho: string[], linhas: (string | number | null)[][]) {
-  const celula = (valor: string | number | null): string => {
-    const texto = valor === null || valor === undefined ? '' : String(valor);
-    return /[";\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-  };
+  const celula = celulaCsv;
   const corpo = [cabecalho, ...linhas].map((linha) => linha.map(celula).join(';')).join('\r\n');
   const blob = new Blob([`${BOM}${corpo}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

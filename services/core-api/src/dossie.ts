@@ -113,6 +113,12 @@ export function celula(valor: unknown): string | number | null {
   if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não';
   if (typeof valor === 'string') {
     const texto = valor.trim();
+    // Número do banco em texto ("5414711.40", "30.000000"): vira número, para sair em reais e
+    // com vírgula; sem isso "30.000000" seria lido como trinta milhões.
+    if (/^-?\d+\.\d+$/.test(texto)) {
+      const n = Number(texto);
+      if (Number.isFinite(n)) return n;
+    }
     const soData = SO_DATA.exec(texto);
     if (soData) return `${soData[3]}/${soData[2]}/${soData[1]}`;
     if (DATA_HORA.test(texto)) {

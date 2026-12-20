@@ -138,8 +138,40 @@
   border-top: 1px solid var(--workspace-line);
   display: grid;
   gap: 0.6rem;
-  grid-template-columns: minmax(0, 2.6fr) 0.7fr 0.9fr 0.9fr auto;
-  padding: 0.55rem 0.9rem;
+  /* Larguras fixas iguais em todas as linhas: os números ficam alinhados como numa planilha. */
+  grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 7.5rem 15.5rem;
+  padding: 0.5rem 0.9rem;
+}
+.pt-linha:not(.pt-cabeca):nth-child(odd) {
+  background: #fbfbfe;
+}
+.pt-cabeca {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.pt-cabeca .pt-num {
+  text-align: right;
+}
+.pt-ordenar {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.2rem 0;
+}
+.pt-ordenar:hover,
+.pt-ordenar.ativa {
+  color: var(--workspace-navy);
+}
+.pt-ordenar:focus-visible {
+  outline: 2px solid #3f3fa8;
+  outline-offset: 2px;
+}
+.pt-rodape-lista {
+  display: flex;
+  justify-content: flex-end;
 }
 .pt-linha:first-child {
   border-top: 0;
@@ -166,7 +198,7 @@
 }
 .pt-nome a {
   color: var(--workspace-navy);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -176,7 +208,8 @@
 }
 .pt-num {
   color: var(--workspace-navy);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -192,7 +225,13 @@
 .pt-site {
   color: var(--workspace-muted);
   font-size: 0.8rem;
+  min-width: 2.6rem;
   white-space: nowrap;
+}
+.pt-linha .pt-acoes .ui-btn {
+  font-size: 0.8rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
 }
 .pt-ver-todos {
   justify-self: center;
@@ -226,6 +265,9 @@
   }
   .pt-linha .pt-acoes {
     justify-content: flex-start;
+  }
+  .pt-num {
+    text-align: left;
   }
   .pt-num::before {
     color: var(--workspace-muted);

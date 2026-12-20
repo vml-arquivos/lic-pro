@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { api, errorText } from '../../lib/api';
+import { quantidade } from '../../lib/money';
 import { Alert, Empty } from '../components/ui';
 import type { Selecionado } from './AnaliseApp';
 import {
@@ -276,7 +277,7 @@ export function Comparar({
                     <li key={item.numero}>
                       <span>{item.descricao}</span>
                       <small>
-                        {item.quantidade ?? '—'} {item.unidade ?? ''} ·{' '}
+                        {quantidade(item.quantidade)} {item.unidade ?? ''} ·{' '}
                         {moeda2(item.valor_unitario_estimado)}
                       </small>
                     </li>

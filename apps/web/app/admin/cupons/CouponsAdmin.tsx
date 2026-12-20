@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { errorText, send } from '../../../lib/api';
-import { brl } from '../../../lib/money';
+import { brl, lerNumeroDigitado } from '../../../lib/money';
 import type { Modulo } from '../../../lib/modulo';
 import {
   Alert,
@@ -66,8 +66,8 @@ export function CouponsAdmin({ modulo = 'profissional' }: Readonly<{ modulo?: Mo
     event.preventDefault();
     const amount =
       tipo === 'percentual'
-        ? Number(valor.replace(',', '.'))
-        : Math.round(Number(valor.replace(/\./g, '').replace(',', '.')) * 100);
+        ? (lerNumeroDigitado(valor) ?? Number.NaN)
+        : Math.round((lerNumeroDigitado(valor) ?? Number.NaN) * 100);
     if (!Number.isFinite(amount) || amount <= 0) {
       setMessage({ kind: 'error', text: 'Informe um valor de desconto válido.' });
       return;
