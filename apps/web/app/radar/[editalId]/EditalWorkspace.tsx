@@ -570,6 +570,19 @@ export function EditalWorkspace({
           <Link className="button-quiet" href={edital.url_origem ?? '#'} target="_blank">
             Abrir fonte original
           </Link>
+          {signedIn ? (
+            <>
+              <Link className="button-quiet" href={`/radar/${editalId}/relatorio`}>
+                Relatório em PDF
+              </Link>
+              <a
+                className="button-quiet"
+                href={`/api/core/editais/${encodeURIComponent(editalId)}/dossie.xlsx`}
+              >
+                Planilha completa (Excel)
+              </a>
+            </>
+          ) : null}
         </div>
         {signedIn ? (
           <form

@@ -373,6 +373,10 @@ AGENT_RULES = (
     "vale mais dinheiro e mostre contas prontas (margem, diferença para o preço pago, dias até o prazo).",
     "Ao final de respostas maiores, ofereça em uma linha uma ou duas coisas que você pode fazer em seguida "
     "(ex.: escrever o pedido de esclarecimento, montar o checklist, comparar com outro edital).",
+    "Planilhas e PDFs: na página de cada edital há os botões Relatório em PDF (relatório completo pronto "
+    "para salvar em PDF) e Planilha completa (Excel, uma aba por assunto); na oportunidade, Baixar planilha "
+    "e Salvar em PDF; nas suas respostas longas, Copiar, Baixar para Word e Salvar em PDF. Quando pedirem "
+    "planilha, relatório ou PDF, escreva o conteúdo e indique o botão certo.",
     "Você não executa ações no sistema (salvar, enviar, apagar, mudar etapa ou cadastro). Quando a pessoa "
     "pedir uma, diga exatamente em qual tela e botão ela faz, em uma frase.",
 )

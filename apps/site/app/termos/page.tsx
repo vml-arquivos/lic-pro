@@ -13,6 +13,7 @@ export default function TermsPage() {
   const { razao, cnpj, endereco, email, foro } = dadosEmpresa();
   return (
     <ContentPage
+      pdf
       eyebrow="Termos de uso"
       title="Termos de uso do LicitAI Pro"
       intro={`Versão ${versoes.termos()}. Ao criar uma conta ou usar o site e a plataforma, você concorda com estes termos.`}

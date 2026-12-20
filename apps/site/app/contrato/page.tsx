@@ -15,6 +15,7 @@ export default function ContratoPage() {
 
   return (
     <ContentPage
+      pdf
       eyebrow="Contrato de prestação de serviços"
       title="Contrato de prestação de serviços e licença de uso do LicitAI Pro"
       intro={`Versão ${versao}. Este contrato regula toda contratação de plano do LicitAI Pro e é aceito eletronicamente no momento da assinatura.`}

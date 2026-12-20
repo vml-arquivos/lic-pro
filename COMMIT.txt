@@ -1,15 +1,14 @@
 Resumo:
-Hexa copiloto: analisa o edital da tela, escreve documentos e relatórios, ações rápidas, Copiar/Baixar para Word, horário de Brasília e app (PWA) com convite de instalação no iPhone, iPad e Android
+Planilhas, relatórios e PDFs: dossiê completo do edital em Excel, relatório do edital em PDF, Salvar em PDF na oportunidade e nas respostas da Hexa, e PDF dos termos, da privacidade e do contrato
 
 Descrição:
-- Hexa (licite-ai): nova consulta detalhes_do_edital, que lê do edital a ficha, os itens, a leitura dos documentos com página, a documentação técnica, os preços pagos, os concorrentes e os resultados. São os mesmos dados da análise completa, agora num módulo único (edital_dados.py).
-- Hexa sabe qual edital está aberto na tela: "este edital" passa a ser entendido.
-- Administração: o Hexa agora busca licitações (as mais recentes primeiro) e consulta preços pagos. Continua sem ler os dados de uma empresa.
-- Prompt de copiloto: planeja e cruza consultas (até 8 passos), conclui com recomendação e escreve documentos prontos (pedido de esclarecimento, impugnação, recurso, proposta, declarações, checklist, relatório, plano de ação). Usa [colchetes] no que falta e marca o texto como rascunho para revisar. Continua só lendo: não executa ações no sistema.
-- Datas e horas que vão para a IA são convertidas para o horário de Brasília (antes saía "11:30 UTC").
-- Limite de resposta do modelo passou para 8192 tokens, para pareceres e documentos longos não saírem cortados.
-- Painel (licite-web): ações rápidas da Hexa conforme a tela. No edital: Vale a pena?, Checklist de habilitação, Preço x mercado, Pedido de esclarecimento e Quem disputa. Há também ações para a empresa e para a administração.
-- Painel: enquanto a Hexa pensa, mostra a etapa em que está. Respostas longas ganham os botões Copiar e Baixar para Word (.doc).
-- App (PWA): o convite de instalação reconhece iPad e iPhone em qualquer navegador e mostra o passo a passo. No Android sem instalação automática, aparece o passo a passo pelo menu. "Agora não" esconde por 7 dias, e o convite some depois de instalar.
-- App (PWA): o manifesto passa a permitir girar a tela no tablet. O service worker (v2) mostra uma página de "Sem conexão" quando estiver offline.
-- Sem migration nova. Testes: ai 62, web 26; lint, tipos, formatação e build ok.
+- API (licite-core-api): novas rotas GET /editais/:id/dossie (JSON) e GET /editais/:id/dossie.xlsx (planilha).
+  - O dossiê traz resumo, itens, documentos publicados, documentação técnica, leitura do edital, preços pagos, concorrentes e resultados.
+  - Os dados vêm das rotas que já existem, chamadas por dentro com o mesmo login de quem pede: valem as mesmas permissões e o mesmo isolamento por empresa. Só leitura.
+  - Datas no padrão brasileiro (horário de Brasília), rótulos legíveis e sem campos internos. A planilha tem uma aba por assunto e proteção contra fórmula.
+- Painel (licite-web): nova página /radar/[id]/relatorio, o relatório do edital pronto para imprimir ou salvar em PDF. Inclui o parecer da IA se ele já foi gerado; valores em reais; tabelas que se repetem no topo das páginas; folha A4.
+- Painel: botões "Relatório em PDF" e "Planilha completa (Excel)" na página do edital.
+- Painel: botão "Salvar em PDF" na oportunidade. A impressão de qualquer tela sai sem menus, Hexa e barras.
+- Hexa: "Salvar em PDF" nas respostas longas (além de Copiar e Baixar para Word), e ela sabe indicar esses botões.
+- Site (licite-site): botão "Baixar em PDF" nos Termos de uso, na Política de privacidade e no Contrato, com impressão limpa (sem cabeçalho, rodapé nem aviso de cookies).
+- Sem migration nova e sem variável nova. Testes: core-api 986, ai 62, web 27, shared 118; lint, tipos, formatação e build ok.

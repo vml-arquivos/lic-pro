@@ -50,6 +50,7 @@ import { emailLayout } from './email-templates.js';
 import { registerPriceRoutes } from './precos.js';
 import { registerDetalhesRoutes } from './pncp-detalhes.js';
 import { registerConcorrenciaRoutes } from './concorrencia.js';
+import { registerDossieRoutes } from './dossie.js';
 import { registerHistoricoRoutes } from './historico-mercado.js';
 import { leituras, registerLeituraRoutes } from './leitura-edital.js';
 import { CacheCompartilhado } from './cache-compartilhado.js';
@@ -2255,6 +2256,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerSegmentosRoutes(app, { pool });
   registerLookupRoutes(app, options.lookup ?? {});
   registerAnaContextoRoutes(app);
+  registerDossieRoutes(app);
   registerAnaliseRoutes(app, { pool });
   registerAlertRoutes(app, { pool, config });
   registerLearningRoutes(app, { pool });

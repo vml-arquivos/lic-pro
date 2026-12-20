@@ -12,6 +12,7 @@ export default function PrivacyPage() {
   const { razao, cnpj, endereco, email, encarregado } = dadosEmpresa();
   return (
     <ContentPage
+      pdf
       eyebrow="Política de privacidade"
       title="Como tratamos seus dados"
       intro={`Versão ${versoes.privacidade()}. Esta política explica quais dados tratamos, para quê, com quem compartilhamos e como você exerce seus direitos, nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).`}

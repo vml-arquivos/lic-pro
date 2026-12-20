@@ -581,3 +581,38 @@ select,
 img {
   -webkit-user-drag: none;
 }
+
+/* "Baixar em PDF" dos documentos jurídicos: só o texto, sem cabeçalho, rodapé ou avisos. */
+.content-pdf {
+  margin: 0 0 1rem;
+}
+@media print {
+  @page {
+    margin: 16mm 14mm;
+    size: A4;
+  }
+  .site-header,
+  .site-footer,
+  .cookie-banner,
+  .back-link,
+  .content-pdf {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+  .content-page {
+    margin: 0;
+    max-width: none;
+    padding: 0;
+  }
+  .content-body h2 {
+    break-after: avoid;
+  }
+  .content-body p,
+  .content-body li {
+    orphans: 3;
+    widows: 3;
+  }
+}
