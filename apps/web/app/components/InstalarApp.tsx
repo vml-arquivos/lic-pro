@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { aindaEscondido, passosPara, plataformaDe, type Plataforma } from './instalar-app';
 
 type PedidoDeInstalacao = Event & {
   prompt: () => Promise<void>;
@@ -8,10 +9,12 @@ type PedidoDeInstalacao = Event & {
 };
 
 const DISPENSADO = 'lc-app-dispensado';
+/** No Android, se o navegador não oferecer a instalação sozinho, mostramos o passo a passo. */
+const ESPERA_ANDROID_MS = 4000;
 
 function jaDispensou(): boolean {
   try {
-    return window.localStorage.getItem(DISPENSADO) === '1';
+    return aindaEscondido(window.localStorage.getItem(DISPENSADO), Date.now());
   } catch {
     return false;
   }
@@ -19,43 +22,62 @@ function jaDispensou(): boolean {
 
 function dispensar() {
   try {
-    window.localStorage.setItem(DISPENSADO, '1');
+    window.localStorage.setItem(DISPENSADO, String(Date.now()));
   } catch {
     // Sem armazenamento: o aviso volta na próxima visita.
   }
 }
 
+function jaInstalado(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
 /**
  * Transforma o painel em app no celular: registra o service worker e, só no celular, oferece
- * "Instalar o app" (Android) ou explica como adicionar à tela de início (iPhone).
+ * "Instalar" (Android e navegadores com instalação automática) ou o passo a passo (iPhone, iPad
+ * e navegadores sem o botão automático).
  */
 export function InstalarApp() {
   const [pedido, setPedido] = useState<PedidoDeInstalacao | null>(null);
-  const [iphone, setIphone] = useState(false);
+  const [plataforma, setPlataforma] = useState<Plataforma>('outro');
   const [visivel, setVisivel] = useState(false);
+  const [passos, setPassos] = useState(false);
 
   useEffect(() => {
     if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }
-    const instalado =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    const celular = window.matchMedia('(max-width: 820px)').matches;
-    if (instalado || !celular || jaDispensou()) return undefined;
+    const qual = plataformaDe(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+    setPlataforma(qual);
+    const celular = window.matchMedia('(max-width: 820px)').matches || qual === 'ios';
+    if (jaInstalado() || !celular || jaDispensou()) return undefined;
 
     const aoPedir = (event: Event) => {
       event.preventDefault();
       setPedido(event as PedidoDeInstalacao);
       setVisivel(true);
     };
+    const aoInstalar = () => {
+      setPedido(null);
+      setVisivel(false);
+    };
     window.addEventListener('beforeinstallprompt', aoPedir);
-    const ua = navigator.userAgent;
-    if (/iPhone|iPad|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS/.test(ua)) {
-      setIphone(true);
+    window.addEventListener('appinstalled', aoInstalar);
+    let espera: number | undefined;
+    if (qual === 'ios') {
       setVisivel(true);
+    } else if (qual === 'android') {
+      espera = window.setTimeout(() => setVisivel(true), ESPERA_ANDROID_MS);
     }
-    return () => window.removeEventListener('beforeinstallprompt', aoPedir);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', aoPedir);
+      window.removeEventListener('appinstalled', aoInstalar);
+      if (espera) window.clearTimeout(espera);
+    };
   }, []);
 
   if (!visivel) return null;
@@ -69,12 +91,15 @@ export function InstalarApp() {
     <aside className="app-instalar" role="dialog" aria-label="Instalar o app">
       <img src="/icons/icon-192.png" alt="" width={40} height={40} />
       <div>
-        <strong>Use o LicitAI Pro como app</strong>
-        <span>
-          {iphone
-            ? 'Toque em Compartilhar e depois em "Adicionar à Tela de Início".'
-            : 'Abre direto da tela inicial, em tela cheia e mais rápido.'}
-        </span>
+        <strong>Instale o LicitAI Pro no celular</strong>
+        <span>Abre direto da tela inicial, em tela cheia e mais rápido.</span>
+        {passos ? (
+          <ol className="app-instalar-passos">
+            {passosPara(plataforma).map((passo) => (
+              <li key={passo}>{passo}</li>
+            ))}
+          </ol>
+        ) : null}
       </div>
       {pedido ? (
         <button
@@ -82,14 +107,24 @@ export function InstalarApp() {
           className="app-instalar-sim"
           onClick={async () => {
             await pedido.prompt();
-            await pedido.userChoice.catch(() => undefined);
+            const escolha = await pedido.userChoice.catch(() => null);
             setPedido(null);
-            fechar();
+            if (escolha?.outcome === 'accepted') setVisivel(false);
+            else fechar();
           }}
         >
           Instalar
         </button>
-      ) : null}
+      ) : (
+        <button
+          type="button"
+          className="app-instalar-sim"
+          aria-expanded={passos}
+          onClick={() => setPassos((aberto) => !aberto)}
+        >
+          {passos ? 'Fechar' : 'Como instalar'}
+        </button>
+      )}
       <button type="button" className="app-instalar-nao" aria-label="Agora não" onClick={fechar}>
         ×
       </button>

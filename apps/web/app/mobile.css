@@ -987,12 +987,27 @@
   color: var(--lc-ink-soft, #4a5170);
 }
 .app-instalar-sim {
+  align-self: center;
   background: var(--lc-primary, #4f46e5);
   border: 0;
   border-radius: 0.6rem;
   color: #fff;
+  flex: none;
   font-weight: 600;
+  min-height: 2.4rem;
   padding: 0.5rem 0.8rem;
+  white-space: nowrap;
+}
+.app-instalar-passos {
+  color: var(--lc-ink, #1d2340);
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+.app-instalar-nao {
+  min-height: 2.4rem;
+  min-width: 2.4rem;
 }
 .app-instalar-nao {
   background: transparent;
@@ -1002,7 +1017,7 @@
   line-height: 1;
   padding: 0.25rem;
 }
-@media (display-mode: standalone) {
+@media (display-mode: standalone), (display-mode: minimal-ui) {
   .app-instalar {
     display: none;
   }

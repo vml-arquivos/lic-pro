@@ -3,7 +3,7 @@
  * Regras: dados (/api) nunca vêm do cache; telas sempre tentam a rede primeiro e, sem internet,
  * mostram a página offline; só arquivos estáticos com versão no nome (_next/static) e ícones
  * ficam guardados. Assim um deploy novo aparece na hora, sem tela velha presa no celular. */
-const VERSAO = 'licitaipro-v1';
+const VERSAO = 'licitaipro-v2';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png'];
 
@@ -35,7 +35,13 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (pedido.mode === 'navigate') {
-    event.respondWith(fetch(pedido).catch(() => caches.match(OFFLINE)));
+    event.respondWith(
+      fetch(pedido).catch(() =>
+        caches
+          .match(OFFLINE)
+          .then((pagina) => pagina || new Response('Sem conexão.', { status: 503 })),
+      ),
+    );
     return;
   }
 

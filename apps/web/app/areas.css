@@ -1979,3 +1979,105 @@
   font: inherit;
   width: 100%;
 }
+
+/* Hexa interativo: ações rápidas da tela, etapas enquanto pensa e Copiar/Baixar nas respostas longas */
+.ana-atalhos {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.45rem 0.1rem 0.3rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ana-atalhos::-webkit-scrollbar {
+  display: none;
+}
+.ana-atalhos button {
+  background: #fff;
+  border: 1px solid #d9dcfb;
+  border-radius: 999px;
+  color: #3f3fa8;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-height: 2rem;
+  padding: 0.3rem 0.75rem;
+  white-space: nowrap;
+}
+.ana-atalhos button:hover:not(:disabled) {
+  background: #f4f5ff;
+  border-color: #3f3fa8;
+}
+.ana-atalhos button:focus-visible,
+.ana-acoes-msg button:focus-visible {
+  outline: 2px solid #3f3fa8;
+  outline-offset: 2px;
+}
+.ana-atalhos button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ana-acoes-msg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.ana-acoes-msg button {
+  background: transparent;
+  border: 1px solid #c9cdf5;
+  border-radius: 0.5rem;
+  color: #3f3fa8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.6rem;
+}
+.ana-acoes-msg button:hover {
+  background: #f4f5ff;
+}
+.ana-pensando p {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+.ana-pontos {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+.ana-pontos i {
+  animation: ana-ponto 1.2s infinite ease-in-out;
+  background: #3f3fa8;
+  border-radius: 50%;
+  display: block;
+  height: 0.38rem;
+  width: 0.38rem;
+}
+.ana-pontos i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ana-pontos i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes ana-ponto {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-0.15rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ana-pontos i {
+    animation: none;
+    opacity: 0.6;
+  }
+}

@@ -1,0 +1,118 @@
+"""Tudo o que o sistema sabe de um edital, em formato enxuto para a IA.
+
+Usado pela análise completa do edital e pelo Hexa (ferramenta detalhes_do_edital), para os
+dois verem exatamente os mesmos dados. Só leitura, sempre com o token de quem pergunta.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+# O Brasil não tem horário de verão desde 2019: Brasília é sempre UTC-3.
+BRASILIA = timezone(timedelta(hours=-3), "Brasília")
+
+_DATA_HORA = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$")
+
+CAMPOS_ITEM = (
+    "numero",
+    "descricao",
+    "quantidade",
+    "unidade",
+    "valor_unitario_estimado",
+    "catmat_catser",
+    "beneficio",
+    "situacao_item",
+)
+
+_FONTES_EXTRAS = (
+    ("leitura_dos_documentos", "leitura"),
+    ("documentacao_tecnica", "documentacao-tecnica"),
+    ("precos_pagos", "historico-precos"),
+    ("concorrentes", "concorrentes"),
+    ("resultados", "resultados"),
+)
+
+
+def hora_de_brasilia(texto: str) -> str:
+    """Troca uma data e hora com fuso (ex.: 2027-01-04T11:30:00Z) pelo horário de Brasília.
+
+    Textos que não são data e hora com fuso voltam iguais.
+    """
+    if not _DATA_HORA.match(texto.strip()):
+        return texto
+    try:
+        momento = datetime.fromisoformat(texto.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return texto
+    return momento.astimezone(BRASILIA).strftime("%d/%m/%Y %H:%M (horário de Brasília)")
+
+
+def no_horario_de_brasilia(valor: Any, profundidade: int = 0) -> Any:
+    """Aplica hora_de_brasilia em todos os textos de um dado (dicionários e listas)."""
+    if profundidade > 8:
+        return valor
+    if isinstance(valor, dict):
+        return {chave: no_horario_de_brasilia(item, profundidade + 1) for chave, item in valor.items()}
+    if isinstance(valor, list):
+        return [no_horario_de_brasilia(item, profundidade + 1) for item in valor]
+    if isinstance(valor, str):
+        return hora_de_brasilia(valor)
+    return valor
+
+
+def enxugar(valor: Any, max_lista: int, profundidade: int = 0) -> Any:
+    """Corta listas e textos longos para o que vai ao modelo caber e continuar legível."""
+    if profundidade > 5:
+        return None
+    if isinstance(valor, dict):
+        return {
+            chave: enxugar(item, max_lista, profundidade + 1)
+            for chave, item in valor.items()
+            if item not in (None, "", [], {}) and chave not in {"dados", "fonte", "fontes", "link", "url"}
+        }
+    if isinstance(valor, list):
+        return [enxugar(item, max_lista, profundidade + 1) for item in valor[:max_lista]]
+    if isinstance(valor, str):
+        valor = hora_de_brasilia(valor)
+        return valor if len(valor) <= 400 else valor[:400] + "…"
+    return valor
+
+
+def coletar_dados_edital(
+    ler: Callable[[str], Any | None],
+    edital_id: str,
+    *,
+    max_itens: int = 80,
+    max_lista: int = 10,
+) -> dict[str, Any] | None:
+    """Ficha, itens, leitura dos documentos, documentação técnica, preços, concorrentes, resultados e
+    perfil da empresa. Devolve None quando o edital não existe para quem pergunta."""
+    base = f"/editais/{edital_id}"
+    ficha = ler(base)
+    if not isinstance(ficha, dict) or not isinstance(ficha.get("edital"), dict):
+        return None
+    dados: dict[str, Any] = {
+        "edital": enxugar(ficha.get("edital"), 12),
+        "itens": [
+            {chave: item.get(chave) for chave in CAMPOS_ITEM if item.get(chave) not in (None, "")}
+            for item in (ficha.get("itens") or [])[:max_itens]
+            if isinstance(item, dict)
+        ],
+        "total_de_itens": len(ficha.get("itens") or []),
+        "documentos_publicados": [
+            str(doc.get("titulo") or doc.get("nome") or doc.get("tipo"))
+            for doc in (ficha.get("documentos") or [])[:15]
+            if isinstance(doc, dict)
+        ],
+    }
+    for chave, sufixo in _FONTES_EXTRAS:
+        resposta = ler(f"{base}/{sufixo}")
+        if isinstance(resposta, dict) and not resposta.get("error"):
+            dados[chave] = enxugar(resposta, max_lista)
+    perfil = ler("/me/perfil-empresa")
+    if isinstance(perfil, dict) and isinstance(perfil.get("perfil"), dict):
+        dados["perfil_da_empresa"] = enxugar(perfil["perfil"], 8)
+    return dados
