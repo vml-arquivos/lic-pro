@@ -48,8 +48,9 @@
   font-size: 0.85rem;
   margin: 1rem 0 0.2rem;
 }
-.rel-cabecalho h1 {
-  font-size: 1rem;
+/* Mais forte que a regra geral de h1 do painel (:root:root:root h1). */
+:root:root:root .rel-cabecalho h1 {
+  font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.4;

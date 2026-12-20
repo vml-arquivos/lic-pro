@@ -232,7 +232,10 @@ describe('dossiê do edital: montagem', () => {
               { rotulo: 'Validade da proposta', valor: '60 dias', pagina: 1 },
               { rotulo: 'Amostra', valor: 'Exigida, em até 3 dias úteis', pagina: 2 },
             ],
-            alertas: [{ texto: 'Entrega rápida: 5 dias úteis após o pedido.' }],
+            alertas: [
+              { texto: 'Entrega rápida: 5 dias úteis após o pedido.' },
+              { texto: 'Pede amostra. Conte com tempo para preparar.' },
+            ],
           },
         },
         {
@@ -263,7 +266,9 @@ describe('dossiê do edital: montagem', () => {
     expect(por['Pontos fortes']).toContain('1 item tem benefício para ME/EPP');
     expect(por['Pontos fortes']).toContain('15 dias até a abertura');
     expect(por['O que chama atenção']).toContain('Amostra: Exigida, em até 3 dias úteis (pág. 2).');
+    // A leitura já trouxe a amostra; o alerta de entrega rápida entra porque não há fato de entrega.
     expect(por['O que chama atenção']).toContain('Entrega rápida');
+    expect(por['O que chama atenção'].match(/amostra/gi)?.length).toBe(1);
     expect(por['O que é necessário']).toContain('2 exigências de documentação');
     expect(por['O que é necessário']).toContain('validade de 60 dias');
     expect(por['Como agir']).toMatch(/^1\. /);

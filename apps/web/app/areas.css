@@ -2145,7 +2145,9 @@
 }
 .ana-widget .ana-fab.ana-fab-aberto {
   align-items: center;
-  display: inline-flex;
+  /* Bloco com margem automática: fica no canto direito, embaixo da conversa. */
+  display: flex;
+  margin: 0.4rem 0 0 auto;
   font-size: 1.15rem;
   height: 2.4rem;
   justify-content: center;

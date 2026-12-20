@@ -1,4 +1,4 @@
-/* global self, caches, URL, fetch */
+/* global self, caches, URL, fetch, Response */
 /* Service worker do LicitAI Pro.
  * Regras: dados (/api) nunca vêm do cache; telas sempre tentam a rede primeiro e, sem internet,
  * mostram a página offline; só arquivos estáticos com versão no nome (_next/static) e ícones

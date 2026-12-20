@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
+import { nomeDoPortal } from '../../../portais/portais-lib';
 import { formatarCelula, type Dossie } from './dossie';
 
 type Estado =
@@ -168,7 +169,7 @@ export function RelatorioDoEdital({ editalId }: Readonly<{ editalId: string }>) 
               <span>LicitAI Pro</span>
             </div>
             <p className="rel-tipo">Relatório do edital</p>
-            <h1>{estado.dossie.titulo}</h1>
+            <h1>{nomeDoPortal(estado.dossie.titulo)}</h1>
             <p className="rel-meta">Gerado em {dataHora(estado.dossie.gerado_em)}</p>
           </header>
 

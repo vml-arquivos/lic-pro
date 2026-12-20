@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { FormEvent, useMemo, useState } from 'react';
 import { send } from '../../lib/api';
-import { Alert, Badge, Empty, Panel, Resource, formatNumber, useResource } from '../components/ui';
-import { brl } from '../radar/radar-lib';
+import { Empty, Resource, formatNumber, useResource } from '../components/ui';
+import { PORTAIS_A_VISTA, brlCurto, nomeDoPortal, resumoDosPortais } from './portais-lib';
 
 type Portal = {
   slug: string;
@@ -49,6 +49,7 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
   const [ordem, setOrdem] = useState<Ordem>('editais');
   const [nomeBusca, setNomeBusca] = useState('');
   const [avisos, setAvisos] = useState<Record<string, 'salvando' | 'ok' | string>>({});
+  const [todos, setTodos] = useState(false);
   const [opcoes] = useResource<Opcoes>('/catalog/filters');
 
   const parametros = useMemo(() => {
@@ -199,86 +200,140 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
             ordem,
           );
           const semEditais = visiveis.filter((portal) => portal.total === 0);
-          const nPortais = dados.portais.filter((portal) => portal.total > 0).length;
+          const resumo = resumoDosPortais(dados.portais, abertas);
+          const mostrar = todos || busca ? comEditais : comEditais.slice(0, PORTAIS_A_VISTA);
           return (
             <>
-              <p className="pt-resumo">
-                <strong>{formatNumber(dados.total)}</strong> editais
-                {abertas ? ' com propostas abertas' : ''} em{' '}
-                <strong>{formatNumber(nPortais)}</strong> portais
-                {dados.sem_portal > 0
-                  ? `; ${formatNumber(dados.sem_portal)} sem portal informado.`
-                  : '.'}
-              </p>
+              <dl className="pt-kpis">
+                <div>
+                  <dt>{abertas ? 'Editais abertos' : 'Editais'}</dt>
+                  <dd>{formatNumber(resumo.editais)}</dd>
+                </div>
+                <div>
+                  <dt>Portais com editais</dt>
+                  <dd>{formatNumber(resumo.portais)}</dd>
+                </div>
+                <div className={resumo.encerram ? 'pt-kpi-alerta' : undefined}>
+                  <dt>Encerram em 3 dias</dt>
+                  <dd>{formatNumber(resumo.encerram)}</dd>
+                </div>
+                <div>
+                  <dt>Valor em disputa</dt>
+                  <dd>{brlCurto(resumo.valor)}</dd>
+                </div>
+              </dl>
+              {dados.sem_portal > 0 ? (
+                <p className="pt-resumo">
+                  {formatNumber(dados.sem_portal)} editais sem portal informado não entram nesta
+                  lista.
+                </p>
+              ) : null}
 
               {comEditais.length ? (
-                <ul className="pt-lista">
-                  {comEditais.map((portal) => {
-                    const aviso = avisos[portal.slug];
-                    return (
-                      <li key={portal.slug} className="pt-card">
-                        <header>
-                          <h3>{portal.nome}</h3>
-                          {portal.conhecido ? null : <Badge tone="muted">Outro sistema</Badge>}
-                        </header>
-                        <dl className="pt-numeros">
-                          <div>
-                            <dt>Editais</dt>
-                            <dd>{formatNumber(portal.total)}</dd>
-                          </div>
-                          <div>
-                            <dt>Abertos</dt>
-                            <dd>{formatNumber(portal.abertas)}</dd>
-                          </div>
-                          <div>
-                            <dt>Encerram em 3 dias</dt>
-                            <dd>{formatNumber(portal.encerram_3_dias)}</dd>
-                          </div>
-                          <div>
-                            <dt>Valor dos abertos</dt>
-                            <dd>{portal.valor_abertas > 0 ? brl(portal.valor_abertas) : '—'}</dd>
-                          </div>
-                        </dl>
-                        <div className="pt-acoes">
-                          <Link className="ui-btn ui-btn-small" href={naBusca(portal.slug)}>
-                            Ver editais
-                          </Link>
-                          {podeAvisar ? (
-                            <button
-                              type="button"
-                              className="ui-btn ui-btn-ghost ui-btn-small"
-                              disabled={aviso === 'salvando' || aviso === 'ok'}
-                              onClick={() => void avisar(portal)}
-                            >
-                              {aviso === 'ok' ? 'Alerta criado' : 'Avisar de novos'}
-                            </button>
-                          ) : null}
-                          {portal.site ? (
-                            <a
-                              className="ui-btn ui-btn-ghost ui-btn-small"
-                              href={portal.site}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                            >
-                              Abrir o portal
-                            </a>
-                          ) : null}
+                <>
+                  <div className="pt-tabela" role="table" aria-label="Portais de compras">
+                    <div className="pt-linha pt-cabeca" role="row">
+                      <span role="columnheader">Portal</span>
+                      <span role="columnheader">{abertas ? 'Abertos' : 'Editais'}</span>
+                      <span role="columnheader">Encerram em 3 dias</span>
+                      <span role="columnheader">Valor</span>
+                      <span role="columnheader" className="pt-sr">
+                        Ações
+                      </span>
+                    </div>
+                    {mostrar.map((portal) => {
+                      const aviso = avisos[portal.slug];
+                      return (
+                        <div key={portal.slug} className="pt-linha" role="row">
+                          <span role="cell" className="pt-nome">
+                            <Link href={naBusca(portal.slug)}>{nomeDoPortal(portal.nome)}</Link>
+                            {aviso && aviso !== 'ok' && aviso !== 'salvando' ? (
+                              <small className="pt-erro" role="alert">
+                                {aviso}
+                              </small>
+                            ) : null}
+                          </span>
+                          <span
+                            role="cell"
+                            className="pt-num"
+                            data-rotulo={abertas ? 'Abertos' : 'Editais'}
+                          >
+                            {formatNumber(abertas ? portal.abertas : portal.total)}
+                          </span>
+                          <span
+                            role="cell"
+                            className={`pt-num${portal.encerram_3_dias ? ' pt-urgente' : ''}`}
+                            data-rotulo="Encerram em 3 dias"
+                          >
+                            {portal.encerram_3_dias ? formatNumber(portal.encerram_3_dias) : '—'}
+                          </span>
+                          <span
+                            role="cell"
+                            className="pt-num"
+                            data-rotulo="Valor"
+                            title={
+                              portal.valor_abertas > 0
+                                ? portal.valor_abertas.toLocaleString('pt-BR', {
+                                    style: 'currency',
+                                    currency: 'BRL',
+                                  })
+                                : undefined
+                            }
+                          >
+                            {brlCurto(portal.valor_abertas)}
+                          </span>
+                          <span role="cell" className="pt-acoes">
+                            <Link className="ui-btn ui-btn-small" href={naBusca(portal.slug)}>
+                              Ver editais
+                            </Link>
+                            {podeAvisar ? (
+                              <button
+                                type="button"
+                                className="ui-btn ui-btn-ghost ui-btn-small"
+                                disabled={aviso === 'salvando' || aviso === 'ok'}
+                                onClick={() => void avisar(portal)}
+                              >
+                                {aviso === 'ok' ? 'Alerta criado' : 'Avisar'}
+                              </button>
+                            ) : null}
+                            {portal.site ? (
+                              <a
+                                className="pt-site"
+                                href={portal.site}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                title="Abrir o site do portal"
+                              >
+                                Site ↗
+                              </a>
+                            ) : null}
+                          </span>
                         </div>
-                        {aviso && aviso !== 'ok' && aviso !== 'salvando' ? (
-                          <p className="pt-erro" role="alert">
-                            {aviso}
-                          </p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
+                      );
+                    })}
+                  </div>
+                  {!busca && comEditais.length > PORTAIS_A_VISTA ? (
+                    <button
+                      type="button"
+                      className="ui-btn ui-btn-ghost pt-ver-todos"
+                      aria-expanded={todos}
+                      onClick={() => setTodos((atual) => !atual)}
+                    >
+                      {todos
+                        ? 'Mostrar só os principais'
+                        : `Ver todos os ${formatNumber(comEditais.length)} portais`}
+                    </button>
+                  ) : null}
+                </>
               ) : (
                 <Empty>Nenhum edital com esses filtros.</Empty>
               )}
 
               {semEditais.length ? (
-                <Panel title="Sem editais agora">
+                <details className="pt-sem-editais">
+                  <summary>
+                    {formatNumber(semEditais.length)} portais sem editais com estes filtros
+                  </summary>
                   <ul className="pt-outros">
                     {semEditais.map((portal) => (
                       <li key={portal.slug}>
@@ -292,10 +347,10 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
                       </li>
                     ))}
                   </ul>
-                </Panel>
+                </details>
               ) : null}
 
-              <Alert kind="info">{dados.fonte.observacao}</Alert>
+              <p className="pt-fonte">{dados.fonte.observacao}</p>
             </>
           );
         }}

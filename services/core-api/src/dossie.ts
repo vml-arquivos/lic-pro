@@ -367,6 +367,7 @@ export function analiseDaOportunidade(
       `Disputa presencial${local ? ` em ${local}` : ''}: exige representante na sessão.`,
     );
   if (srp) atencao.push('A ata de registro de preços não obriga o órgão a comprar tudo.');
+  const assuntosVistos: RegExp[] = [];
   for (const [padrao, frase] of [
     [/amostra/i, 'Amostra'],
     [/garantia/i, 'Garantia'],
@@ -374,13 +375,19 @@ export function analiseDaOportunidade(
     [/pagamento/i, 'Pagamento'],
   ] as const) {
     const achado = fato(padrao);
-    if (achado && texto(achado.valor))
+    if (achado && texto(achado.valor)) {
+      assuntosVistos.push(padrao);
       atencao.push(
         `${frase}: ${texto(achado.valor)}${achado.pagina ? ` (pág. ${texto(achado.pagina)})` : ''}.`,
       );
+    }
   }
-  for (const alerta of alertas)
+  // Alertas que repetem um assunto já listado (amostra, entrega…) ou outra frase ficam de fora.
+  for (const alerta of alertas) {
+    if (assuntosVistos.some((padrao) => padrao.test(alerta))) continue;
+    if (/registro de pre[çc]os/i.test(alerta) && srp) continue;
     if (!atencao.some((a) => a.includes(alerta.slice(0, 30)))) atencao.push(alerta);
+  }
 
   const necessario: string[] = [];
   if (exigencias.length) {

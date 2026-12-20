@@ -1,14 +1,18 @@
 Resumo:
-Relatório e planilha com análise da oportunidade, página do edital em 6 abas e Hexa mais limpo
+Portais de compras mais limpo (resumo no topo, lista compacta, valores curtos, nomes legíveis e "Ver todos"), título do relatório proporcional e análise sem repetições
 
 Descrição:
-- API (licite-core-api): o dossiê do edital (relatório em PDF e planilha Excel) começa sempre pela "Análise da oportunidade".
-  - Tópicos: ponto mais importante, pontos fortes, o que chama atenção, o que é necessário, como agir, onde está o valor (itens que mais pesam, com %) e quem mais vende para o órgão.
-  - É feita com os dados do próprio edital, sem IA: sai sempre, sem custo, igual no PDF e na planilha.
-- Dossiê com seções escolhidas e nomes claros: Resumo, Itens (com valor total de cada item), Documentos publicados, Documentação exigida, Pontos do edital, Alertas e pontos de atenção, Preços pagos, Vencedores, Quem mais vende para o órgão, Resultados por item.
-  - Saíram as seções e colunas técnicas (fontes, chaves, datas de sistema, links internos).
-  - "Preços pagos" não mostra mais os itens que não foram comparados, e "Resultados" só traz itens com resultado publicado.
-- Relatório em PDF: título em tamanho proporcional; "Parecer da IA" virou "Análise detalhada", que pode ser gerada pela própria página do relatório; a análise da oportunidade aparece em destaque logo no início.
-- Página do edital: as 10 abas em duas linhas (que só rolavam a página) viraram 6 abas de verdade, numa linha: Visão geral, Análise IA, Documentos, Mercado, Histórico e Perguntas. Cada aba mostra só o seu conteúdo, e endereços antigos (#precos, #itens…) abrem a aba certa.
-- Hexa: título "Hexa · Seu copiloto de licitações", "Resumo do dia" recolhido, aviso discreto embaixo e botão de minimizar pequeno, só com ícone.
-- Sem migration nova e sem variável nova. Testes: core-api 990, web 30; lint, tipos, formatação e build ok.
+- Página Portais de compras (licite-web): os cartões grandes viraram uma lista compacta.
+  - No computador, é uma tabela com Portal, Abertos, Encerram em 3 dias, Valor e as ações (Ver editais, Avisar, Site). No celular, são cartões curtos.
+  - Resumo no topo com 4 números: editais abertos, portais com editais, encerram em 3 dias e valor em disputa.
+  - Valores curtos que cabem na linha (R$ 7,5 bi, R$ 497,5 mi), com o valor completo ao passar o mouse.
+  - O que encerra em 3 dias aparece em destaque.
+  - Mostra os 12 portais principais e o botão "Ver todos os N portais"; na busca por nome, mostra todos.
+  - Nomes em caixa alta ficam legíveis (siglas como LTDA, GO e SEAP-PR continuam iguais).
+  - Saíram a etiqueta técnica "Outro sistema" e a coluna repetida "Editais" quando o filtro é "só abertas".
+  - Os portais sem editais ficam recolhidos numa linha.
+- Relatório em PDF: o título do edital ficou num tamanho proporcional; antes uma regra geral do painel passava por cima. O título também deixa a caixa alta.
+- Análise da oportunidade (licite-core-api): em "O que chama atenção", amostra, entrega, garantia e pagamento não aparecem mais repetidos.
+- Hexa: o botão pequeno de minimizar fica no canto direito, embaixo da conversa.
+- PWA: corrigido um aviso de lint no service worker (sw.js). Não muda o comportamento.
+- Sem migration nova e sem variável nova. Testes: core-api 990, web 33, shared 118, ai 62; lint, tipos, formatação e build ok.
