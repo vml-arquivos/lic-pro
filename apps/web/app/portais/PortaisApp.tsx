@@ -284,7 +284,21 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
                       return (
                         <div key={portal.slug} className="pt-linha" role="row">
                           <span role="cell" className="pt-nome">
-                            <Link href={naBusca(portal.slug)}>{nomeDoPortal(portal.nome)}</Link>
+                            <span className="pt-nome-linha">
+                              <Link href={naBusca(portal.slug)}>{nomeDoPortal(portal.nome)}</Link>
+                              {portal.site ? (
+                                <a
+                                  className="pt-site"
+                                  href={portal.site}
+                                  target="_blank"
+                                  rel="noreferrer noopener"
+                                  title="Abrir o site do portal"
+                                  aria-label={`Abrir o site de ${nomeDoPortal(portal.nome)}`}
+                                >
+                                  ↗
+                                </a>
+                              ) : null}
+                            </span>
                             {aviso && aviso !== 'ok' && aviso !== 'salvando' ? (
                               <small className="pt-erro" role="alert">
                                 {aviso}
@@ -333,17 +347,6 @@ export function PortaisApp({ podeAvisar = true }: Readonly<{ podeAvisar?: boolea
                               >
                                 {aviso === 'ok' ? 'Alerta criado' : 'Avisar'}
                               </button>
-                            ) : null}
-                            {portal.site ? (
-                              <a
-                                className="pt-site"
-                                href={portal.site}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                title="Abrir o site do portal"
-                              >
-                                Site ↗
-                              </a>
                             ) : null}
                           </span>
                         </div>

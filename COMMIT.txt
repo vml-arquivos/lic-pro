@@ -1,18 +1,9 @@
 Resumo:
-Valores sempre certos (ponto decimal nunca vira milhar), máscara de valor nos campos digitados, planilha de Portais alinhada e ordenável, Empresas clientes em cartões e ações de usuário compactas
+Portais de compras: nome do portal sem quebra no meio da palavra e link do site como ícone ao lado do nome
 
 Descrição:
-- Valores e quantidades:
-  - O banco devolve números como texto ("30.000000", "5414711.40"). Em vários lugares isso aparecia cru e era lido como milhão ("30.000000" = trinta milhões). Agora vira número antes de exibir.
-  - Painel (licite-web): funções únicas numeroDaApi, reais e quantidade em lib/money. Corrigidos a comparação de editais, a aba Mercado do edital, os preços pagos e o reais(), que mostrava "—" quando o valor chegava como texto.
-  - CSV para o Excel em português: casas decimais com vírgula ("30,000000", "44,13"); antes o Excel lia 30 milhões.
-  - Relatório e planilha do edital (licite-core-api): quantidades e valores do banco viram número (saem em reais e com vírgula).
-  - Hexa e análise (licite-ai): os dados enviados à IA convertem esses textos em número, para ela não confundir o ponto decimal com milhar.
-- Máscara de valor nos campos digitados (simulador de proposta, robô de lances, planos e cupons):
-  - Entende "1.234,56", "1234,56", "R$ 1.234.567,89", "1234.56" e "1.500" (mil e quinhentos).
-  - Antes, todos os pontos eram apagados e "1234.56" virava 123.456.
-  - Ao sair do campo, o valor é reescrito no padrão brasileiro.
-- Portais de compras: planilha de verdade, com colunas de largura fixa (números alinhados à direita), linhas alternadas, cabeçalho fixo e ordenação ao clicar no cabeçalho (portal, abertos, encerram, valor). Novo botão "Baixar planilha (Excel)".
-- Empresas clientes (admin): a tabela apertada de 7 colunas, com botões cortados, virou um cartão por empresa, com os dados em blocos e as ações numa linha.
-- Tabelas de usuários (equipe, colaboradores, alunos, mentores): "Ver ficha" + menu "Ações ▾" (editar, link de senha, ativar/desativar). As linhas não ficam mais altíssimas com os botões empilhados.
-- Sem migration nova e sem variável nova. Testes: core-api 990, web 38, shared 118, ai 62; lint, tipos, formatação e build ok.
+- Planilha de Portais (licite-web):
+  - O link do site virou um ícone ↗ ao lado do nome. Os botões Ver editais e Avisar ficam sempre no mesmo lugar, tenha o portal site ou não.
+  - Colunas de número mais estreitas, para sobrar espaço para o nome.
+  - O nome não quebra mais no meio da palavra (antes saía "Compras.g ov.br").
+- Sem migration nova e sem variável nova. Testes: web 38; lint, tipos, formatação e build ok.
