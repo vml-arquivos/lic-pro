@@ -49,9 +49,12 @@
   margin: 1rem 0 0.2rem;
 }
 .rel-cabecalho h1 {
-  font-size: 1.35rem;
-  line-height: 1.3;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
   margin: 0;
+  max-width: 52rem;
 }
 .rel-meta {
   color: #5b6280;
@@ -63,7 +66,7 @@
 }
 .rel-secao h2 {
   border-left: 4px solid #3f3fa8;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   margin: 0 0 0.6rem;
   padding-left: 0.5rem;
 }
@@ -101,7 +104,22 @@
 .rel-ficha th {
   color: #5b6280;
   font-weight: 600;
-  width: 32%;
+  width: 30%;
+}
+.rel-ficha td {
+  white-space: pre-line;
+}
+.rel-destaque {
+  background: #f7f7ff;
+  border: 1px solid #d9dcfb;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+.rel-destaque .rel-ficha th {
+  color: #3f3fa8;
+}
+.rel-destaque .rel-ficha tr:first-child td {
+  font-weight: 700;
 }
 .rel-num {
   text-align: right !important;
@@ -154,6 +172,7 @@
     break-after: avoid;
   }
   .rel-tabela thead th,
+  .rel-destaque,
   .rel-tabela tbody tr:nth-child(even) td {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

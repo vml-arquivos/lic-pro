@@ -85,7 +85,12 @@ export function AnaWidget() {
               {messages.map((item, index) => (
                 <AnaMensagem item={item} key={`${item.role}-${index}`} />
               ))}
-              {contexto && messages.length < 2 ? <AnaResumo contexto={contexto} /> : null}
+              {contexto && messages.length < 2 ? (
+                <details className="ana-resumo-dobra">
+                  <summary>Resumo do dia</summary>
+                  <AnaResumo contexto={contexto} />
+                </details>
+              ) : null}
               {loading ? <AnaPensando /> : null}
               <div ref={fim} />
             </div>
@@ -115,7 +120,7 @@ export function AnaWidget() {
                 {loading ? '…' : 'Enviar'}
               </button>
             </form>
-            <p className="ana-dialogo-nota">Confira sempre no edital oficial antes de decidir.</p>
+            <p className="ana-dialogo-nota">Confira no edital oficial antes de decidir.</p>
           </section>
         </div>
       </aside>
@@ -129,14 +134,21 @@ export function AnaWidget() {
           <div className="ana-panel-heading">
             <div>
               <AnaAvatar tamanho="sm" />
-              <strong>✦ Fale com o Hexa</strong>
+              <span className="ana-titulo">
+                <strong>Hexa</strong>
+                <small>Seu copiloto de licitações</small>
+              </span>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Minimizar Hexa">
               −
             </button>
           </div>
-          <p className="ana-intro">Confira sempre no edital oficial antes de decidir.</p>
-          {contexto && messages.length < 2 ? <AnaResumo contexto={contexto} /> : null}
+          {contexto && messages.length < 2 ? (
+            <details className="ana-resumo-dobra">
+              <summary>Resumo do dia</summary>
+              <AnaResumo contexto={contexto} />
+            </details>
+          ) : null}
           <div className="ana-messages" aria-live="polite">
             {messages.map((item, index) => (
               <AnaMensagem item={item} key={`${item.role}-${index}`} />
@@ -169,11 +181,18 @@ export function AnaWidget() {
               {loading ? '…' : 'Enviar'}
             </button>
           </div>
+          <p className="ana-nota-curta">Confira no edital oficial antes de decidir.</p>
         </div>
       ) : null}
-      <button className="ana-fab" type="button" onClick={() => setOpen((value) => !value)}>
+      <button
+        className={`ana-fab${open ? ' ana-fab-aberto' : ''}`}
+        type="button"
+        aria-label={open ? 'Minimizar Hexa' : undefined}
+        title={open ? 'Minimizar Hexa' : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
         {open ? (
-          'Minimizar Hexa'
+          <span aria-hidden="true">⌄</span>
         ) : (
           <>
             <AnaAvatar tamanho="mini" />✦ Fale com o Hexa

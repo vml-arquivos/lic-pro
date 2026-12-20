@@ -1,14 +1,14 @@
 Resumo:
-Planilhas, relatórios e PDFs: dossiê completo do edital em Excel, relatório do edital em PDF, Salvar em PDF na oportunidade e nas respostas da Hexa, e PDF dos termos, da privacidade e do contrato
+Relatório e planilha com análise da oportunidade, página do edital em 6 abas e Hexa mais limpo
 
 Descrição:
-- API (licite-core-api): novas rotas GET /editais/:id/dossie (JSON) e GET /editais/:id/dossie.xlsx (planilha).
-  - O dossiê traz resumo, itens, documentos publicados, documentação técnica, leitura do edital, preços pagos, concorrentes e resultados.
-  - Os dados vêm das rotas que já existem, chamadas por dentro com o mesmo login de quem pede: valem as mesmas permissões e o mesmo isolamento por empresa. Só leitura.
-  - Datas no padrão brasileiro (horário de Brasília), rótulos legíveis e sem campos internos. A planilha tem uma aba por assunto e proteção contra fórmula.
-- Painel (licite-web): nova página /radar/[id]/relatorio, o relatório do edital pronto para imprimir ou salvar em PDF. Inclui o parecer da IA se ele já foi gerado; valores em reais; tabelas que se repetem no topo das páginas; folha A4.
-- Painel: botões "Relatório em PDF" e "Planilha completa (Excel)" na página do edital.
-- Painel: botão "Salvar em PDF" na oportunidade. A impressão de qualquer tela sai sem menus, Hexa e barras.
-- Hexa: "Salvar em PDF" nas respostas longas (além de Copiar e Baixar para Word), e ela sabe indicar esses botões.
-- Site (licite-site): botão "Baixar em PDF" nos Termos de uso, na Política de privacidade e no Contrato, com impressão limpa (sem cabeçalho, rodapé nem aviso de cookies).
-- Sem migration nova e sem variável nova. Testes: core-api 986, ai 62, web 27, shared 118; lint, tipos, formatação e build ok.
+- API (licite-core-api): o dossiê do edital (relatório em PDF e planilha Excel) começa sempre pela "Análise da oportunidade".
+  - Tópicos: ponto mais importante, pontos fortes, o que chama atenção, o que é necessário, como agir, onde está o valor (itens que mais pesam, com %) e quem mais vende para o órgão.
+  - É feita com os dados do próprio edital, sem IA: sai sempre, sem custo, igual no PDF e na planilha.
+- Dossiê com seções escolhidas e nomes claros: Resumo, Itens (com valor total de cada item), Documentos publicados, Documentação exigida, Pontos do edital, Alertas e pontos de atenção, Preços pagos, Vencedores, Quem mais vende para o órgão, Resultados por item.
+  - Saíram as seções e colunas técnicas (fontes, chaves, datas de sistema, links internos).
+  - "Preços pagos" não mostra mais os itens que não foram comparados, e "Resultados" só traz itens com resultado publicado.
+- Relatório em PDF: título em tamanho proporcional; "Parecer da IA" virou "Análise detalhada", que pode ser gerada pela própria página do relatório; a análise da oportunidade aparece em destaque logo no início.
+- Página do edital: as 10 abas em duas linhas (que só rolavam a página) viraram 6 abas de verdade, numa linha: Visão geral, Análise IA, Documentos, Mercado, Histórico e Perguntas. Cada aba mostra só o seu conteúdo, e endereços antigos (#precos, #itens…) abrem a aba certa.
+- Hexa: título "Hexa · Seu copiloto de licitações", "Resumo do dia" recolhido, aviso discreto embaixo e botão de minimizar pequeno, só com ícone.
+- Sem migration nova e sem variável nova. Testes: core-api 990, web 30; lint, tipos, formatação e build ok.

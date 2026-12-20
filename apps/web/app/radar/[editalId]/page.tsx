@@ -1,6 +1,7 @@
 import { pageAreas, type Area } from '@licitecomigo/shared';
 import { getSession } from '../../../lib/session';
 import { VoltarAoRadar } from '../VoltarAoRadar';
+import { AbasDoEdital } from './AbasDoEdital';
 import { EditalWorkspace } from './EditalWorkspace';
 
 type DetailPageProps = { params: { editalId: string } };
@@ -21,48 +22,16 @@ export default async function EditalDetailPage({ params }: DetailPageProps) {
           <h1>Edital</h1>
         </div>
       </header>
-      <nav className="tabs" aria-label="Seções do edital">
-        <a className="tab active" href="#ficha">
-          Ficha
-        </a>
-        {session ? (
-          <a className="tab" href="#analise-ia">
-            Análise IA
-          </a>
-        ) : null}
-        <a className="tab" href="#itens">
-          Itens
-        </a>
-        <a className="tab" href="#documentacao">
-          Documentação técnica
-        </a>
-        <a className="tab" href="#documentos">
-          Documentos
-        </a>
-        <a className="tab" href="#precos">
-          Preços pagos
-        </a>
-        <a className="tab" href="#concorrentes">
-          Concorrentes
-        </a>
-        <a className="tab" href="#historico">
-          O que mudou
-        </a>
-        <a className="tab" href="#analise">
-          Perguntas
-        </a>
-        <a className="tab" href="#versoes">
-          Versões
-        </a>
-      </nav>
-      <EditalWorkspace
-        editalId={params.editalId}
-        canPipeline={canPipeline}
-        canPractice={canPractice}
-        canAnalyze={canAnalyze}
-        signedIn={Boolean(session)}
-        usuario={session?.id ?? 'anonimo'}
-      />
+      <AbasDoEdital signedIn={Boolean(session)}>
+        <EditalWorkspace
+          editalId={params.editalId}
+          canPipeline={canPipeline}
+          canPractice={canPractice}
+          canAnalyze={canAnalyze}
+          signedIn={Boolean(session)}
+          usuario={session?.id ?? 'anonimo'}
+        />
+      </AbasDoEdital>
     </div>
   );
 }

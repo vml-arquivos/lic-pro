@@ -286,3 +286,50 @@
     transition: none;
   }
 }
+
+/* Abas do edital: uma linha só, rolável no celular; cada aba mostra só as suas seções. */
+.rd-abas-barra {
+  border-bottom: 1px solid #e5e7f2;
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rd-abas-barra::-webkit-scrollbar {
+  display: none;
+}
+.rd-aba {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: #5b6280;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  min-height: 2.6rem;
+  padding: 0.5rem 0.85rem;
+  white-space: nowrap;
+}
+.rd-aba:hover {
+  color: #3f3fa8;
+}
+.rd-aba.ativa {
+  border-bottom-color: #3f3fa8;
+  color: #3f3fa8;
+}
+.rd-aba:focus-visible {
+  outline: 2px solid #3f3fa8;
+  outline-offset: -2px;
+}
+.rd-abas[data-aba='geral'] section.detail-card[id]:not(#ficha, #itens, #raio-x, #proposta),
+.rd-abas[data-aba='ia'] section.detail-card[id]:not(#analise-ia),
+.rd-abas[data-aba='documentos'] section.detail-card[id]:not(#documentacao, #documentos),
+.rd-abas[data-aba='mercado'] section.detail-card[id]:not(#precos, #concorrentes),
+.rd-abas[data-aba='historico'] section.detail-card[id]:not(#historico, #versoes),
+.rd-abas[data-aba='perguntas'] section.detail-card[id]:not(#analise) {
+  display: none;
+}

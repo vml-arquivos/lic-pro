@@ -89,7 +89,8 @@ const ROTULOS: Record<string, string> = {
   exigencia: 'Exigência',
 };
 
-const CHAVE_OCULTA = /(^id$|_id$|^tenant|^dados$|hash|embedding|^raw|^vetor|^chunk)/i;
+const CHAVE_OCULTA =
+  /(^id$|_id$|^tenant|^dados$|hash|embedding|^raw|^vetor|^chunk|^url$|_url$|created_at|updated_at|^chave$|^codigo_|^origens?$|^exemplos$)/i;
 const DATA_HORA = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
 const SO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -194,7 +195,263 @@ export type FontesDossie = {
   extras: { nome: string; resposta: unknown }[];
 };
 
-/** Monta o dossiê a partir das respostas das rotas do edital. */
+type Coluna = [chave: string, titulo: string];
+
+/** Tabela só com as colunas escolhidas; linhas sem nada nessas colunas ficam de fora. */
+export function tabelaEscolhida(
+  nome: string,
+  lista: unknown,
+  colunas: readonly Coluna[],
+  extra?: (registro: Record<string, unknown>) => Record<string, unknown>,
+): SecaoDossie | null {
+  if (!Array.isArray(lista)) return null;
+  const linhas = lista
+    .filter(objeto)
+    .slice(0, MAX_LINHAS)
+    .map((registro) => {
+      const completo = extra ? { ...registro, ...extra(registro) } : registro;
+      return colunas.map(([chave]) => celula(completo[chave]));
+    })
+    .filter((linha) => linha.some((valor) => valor !== null));
+  if (linhas.length === 0) return null;
+  // Colunas vazias em todas as linhas saem da tabela.
+  const usadas = colunas.map((_, i) => linhas.some((linha) => linha[i] !== null));
+  return {
+    nome,
+    cabecalho: colunas.filter((_, i) => usadas[i]).map(([, titulo]) => titulo),
+    linhas: linhas.map((linha) => linha.filter((_, i) => usadas[i])),
+  };
+}
+
+const CAMPOS_RESUMO: readonly Coluna[] = [
+  ['titulo', 'Objeto'],
+  ['orgao', 'Órgão'],
+  ['municipio_nome', 'Município'],
+  ['uf', 'UF'],
+  ['uasg', 'UASG'],
+  ['modalidade', 'Modalidade'],
+  ['modo_disputa', 'Modo de disputa'],
+  ['criterio_julgamento', 'Critério de julgamento'],
+  ['situacao', 'Situação'],
+  ['srp', 'Registro de preços'],
+  ['valor_estimado', 'Valor estimado'],
+  ['valor_homologado', 'Valor homologado'],
+  ['orcamento_sigiloso', 'Orçamento sigiloso'],
+  ['fonte_orcamentaria', 'Fonte orçamentária'],
+  ['data_publicacao', 'Data de publicação'],
+  ['data_abertura_proposta', 'Abertura das propostas'],
+  ['data_encerramento_proposta', 'Encerramento das propostas'],
+  ['url_origem', 'Link do edital'],
+];
+
+function resposta(fontes: FontesDossie, nome: string): Record<string, unknown> | null {
+  const achada = fontes.extras.find((extra) => extra.nome === nome)?.resposta;
+  return objeto(achada) && !('error' in achada) ? achada : null;
+}
+
+function lista(valor: unknown, ...caminho: string[]): unknown {
+  let atual: unknown = valor;
+  for (const passo of caminho) atual = objeto(atual) ? atual[passo] : undefined;
+  return atual;
+}
+
+const real = (valor: number): string =>
+  valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const numero = (valor: unknown): number | null => {
+  const n = typeof valor === 'number' ? valor : typeof valor === 'string' ? Number(valor) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+const texto = (valor: unknown): string =>
+  typeof valor === 'string' ? valor.trim() : typeof valor === 'number' ? String(valor) : '';
+
+const marcadores = (linhas: readonly string[]): string | null =>
+  linhas.length ? linhas.map((linha) => `• ${linha}`).join('\n') : null;
+
+/**
+ * Análise da oportunidade feita com os próprios dados do edital (sem IA): ponto mais importante,
+ * pontos fortes, o que chama atenção, o que é necessário, como agir, concorrência e onde está o
+ * dinheiro. Sai sempre, igual no relatório e na planilha.
+ */
+export function analiseDaOportunidade(
+  fontes: FontesDossie,
+  agora = new Date(),
+): SecaoDossie | null {
+  if (!objeto(fontes.edital) || !objeto(fontes.edital.edital)) return null;
+  const edital = fontes.edital.edital;
+  const itens = (Array.isArray(fontes.edital.itens) ? fontes.edital.itens : []).filter(objeto);
+  const leitura = resposta(fontes, 'Leitura do edital');
+  const doc = lista(resposta(fontes, 'Documentação técnica'), 'documentacao');
+  const concorrentes = resposta(fontes, 'Concorrentes');
+
+  const totais = itens
+    .map((item) => {
+      const q = numero(item.quantidade);
+      const v = numero(item.valor_unitario_estimado);
+      return { item, total: q && v && q > 0 && v > 0 ? q * v : 0 };
+    })
+    .sort((a, b) => b.total - a.total);
+  const somaItens = totais.reduce((soma, atual) => soma + atual.total, 0);
+  const valor = numero(edital.valor_estimado) ?? (somaItens > 0 ? somaItens : null);
+
+  const abertura =
+    typeof edital.data_abertura_proposta === 'string'
+      ? new Date(edital.data_abertura_proposta)
+      : null;
+  const dias =
+    abertura && !Number.isNaN(abertura.getTime())
+      ? Math.ceil((abertura.getTime() - agora.getTime()) / 86_400_000)
+      : null;
+  const modo = `${texto(edital.modalidade)} ${texto(edital.modo_disputa)}`.toLowerCase();
+  const presencial = modo.includes('presencial');
+  const criterio = texto(edital.criterio_julgamento);
+  const porItem = /item/i.test(criterio) || itens.length > 1;
+  const srp = edital.srp === true;
+  const exclusivos = itens.filter((item) =>
+    /exclusiv|me\/epp|cota/i.test(texto(item.beneficio)),
+  ).length;
+  const local = [texto(edital.municipio_nome), texto(edital.uf)].filter(Boolean).join('/');
+
+  const fatos = (
+    Array.isArray(lista(leitura, 'fatos')) ? (lista(leitura, 'fatos') as unknown[]) : []
+  ).filter(objeto);
+  const fato = (padrao: RegExp) => fatos.find((f) => padrao.test(texto(f.rotulo)));
+  const alertas = [
+    ...(Array.isArray(lista(leitura, 'alertas')) ? (lista(leitura, 'alertas') as unknown[]) : [])
+      .filter(objeto)
+      .map((alerta) => texto(alerta.texto)),
+    ...(Array.isArray(lista(doc, 'pontos_de_atencao'))
+      ? (lista(doc, 'pontos_de_atencao') as unknown[]).map(texto)
+      : []),
+  ].filter(Boolean);
+  const grupos = (
+    Array.isArray(lista(doc, 'grupos')) ? (lista(doc, 'grupos') as unknown[]) : []
+  ).filter(objeto);
+  const exigencias = grupos
+    .flatMap((grupo) =>
+      (Array.isArray(grupo.exigencias) ? grupo.exigencias : [])
+        .filter(objeto)
+        .map((e) => texto(e.titulo)),
+    )
+    .filter(Boolean);
+  const doOrgao = (
+    Array.isArray(lista(concorrentes, 'do_orgao'))
+      ? (lista(concorrentes, 'do_orgao') as unknown[])
+      : []
+  ).filter(objeto);
+
+  const fortes: string[] = [];
+  if (valor)
+    fortes.push(`Volume de ${real(valor)}${itens.length ? ` em ${itens.length} itens` : ''}.`);
+  if (porItem && itens.length > 1)
+    fortes.push('Disputa por item: dá para entrar só nos itens em que a empresa é competitiva.');
+  if (srp)
+    fortes.push('Registro de preços: a ata vale por um período e pode gerar pedidos repetidos.');
+  if (exclusivos)
+    fortes.push(
+      `${exclusivos} ${exclusivos === 1 ? 'item tem' : 'itens têm'} benefício para ME/EPP.`,
+    );
+  if (dias !== null && dias >= 10)
+    fortes.push(`Há ${dias} dias até a abertura: tempo para preparar a documentação.`);
+  if (!presencial && modo.includes('eletr'))
+    fortes.push('Disputa eletrônica: dá para participar sem viajar.');
+
+  const atencao: string[] = [];
+  if (dias !== null && dias >= 0 && dias < 10)
+    atencao.push(`Prazo curto: a abertura é em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`);
+  if (dias !== null && dias < 0)
+    atencao.push('A data de abertura já passou: confira a situação antes de investir tempo.');
+  if (presencial)
+    atencao.push(
+      `Disputa presencial${local ? ` em ${local}` : ''}: exige representante na sessão.`,
+    );
+  if (srp) atencao.push('A ata de registro de preços não obriga o órgão a comprar tudo.');
+  for (const [padrao, frase] of [
+    [/amostra/i, 'Amostra'],
+    [/garantia/i, 'Garantia'],
+    [/entrega/i, 'Entrega'],
+    [/pagamento/i, 'Pagamento'],
+  ] as const) {
+    const achado = fato(padrao);
+    if (achado && texto(achado.valor))
+      atencao.push(
+        `${frase}: ${texto(achado.valor)}${achado.pagina ? ` (pág. ${texto(achado.pagina)})` : ''}.`,
+      );
+  }
+  for (const alerta of alertas)
+    if (!atencao.some((a) => a.includes(alerta.slice(0, 30)))) atencao.push(alerta);
+
+  const necessario: string[] = [];
+  if (exigencias.length) {
+    necessario.push(
+      `${exigencias.length} exigências de documentação. As principais: ${exigencias.slice(0, 5).join('; ')}.`,
+    );
+  }
+  const validade = fato(/validade/i);
+  if (validade && texto(validade.valor))
+    necessario.push(`Proposta com validade de ${texto(validade.valor)}.`);
+  if (presencial)
+    necessario.push('Procuração ou carta de credenciamento do representante para a sessão.');
+  if (fato(/amostra/i)) necessario.push('Amostras prontas no prazo pedido pelo edital.');
+
+  const agir: string[] = [];
+  if (totais.some((t) => t.total > 0)) {
+    agir.push(
+      'Faça a cotação dos itens que mais pesam (lista abaixo) e veja a margem antes de decidir.',
+    );
+  }
+  if (exigencias.length)
+    agir.push('Separe e confira a validade das certidões e atestados exigidos.');
+  if (dias !== null && dias > 3) {
+    agir.push(
+      'Se algo estiver confuso ou restringir a disputa, peça esclarecimento até 3 dias úteis antes da abertura.',
+    );
+  }
+  if (presencial) agir.push('Defina quem vai à sessão e leve os documentos de credenciamento.');
+  agir.push('Salve no pipeline para acompanhar prazos e tarefas.');
+
+  const maiores = totais
+    .filter((t) => t.total > 0)
+    .slice(0, 5)
+    .map((t) => {
+      const parte = somaItens > 0 ? Math.round((t.total / somaItens) * 100) : null;
+      return `Item ${texto(t.item.numero)}: ${texto(t.item.descricao).slice(0, 70)} — ${real(t.total)}${parte ? ` (${parte}%)` : ''}`;
+    });
+
+  const concorrencia = doOrgao.slice(0, 3).map((c) => {
+    const contratos = numero(c.vitorias);
+    const total = numero(c.valor_contratos);
+    return `${texto(c.nome)}${contratos ? ` — ${contratos} contratos` : ''}${total ? `, ${real(total)}` : ''}`;
+  });
+
+  let principal: string | null = null;
+  if (dias !== null && dias < 0)
+    principal = 'A abertura já passou: verifique se ainda há fase em andamento.';
+  else if (dias !== null && dias < 5)
+    principal = `Corra: a abertura é em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`;
+  else if (presencial)
+    principal = `Só vale se a empresa puder estar na sessão presencial${local ? ` em ${local}` : ''}.`;
+  else if (maiores.length && somaItens > 0 && totais[0]!.total / somaItens >= 0.3)
+    principal = `Um item concentra boa parte do valor: ${maiores[0]}.`;
+  else if (valor)
+    principal = `Oportunidade de ${real(valor)}: escolha os itens com margem e confira a documentação.`;
+
+  const linhas: (string | number | null)[][] = [
+    ['Ponto mais importante', principal],
+    ['Pontos fortes', marcadores(fortes)],
+    ['O que chama atenção', marcadores(atencao)],
+    ['O que é necessário', marcadores(necessario)],
+    ['Como agir', agir.length ? agir.map((passo, i) => `${i + 1}. ${passo}`).join('\n') : null],
+    ['Onde está o valor', marcadores(maiores)],
+    ['Quem mais vende para o órgão', marcadores(concorrencia)],
+  ].filter((linha) => linha[1] !== null && linha[1] !== '');
+  return linhas.length
+    ? { nome: 'Análise da oportunidade', cabecalho: ['Tópico', 'Análise'], linhas }
+    : null;
+}
+
+/** Monta o dossiê a partir das respostas das rotas do edital, só com o que ajuda a decidir. */
 export function montarDossie(
   editalId: string,
   fontes: FontesDossie,
@@ -203,19 +460,149 @@ export function montarDossie(
   if (!objeto(fontes.edital) || !objeto(fontes.edital.edital)) return null;
   const edital = fontes.edital.edital;
   const secoes: SecaoDossie[] = [];
-  const resumo = ficha('Resumo', edital);
-  if (resumo) secoes.push(resumo);
-  const itens = tabela('Itens', Array.isArray(fontes.edital.itens) ? fontes.edital.itens : []);
-  if (itens) secoes.push(itens);
-  const documentos = tabela(
-    'Documentos publicados',
-    Array.isArray(fontes.edital.documentos) ? fontes.edital.documentos : [],
+  const add = (secao: SecaoDossie | null) => {
+    if (secao) secoes.push(secao);
+  };
+
+  add(analiseDaOportunidade(fontes, agora));
+
+  const resumo = CAMPOS_RESUMO.map(([chave, titulo]) => [titulo, celula(edital[chave])]).filter(
+    (linha) => linha[1] !== null,
+  ) as (string | number | null)[][];
+  if (resumo.length) secoes.push({ nome: 'Resumo', cabecalho: ['Campo', 'Valor'], linhas: resumo });
+
+  add(
+    tabelaEscolhida(
+      'Itens',
+      fontes.edital.itens,
+      [
+        ['numero', 'Item'],
+        ['descricao', 'Descrição'],
+        ['unidade', 'Unidade'],
+        ['quantidade', 'Quantidade'],
+        ['valor_unitario_estimado', 'Valor unitário estimado'],
+        ['valor_total_item', 'Valor total estimado'],
+        ['beneficio', 'Benefício'],
+        ['situacao_item', 'Situação'],
+      ],
+      (item) => {
+        const q = typeof item.quantidade === 'number' ? item.quantidade : Number(item.quantidade);
+        const v =
+          typeof item.valor_unitario_estimado === 'number'
+            ? item.valor_unitario_estimado
+            : Number(item.valor_unitario_estimado);
+        return Number.isFinite(q) && Number.isFinite(v) && q > 0 && v > 0
+          ? { valor_total_item: Math.round(q * v * 100) / 100 }
+          : {};
+      },
+    ),
   );
-  if (documentos) secoes.push(documentos);
-  for (const extra of fontes.extras) {
-    if (objeto(extra.resposta) && 'error' in extra.resposta) continue;
-    secoes.push(...secoesDe(extra.nome, extra.resposta));
+
+  add(
+    tabelaEscolhida('Documentos publicados', fontes.edital.documentos, [
+      ['tipo', 'Tipo'],
+      ['nome_arquivo', 'Documento'],
+      ['titulo', 'Documento'],
+      ['url', 'Link'],
+    ]),
+  );
+
+  const doc = lista(resposta(fontes, 'Documentação técnica'), 'documentacao');
+  const grupos = lista(doc, 'grupos');
+  const exigencias = Array.isArray(grupos)
+    ? grupos
+        .filter(objeto)
+        .flatMap((grupo) =>
+          (Array.isArray(grupo.exigencias) ? grupo.exigencias : [])
+            .filter(objeto)
+            .map((exigencia) => ({ ...exigencia, grupo_titulo: grupo.titulo })),
+        )
+    : [];
+  add(
+    tabelaEscolhida('Documentação exigida', exigencias, [
+      ['grupo_titulo', 'Etapa'],
+      ['titulo', 'Exigência'],
+      ['detalhe', 'O que fazer'],
+      ['base', 'Base'],
+    ]),
+  );
+
+  const leitura = resposta(fontes, 'Leitura do edital');
+  add(
+    tabelaEscolhida('Pontos do edital', lista(leitura, 'fatos'), [
+      ['rotulo', 'Assunto'],
+      ['valor', 'O que diz'],
+      ['pagina', 'Página'],
+      ['documento', 'Documento'],
+    ]),
+  );
+
+  const alertas = [
+    ...(Array.isArray(lista(leitura, 'alertas')) ? (lista(leitura, 'alertas') as unknown[]) : [])
+      .filter(objeto)
+      .map((alerta) => alerta.texto),
+    ...(Array.isArray(lista(doc, 'pontos_de_atencao'))
+      ? (lista(doc, 'pontos_de_atencao') as unknown[])
+      : []),
+  ]
+    .filter((texto): texto is string => typeof texto === 'string' && texto.trim() !== '')
+    .map((texto) => ({ texto }));
+  add(tabelaEscolhida('Alertas e pontos de atenção', alertas, [['texto', 'Atenção']]));
+
+  const precos = resposta(fontes, 'Preços pagos');
+  const itensComPreco = lista(precos, 'itens');
+  if (Array.isArray(itensComPreco) && itensComPreco.length) {
+    add(secoesDe('Preços pagos', itensComPreco)[0] ?? null);
   }
+
+  const concorrentes = resposta(fontes, 'Concorrentes');
+  add(
+    tabelaEscolhida('Vencedores neste edital', lista(concorrentes, 'neste_edital', 'vencedores'), [
+      ['nome', 'Empresa'],
+      ['cnpj', 'CNPJ'],
+      ['itens', 'Itens'],
+      ['valor', 'Valor'],
+    ]),
+  );
+  add(
+    tabelaEscolhida('Quem mais vende para este órgão', lista(concorrentes, 'do_orgao'), [
+      ['nome', 'Empresa'],
+      ['cnpj', 'CNPJ'],
+      ['vitorias', 'Contratos'],
+      ['valor_contratos', 'Valor contratado'],
+      ['ultima_data', 'Último contrato'],
+    ]),
+  );
+  for (const [chave, nome] of [
+    ['similares', 'Quem vence compras parecidas'],
+    ['dos_itens', 'Quem vende estes itens'],
+  ] as const) {
+    const encontrada = lista(concorrentes, chave);
+    if (Array.isArray(encontrada) && encontrada.length) add(secoesDe(nome, encontrada)[0] ?? null);
+  }
+
+  const resultados = lista(resposta(fontes, 'Resultados'), 'itens');
+  add(
+    tabelaEscolhida(
+      'Resultados por item',
+      Array.isArray(resultados) ? resultados.filter((item) => objeto(item) && item.resultado) : [],
+      [
+        ['numero', 'Item'],
+        ['descricao', 'Descrição'],
+        ['vencedor', 'Vencedor'],
+        ['valor_homologado', 'Valor homologado'],
+        ['estado_resultado', 'Situação'],
+      ],
+      (item) => {
+        const r = objeto(item.resultado) ? item.resultado : {};
+        return {
+          vencedor: r.fornecedor ?? r.nome_fornecedor ?? r.vencedor ?? null,
+          valor_homologado: r.valor_unitario_homologado ?? r.valor_homologado ?? r.valor ?? null,
+        };
+      },
+    ),
+  );
+
   const titulo =
     typeof edital.titulo === 'string' && edital.titulo.trim()
       ? edital.titulo.trim()
@@ -239,7 +626,9 @@ export function planilhaDoDossie(dossie: Dossie): WorkbookSheet[] {
       indice === 0
         ? [['Edital', dossie.titulo], ['Gerado em', celula(dossie.gerado_em)], ...secao.linhas]
         : secao.linhas,
-    larguras: secao.cabecalho.map((_, coluna) => (indice === 0 && coluna === 1 ? 90 : 22)),
+    larguras: secao.cabecalho.map((_, coluna) =>
+      secao.cabecalho.length === 2 ? (coluna === 1 ? 100 : 28) : 22,
+    ),
   }));
 }
 

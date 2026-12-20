@@ -2106,3 +2106,50 @@
     background: #fff !important;
   }
 }
+
+/* Hexa mais limpo: título curto, resumo do dia recolhido, aviso discreto e minimizar compacto. */
+.ana-titulo {
+  display: grid;
+  line-height: 1.15;
+}
+.ana-titulo small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.ana-resumo-dobra {
+  margin: 0 0 0.4rem;
+}
+.ana-resumo-dobra > summary {
+  color: #3f3fa8;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  list-style: none;
+  padding: 0.35rem 0.1rem;
+}
+.ana-resumo-dobra > summary::-webkit-details-marker {
+  display: none;
+}
+.ana-resumo-dobra > summary::before {
+  content: '▸ ';
+}
+.ana-resumo-dobra[open] > summary::before {
+  content: '▾ ';
+}
+.ana-nota-curta {
+  color: #7a82a1;
+  font-size: 0.68rem;
+  margin: 0.15rem 0 0;
+  text-align: center;
+}
+.ana-widget .ana-fab.ana-fab-aberto {
+  align-items: center;
+  display: inline-flex;
+  font-size: 1.15rem;
+  height: 2.4rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  width: 2.4rem;
+}
