@@ -12,6 +12,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
 
 from .ana import AnaService, AnaSession, InMemoryConversationStore, InMemoryToolCallAuditor
 from .auth import AuthDependency
@@ -155,6 +156,24 @@ def ana_diagnostico(auth: AuthDependency) -> dict[str, str]:
         raise HTTPException(status_code=503, detail="llm_unavailable") from error
     if texto is None:
         raise HTTPException(status_code=409, detail="perfil_nao_respondido")
+    return {"texto": texto}
+
+
+class AnaliseEditalBody(BaseModel):
+    edital_id: UUID
+
+
+@app.post("/ana/analise-edital")
+def ana_analise_edital(body: AnaliseEditalBody, auth: AuthDependency) -> dict[str, str]:
+    _guard_rate(auth.tenant_id, auth.user_id)
+    _consume_usage(auth.tenant_id, auth.user_id, "analise_edital", 1)
+    session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
+    try:
+        texto = ana.analise_edital(session, str(body.edital_id))
+    except LLMProviderError as error:
+        raise HTTPException(status_code=503, detail="llm_unavailable") from error
+    if texto is None:
+        raise HTTPException(status_code=404, detail="edital_nao_encontrado")
     return {"texto": texto}
 
 

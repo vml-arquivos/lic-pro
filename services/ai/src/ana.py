@@ -20,6 +20,34 @@ from .reader import AnalysisStore
 
 logger = logging.getLogger("ana")
 
+_CAMPOS_ITEM = (
+    "numero",
+    "descricao",
+    "quantidade",
+    "unidade",
+    "valor_unitario_estimado",
+    "catmat_catser",
+    "beneficio",
+    "situacao_item",
+)
+
+
+def _enxugar(valor: Any, max_lista: int, profundidade: int = 0) -> Any:
+    """Corta listas e textos longos para o que vai ao modelo caber e continuar legível."""
+    if profundidade > 5:
+        return None
+    if isinstance(valor, dict):
+        return {
+            chave: _enxugar(item, max_lista, profundidade + 1)
+            for chave, item in valor.items()
+            if item not in (None, "", [], {}) and chave not in {"dados", "fonte", "fontes", "link", "url"}
+        }
+    if isinstance(valor, list):
+        return [_enxugar(item, max_lista, profundidade + 1) for item in valor[:max_lista]]
+    if isinstance(valor, str):
+        return valor if len(valor) <= 400 else valor[:400] + "…"
+    return valor
+
 
 class ReadOnlyTool(Protocol):
     name: str
@@ -349,6 +377,86 @@ class AnaService:
             + "; ".join(recomendacoes)
         )
         return cast(Callable[..., str], complete_chat)(system=system, messages=[{"role": "user", "content": prompt}])
+
+    # ----- análise completa de um edital -----
+
+    def analise_edital(self, session: AnaSession, edital_id: str) -> str | None:
+        """Parecer do Hexa juntando tudo o que o sistema sabe de um edital.
+
+        Lê, com o token da pessoa, a ficha e os itens, a leitura dos documentos, a documentação
+        técnica, os preços pagos, os concorrentes e os resultados. Devolve None se o edital não
+        existir para essa conta.
+        """
+        if not session.token:
+            return None
+        base = f"/editais/{edital_id}"
+
+        def ler(caminho: str) -> Any | None:
+            return self.core.get(session.token, session.acting_as, caminho)
+
+        ficha = ler(base)
+        if not isinstance(ficha, dict) or not isinstance(ficha.get("edital"), dict):
+            return None
+        dados: dict[str, Any] = {
+            "edital": _enxugar(ficha.get("edital"), 12),
+            "itens": [
+                {chave: item.get(chave) for chave in _CAMPOS_ITEM if item.get(chave) not in (None, "")}
+                for item in (ficha.get("itens") or [])[:80]
+                if isinstance(item, dict)
+            ],
+            "total_de_itens": len(ficha.get("itens") or []),
+            "documentos_publicados": [
+                str(doc.get("titulo") or doc.get("nome") or doc.get("tipo"))
+                for doc in (ficha.get("documentos") or [])[:15]
+                if isinstance(doc, dict)
+            ],
+        }
+        for chave, caminho in (
+            ("leitura_dos_documentos", f"{base}/leitura"),
+            ("documentacao_tecnica", f"{base}/documentacao-tecnica"),
+            ("precos_pagos", f"{base}/historico-precos"),
+            ("concorrentes", f"{base}/concorrentes"),
+            ("resultados", f"{base}/resultados"),
+        ):
+            resposta = ler(caminho)
+            if isinstance(resposta, dict) and not resposta.get("error"):
+                dados[chave] = _enxugar(resposta, 10)
+        perfil = ler("/me/perfil-empresa")
+        if isinstance(perfil, dict) and isinstance(perfil.get("perfil"), dict):
+            dados["perfil_da_empresa"] = _enxugar(perfil["perfil"], 8)
+
+        texto_dados = json.dumps(dados, ensure_ascii=False, default=str)[:60_000]
+        complete_chat = getattr(self.llm_provider, "complete_chat", None)
+        if not callable(complete_chat):
+            return (
+                "A análise completa precisa da IA ligada. Enquanto isso, confira na página os itens, "
+                "a documentação técnica, os preços pagos e os concorrentes deste edital."
+            )
+        system = (
+            "Você é o Hexa, consultor sênior de licitações do LicitAI Pro, com muita prática em Lei 14.133/2021, "
+            "pregão eletrônico, habilitação, formação de preço e análise de concorrência. Escreva em português do "
+            "Brasil, como um consultor experiente falando com o dono da empresa: direto, claro e útil. "
+            "Use só os dados fornecidos para fatos deste edital (prazos, valores, itens, exigências, concorrentes); "
+            "se algo não estiver nos dados, diga que não foi encontrado e onde conferir. Conhecimento geral de "
+            "licitações pode ser usado como orientação, deixando claro que é orientação. Não dê conclusão "
+            "jurídica nem garanta vitória. Cite a página quando o dado vier da leitura dos documentos. "
+            "Escreva em texto simples, sem markdown (nada de asteriscos ou #): títulos curtos em linhas próprias e "
+            "listas com • ou números. Estrutura: "
+            "1) Em resumo (3 a 4 linhas: o que é, quanto vale, quando é a disputa e sua recomendação: vale "
+            "investir tempo, vale com cuidado, ou melhor não); "
+            "2) Prazos e datas; "
+            "3) O que vão exigir (habilitação, qualificação técnica, amostra, garantia, visita) e o que é mais "
+            "difícil; "
+            "4) Itens e preço: os itens que mais pesam no valor, como o estimado se compara aos preços pagos em "
+            "outras compras, onde há margem e onde há risco de preço inexequível; "
+            "5) Concorrência: quem costuma vencer compras parecidas e deste órgão, quantas vezes e por quanto; "
+            "6) Riscos e pontos de atenção (entrega, pagamento, penalidades, exclusividade ME/EPP); "
+            "7) Próximos passos práticos, em ordem, dentro do LicitAI Pro e no portal."
+        )
+        return cast(Callable[..., str], complete_chat)(
+            system=system,
+            messages=[{"role": "user", "content": f"Dados do edital (JSON):\n{texto_dados}"}],
+        )
 
     # ----- agente: o modelo escolhe as consultas (somente leitura) -----
 

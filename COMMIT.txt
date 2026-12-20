@@ -1,9 +1,12 @@
 Resumo:
-Corrige Hexa (login sem emissor/público), PNCP com www e Hexa mais humana
+Hexa funcionando (permissão no banco), edital enxuto, análise completa com IA e app (PWA)
 
 Descrição:
-- Login: o core-api passava issuer/audience, que o @fastify/jwt 9 ignora; o token saía sem iss/aud e o serviço de IA recusava toda sessão (invalid_session_token). Agora usa iss/aud. Teste novo garante os dois no token.
-- PNCP: desde 19/12 o certificado do PNCP só vale para www.pncp.gov.br. Endereços padrão do core-api passam a usar www, e o download de documentos do edital troca pncp.gov.br por www.pncp.gov.br. Isso fazia falhar coleta de editais, concorrência, itens, preços e leitura de edital.
-- Hexa: regras de conversa reescritas: consultor experiente, explica conhecimento geral de licitações (sem inventar dados da conta), proativo nos alertas, tamanho de resposta adequado.
-- Inclui tudo do out55 (agente Hexa com Gemini, relatório de diagnóstico, novo site, blog e documentos jurídicos).
-- Sem migration nova.
+- Migration 0046: o serviço de IA usa o usuário licite_core em produção, que só lia as tabelas da IA; toda pergunta ao Hexa dava 500 (permission denied for table cotas_ia). Agora o licite_core tem as mesmas permissões do licite_ai nessas tabelas; RLS por empresa continua.
+- Itens do edital: resumo (quantidade, total estimado, ME/EPP, com código), busca, filtros (todos, maior valor, ME/EPP) e tabela compacta com os 5 primeiros; "Ver todos" abre o restante numa área com rolagem própria e cabeçalho fixo. Mostra valor unitário e total de cada item.
+- Ficha do edital: dados principais à vista, o resto em "Ver ficha completa".
+- Concorrentes: 5 por lista, com "Ver todos".
+- Análise completa com IA: novo bloco no edital (POST /api/ana/analise-edital -> ai /ana/analise-edital) que cruza ficha, itens, leitura dos documentos, documentação técnica, preços pagos, concorrentes, resultados e perfil da empresa num parecer.
+- PWA: ícones, manifesto por painel (/app.webmanifest), service worker que nunca guarda dados (/api) nem telas, página offline e convite para instalar no celular.
+- Abas do edital em uma linha com rolagem no celular.
+- Inclui tudo do out56. Migration nova: 0046 (rodar o licite-migrate).

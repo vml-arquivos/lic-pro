@@ -40,3 +40,13 @@
 .rd-duas .ui-kpis {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.rd-ficha-completa {
+  margin-top: 0.5rem;
+}
+.rd-ficha-completa > summary {
+  color: var(--lc-primary-strong, #3b34c4);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}

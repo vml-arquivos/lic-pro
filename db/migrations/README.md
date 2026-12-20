@@ -143,3 +143,10 @@ herda. Só acrescenta colunas; nada existente muda.
 A 0041 trocou o nome antigo pelo intermediário nos textos já gravados no banco (planos, turmas e
 nome da conta da plataforma). A 0045 troca qualquer um dos dois nomes anteriores por "LicitAI Pro".
 Só atualiza nomes; códigos e endereços internos não mudam.
+
+## 0046 — Hexa com o usuário do core-api
+
+Em produção o serviço de IA usa o mesmo usuário de banco do core-api (`licite_core`). A 0046 dá a
+esse usuário as permissões que o `licite_ai` tem nas tabelas da IA (uso e cota, conversas,
+mensagens, trechos e análises). Sem ela, toda pergunta ao Hexa falhava com
+`permission denied for table cotas_ia`. O RLS por empresa continua valendo.

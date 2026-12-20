@@ -407,19 +407,24 @@ export function PrecosDoEdital({
   );
 }
 
+/** Empresas à vista em cada lista; o resto abre no botão. */
+const CONCORRENTES_A_VISTA = 5;
+
 function ListaDeConcorrentes({
   titulo,
   ajuda,
   lista,
   vazio,
 }: Readonly<{ titulo: string; ajuda?: string | undefined; lista: Concorrente[]; vazio: string }>) {
+  const [todos, setTodos] = useState(false);
+  const visiveis = todos ? lista : lista.slice(0, CONCORRENTES_A_VISTA);
   return (
     <section className="mk-grupo">
       <h4>{titulo}</h4>
       {ajuda ? <p className="mk-ajuda">{ajuda}</p> : null}
       {lista.length ? (
         <ol className="mk-concorrentes">
-          {lista.map((empresa) => (
+          {visiveis.map((empresa) => (
             <li key={empresa.chave} className="mk-item">
               <div className="mk-item-topo">
                 <strong>{empresa.nome}</strong>
@@ -468,6 +473,11 @@ function ListaDeConcorrentes({
         </ol>
       ) : vazio ? (
         <p className="mk-vazio">{vazio}</p>
+      ) : null}
+      {lista.length > CONCORRENTES_A_VISTA ? (
+        <button type="button" className="mk-mais" onClick={() => setTodos((valor) => !valor)}>
+          {todos ? 'Mostrar menos' : `Ver todos os ${lista.length}`}
+        </button>
       ) : null}
     </section>
   );

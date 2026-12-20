@@ -25,6 +25,11 @@ export default async function EditalDetailPage({ params }: DetailPageProps) {
         <a className="tab active" href="#ficha">
           Ficha
         </a>
+        {session ? (
+          <a className="tab" href="#analise-ia">
+            Análise IA
+          </a>
+        ) : null}
         <a className="tab" href="#itens">
           Itens
         </a>

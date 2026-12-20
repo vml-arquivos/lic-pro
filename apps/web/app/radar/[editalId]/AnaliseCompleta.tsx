@@ -1,0 +1,123 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+const ERROS: Record<number, string> = {
+  401: 'Sua sessão expirou. Entre de novo para pedir a análise.',
+  404: 'Não encontramos este edital na sua conta.',
+  429: 'O limite de uso da IA deste mês foi atingido. Ele renova no próximo mês.',
+  503: 'A IA está indisponível agora. Tente de novo em alguns minutos.',
+};
+
+type Guardada = { texto: string; gerada_em: string };
+
+const chave = (editalId: string) => `lc-analise-ia:${editalId}`;
+
+function lerGuardada(editalId: string): Guardada | null {
+  try {
+    const bruto = window.sessionStorage.getItem(chave(editalId));
+    return bruto ? (JSON.parse(bruto) as Guardada) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parecer do Hexa sobre o edital inteiro: ficha, itens, leitura dos documentos, preços pagos,
+ * concorrentes e resultados. Fica guardado nesta aba do navegador até ser gerado de novo.
+ */
+export function AnaliseCompleta({ editalId }: Readonly<{ editalId: string }>) {
+  const [analise, setAnalise] = useState<Guardada | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aberta, setAberta] = useState(true);
+
+  useEffect(() => {
+    setAnalise(lerGuardada(editalId));
+  }, [editalId]);
+
+  async function gerar() {
+    setOcupado(true);
+    setErro(null);
+    try {
+      const resposta = await fetch('/api/ana/analise-edital', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ edital_id: editalId }),
+      });
+      if (!resposta.ok) {
+        setErro(ERROS[resposta.status] ?? 'Não foi possível gerar a análise agora.');
+        return;
+      }
+      const dados = (await resposta.json()) as { texto?: string };
+      if (!dados.texto) {
+        setErro('A IA não devolveu a análise. Tente de novo.');
+        return;
+      }
+      const nova = { texto: dados.texto, gerada_em: new Date().toISOString() };
+      setAnalise(nova);
+      setAberta(true);
+      try {
+        window.sessionStorage.setItem(chave(editalId), JSON.stringify(nova));
+      } catch {
+        // Sem armazenamento: a análise vale só enquanto a página estiver aberta.
+      }
+    } catch {
+      setErro('Não foi possível gerar a análise agora.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section id="analise-ia" className="detail-card ai-analise">
+      <div className="ai-analise-topo">
+        <div>
+          <h2>Análise completa com IA</h2>
+          <p>
+            O Hexa cruza a ficha, os itens, os documentos lidos, os preços pagos e os concorrentes e
+            diz se vale a pena, o que vão exigir e onde estão os riscos.
+          </p>
+        </div>
+        <button type="button" className="ui-btn" disabled={ocupado} onClick={() => void gerar()}>
+          {ocupado ? 'Analisando…' : analise ? 'Gerar de novo' : 'Gerar análise completa'}
+        </button>
+      </div>
+      {ocupado ? (
+        <p className="ai-analise-espera" role="status">
+          Lendo tudo o que temos deste edital. Isso leva de 20 a 60 segundos.
+        </p>
+      ) : null}
+      {erro ? (
+        <p className="ai-analise-erro" role="alert">
+          {erro}
+        </p>
+      ) : null}
+      {analise ? (
+        <>
+          <button
+            type="button"
+            className="ai-analise-alternar"
+            aria-expanded={aberta}
+            onClick={() => setAberta((valor) => !valor)}
+          >
+            {aberta ? 'Recolher análise' : 'Abrir análise'}
+            <small>
+              {' '}
+              · gerada às{' '}
+              {new Date(analise.gerada_em).toLocaleTimeString('pt-BR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </small>
+          </button>
+          {aberta ? <div className="ai-analise-texto">{analise.texto}</div> : null}
+          <p className="ai-analise-nota">
+            Gerada por IA a partir dos dados públicos deste edital. Confira no edital oficial antes
+            de decidir. Não é parecer jurídico.
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}

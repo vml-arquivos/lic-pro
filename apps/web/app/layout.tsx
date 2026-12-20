@@ -8,6 +8,7 @@ import { getSessionResult } from '../lib/session';
 import { AnaWidget } from './ana/AnaWidget';
 import { AppShell } from './AppShell';
 import { WrongPanel } from './WrongPanel';
+import { InstalarApp } from './components/InstalarApp';
 import { ProtecaoDeCodigo } from './components/ProtecaoDeCodigo';
 import { SincronizarAoAcessar } from './components/SincronizarAoAcessar';
 import '@fontsource-variable/inter/wght.css';
@@ -28,13 +29,27 @@ export function generateMetadata(): Metadata {
     description:
       'Painéis protegidos, licitações, empresas e Academia para organizar decisões públicas.',
     applicationName: 'LicitAI Pro',
-    manifest: '/site.webmanifest',
+    manifest: '/app.webmanifest',
+    icons: {
+      icon: [
+        { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+    },
+    appleWebApp: { capable: true, title: 'LicitAI Pro', statusBarStyle: 'default' },
+    formatDetection: { telephone: false },
     // Painéis com endereço próprio são áreas de trabalho: não entram em buscadores.
     ...(panel ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
-export const viewport: Viewport = { themeColor: '#4f46e5' };
+export const viewport: Viewport = {
+  themeColor: '#4f46e5',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 /** Atalhos para os outros painéis (só a equipe, e só com endereços próprios configurados). */
 function painelLinks(
@@ -82,6 +97,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ProtecaoDeCodigo />
         {session ? <AnaWidget /> : null}
         {session ? <SincronizarAoAcessar /> : null}
+        <InstalarApp />
       </body>
     </html>
   );

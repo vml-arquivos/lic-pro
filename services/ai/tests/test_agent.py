@@ -216,3 +216,35 @@ def test_diagnostico_without_profile_or_llm() -> None:
     offline, _ = service(FakeCore({"/me/perfil-empresa": PERFIL}), None)
     texto = offline.diagnostico(AnaSession(role="admin", token="tok"))
     assert texto is not None and "1. Organize as certidões." in texto
+
+
+EDITAL_ID = "2f58e212-bf46-4d30-99ce-02097d4b94e1"
+
+
+def test_analise_edital_junta_tudo_do_edital() -> None:
+    base = f"/editais/{EDITAL_ID}"
+    core = FakeCore(
+        {
+            base: {
+                "edital": {"titulo": "Material de limpeza", "orgao": "Prefeitura", "dados": {"x": 1}},
+                "itens": [{"numero": "1", "descricao": "Detergente", "quantidade": 10, "id": "i1"}],
+                "documentos": [{"titulo": "Edital"}],
+            },
+            f"{base}/leitura": {"fatos": [{"id": "prazo", "valor": "10 dias", "pagina": 3}]},
+            f"{base}/historico-precos": {"resumo": {"comparados": 1}},
+            f"{base}/concorrentes": {"do_orgao": [{"nome": "Empresa A", "vitorias": 4}]},
+            f"{base}/resultados": {"error": "itens_nao_coletados"},
+        }
+    )
+    provider = ChatProvider()
+    ana, _ = service(core, provider)
+    assert ana.analise_edital(AnaSession(role="admin", token="tok"), EDITAL_ID) == "Relatório."
+    assert "Detergente" in provider.prompt and "Empresa A" in provider.prompt and "10 dias" in provider.prompt
+    assert "itens_nao_coletados" not in provider.prompt and '"dados"' not in provider.prompt
+    assert "i1" not in provider.prompt
+
+
+def test_analise_edital_inexistente_ou_sem_sessao() -> None:
+    ana, _ = service(FakeCore({}), ChatProvider())
+    assert ana.analise_edital(AnaSession(role="admin", token="tok"), EDITAL_ID) is None
+    assert ana.analise_edital(AnaSession(role="admin"), EDITAL_ID) is None

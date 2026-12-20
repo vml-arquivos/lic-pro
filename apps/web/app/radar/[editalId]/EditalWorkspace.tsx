@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { errorText, send } from '../../../lib/api';
 import { Badge } from '../../components/ui';
 import { brl, deadlineInfo, portalDoEdital } from '../radar-lib';
+import { AnaliseCompleta } from './AnaliseCompleta';
 import { DocumentacaoTecnica } from './DocumentacaoTecnica';
 import './documentacao.css';
 import './ficha.css';
 import { DadosDoEdital, DocumentosDoEdital, useLeitura } from './LeituraDoEdital';
+import { ItensDoEdital } from './ItensDoEdital';
+import './itens.css';
 import { ConcorrentesDoEdital, PrecosDoEdital } from './MercadoDoEdital';
 import { ValoresFechados } from './ValoresFechados';
 
@@ -72,6 +75,7 @@ type Item = {
   descricao: string;
   unidade?: string | null;
   quantidade?: number | string | null;
+  valor_unitario_estimado?: number | string | null;
   catmat_catser?: string | null;
   beneficio?: string | null;
   situacao_item?: string | null;
@@ -129,6 +133,20 @@ const FIELD_LABELS: Record<string, string> = {
   modalidade: 'Modalidade',
   titulo: 'Objeto',
 };
+
+/** Dados da ficha sempre à vista; o resto fica em "Ver ficha completa". */
+const FATOS_PRINCIPAIS = [
+  'Órgão',
+  'Município',
+  'Modalidade',
+  'Número da compra',
+  'Abertura das propostas',
+  'Encerramento das propostas',
+  'Critério de julgamento',
+  'Valor estimado',
+  'Valor homologado',
+  'Situação',
+];
 
 function simNao(valor: boolean | null | undefined): string | null {
   return valor === null || valor === undefined ? null : valor ? 'Sim' : 'Não';
@@ -410,8 +428,8 @@ export function EditalWorkspace({
             ) : null}
           </p>
         ) : null}
-        <dl className="rd-facts">
-          {(
+        {(() => {
+          const fatos = (
             [
               // Em cima: fonte, edital e datas. A descrição da licitação vem logo abaixo desta ficha.
               ['Fonte', portal?.nome ?? edital.sistema_origem ?? edital.fonte],
@@ -443,15 +461,31 @@ export function EditalWorkspace({
               ['Valor estimado', brl(edital.valor_estimado)],
               ['Valor homologado', edital.valor_homologado ? brl(edital.valor_homologado) : null],
             ] as Array<[string, string | null | undefined]>
-          )
-            .filter(([, value]) => value && value !== '—')
-            .map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-        </dl>
+          ).filter(([, value]) => value && value !== '—');
+          const principais = new Set(FATOS_PRINCIPAIS);
+          const mostrar = (lista: typeof fatos) => (
+            <dl className="rd-facts">
+              {lista.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          );
+          const demais = fatos.filter(([label]) => !principais.has(label));
+          return (
+            <>
+              {mostrar(fatos.filter(([label]) => principais.has(label)))}
+              {demais.length ? (
+                <details className="rd-ficha-completa">
+                  <summary>Ver ficha completa ({demais.length} dados)</summary>
+                  {mostrar(demais)}
+                </details>
+              ) : null}
+            </>
+          );
+        })()}
         {edital.informacao_complementar ? (
           <>
             <h3>Informação complementar</h3>
@@ -459,6 +493,7 @@ export function EditalWorkspace({
           </>
         ) : null}
       </section>
+      {signedIn ? <AnaliseCompleta editalId={editalId} /> : null}
       <section id="itens" className="detail-card">
         <div className="detail-summary">
           <div>
@@ -573,31 +608,7 @@ export function EditalWorkspace({
             </button>
           </p>
         ) : null}
-        {detail.itens.length ? (
-          <ul className="item-list">
-            {detail.itens.map((item) => (
-              <li key={item.id}>
-                <strong>{item.numero}</strong>
-                <span>{item.descricao}</span>
-                <small>
-                  {item.quantidade ?? '—'} {item.unidade ?? ''} ·{' '}
-                  {item.catmat_catser ?? 'CATMAT/CATSER não informado'}
-                  {item.beneficio ? ` · ${item.beneficio}` : ''}
-                  {signedIn && item.catmat_catser && /^\d{4,9}$/.test(item.catmat_catser) ? (
-                    <>
-                      {' · '}
-                      <Link href={`/precos?catmat=${item.catmat_catser}`}>
-                        ver preços praticados
-                      </Link>
-                    </>
-                  ) : null}
-                </small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Nenhum item normalizado ainda.</p>
-        )}
+        <ItensDoEdital itens={detail.itens} verPrecos={signedIn} />
         {signedIn && detail.edital.fonte === 'pncp' && detail.itens.length ? (
           <ValoresFechados editalId={editalId} />
         ) : null}
