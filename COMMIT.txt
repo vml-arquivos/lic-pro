@@ -1,14 +1,15 @@
 Resumo:
-IA pela Vertex AI (conta pós-paga do Google Cloud) + Hexa funcionando (permissão no banco), edital enxuto, análise completa com IA e app (PWA)
+Hexa copiloto: analisa o edital da tela, escreve documentos e relatórios, ações rápidas, Copiar/Baixar para Word, horário de Brasília e app (PWA) com convite de instalação no iPhone, iPad e Android
 
 Descrição:
-- IA: novo provedor `vertex` (LLM_PROVIDER/EMBEDDING_PROVIDER=vertex) que usa o Gemini pela Vertex AI (Agent Platform API) com conta de serviço; cobrança na conta pós-paga do Google Cloud. Token de 1 h renovado sozinho. Variáveis: VERTEX_PROJECT_ID, VERTEX_CREDENTIALS_JSON, VERTEX_LOCATION, VERTEX_EMBEDDING_LOCATION. Provedor gemini continua igual.
-- Edital: grupos da documentação técnica dobráveis (título e contagem à vista) e campo de anotação alinhado.
-- Migration 0046: o serviço de IA usa o usuário licite_core em produção, que só lia as tabelas da IA; toda pergunta ao Hexa dava 500 (permission denied for table cotas_ia). Agora o licite_core tem as mesmas permissões do licite_ai nessas tabelas; RLS por empresa continua.
-- Itens do edital: resumo (quantidade, total estimado, ME/EPP, com código), busca, filtros (todos, maior valor, ME/EPP) e tabela compacta com os 5 primeiros; "Ver todos" abre o restante numa área com rolagem própria e cabeçalho fixo. Mostra valor unitário e total de cada item.
-- Ficha do edital: dados principais à vista, o resto em "Ver ficha completa".
-- Concorrentes: 5 por lista, com "Ver todos".
-- Análise completa com IA: novo bloco no edital (POST /api/ana/analise-edital -> ai /ana/analise-edital) que cruza ficha, itens, leitura dos documentos, documentação técnica, preços pagos, concorrentes, resultados e perfil da empresa num parecer.
-- PWA: ícones, manifesto por painel (/app.webmanifest), service worker que nunca guarda dados (/api) nem telas, página offline e convite para instalar no celular.
-- Abas do edital em uma linha com rolagem no celular.
-- Inclui tudo do out56. Migration nova: 0046 (rodar o licite-migrate).
+- Hexa (licite-ai): nova consulta detalhes_do_edital, que lê do edital a ficha, os itens, a leitura dos documentos com página, a documentação técnica, os preços pagos, os concorrentes e os resultados. São os mesmos dados da análise completa, agora num módulo único (edital_dados.py).
+- Hexa sabe qual edital está aberto na tela: "este edital" passa a ser entendido.
+- Administração: o Hexa agora busca licitações (as mais recentes primeiro) e consulta preços pagos. Continua sem ler os dados de uma empresa.
+- Prompt de copiloto: planeja e cruza consultas (até 8 passos), conclui com recomendação e escreve documentos prontos (pedido de esclarecimento, impugnação, recurso, proposta, declarações, checklist, relatório, plano de ação). Usa [colchetes] no que falta e marca o texto como rascunho para revisar. Continua só lendo: não executa ações no sistema.
+- Datas e horas que vão para a IA são convertidas para o horário de Brasília (antes saía "11:30 UTC").
+- Limite de resposta do modelo passou para 8192 tokens, para pareceres e documentos longos não saírem cortados.
+- Painel (licite-web): ações rápidas da Hexa conforme a tela. No edital: Vale a pena?, Checklist de habilitação, Preço x mercado, Pedido de esclarecimento e Quem disputa. Há também ações para a empresa e para a administração.
+- Painel: enquanto a Hexa pensa, mostra a etapa em que está. Respostas longas ganham os botões Copiar e Baixar para Word (.doc).
+- App (PWA): o convite de instalação reconhece iPad e iPhone em qualquer navegador e mostra o passo a passo. No Android sem instalação automática, aparece o passo a passo pelo menu. "Agora não" esconde por 7 dias, e o convite some depois de instalar.
+- App (PWA): o manifesto passa a permitir girar a tela no tablet. O service worker (v2) mostra uma página de "Sem conexão" quando estiver offline.
+- Sem migration nova. Testes: ai 62, web 26; lint, tipos, formatação e build ok.

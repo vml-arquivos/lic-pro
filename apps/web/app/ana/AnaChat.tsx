@@ -1,13 +1,16 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { AnaLinks, AnaResumo } from './AnaResumo';
+import { AnaAtalhos, AnaMensagem, AnaPensando } from './AnaInterativo';
+import { AnaResumo } from './AnaResumo';
 import { SAUDACAO_ANA, useAnaChat, useAnaContexto } from './useAnaChat';
 
 /** Caixa de conversa aberta na página do Hexa: histórico e campo de pergunta livre. */
 export function AnaChat() {
   const { message, setMessage, messages, loading, askAna } = useAnaChat(SAUDACAO_ANA);
   const contexto = useAnaContexto(true);
+  const pathname = usePathname();
   const end = useRef<HTMLDivElement>(null);
 
   // Vindo de “Perguntar ao Hexa” em outra tela: a pergunta já aparece no campo, sem enviar sozinha.
@@ -24,21 +27,18 @@ export function AnaChat() {
     <section className="ana-box" aria-label="Conversa com o Hexa">
       <div className="ana-box-messages" aria-live="polite">
         {messages.map((item, index) => (
-          <div className={`ana-message ${item.role}`} key={`${item.role}-${index}`}>
-            <small>{item.role === 'usuario' ? 'Você' : 'Hexa'}</small>
-            <p>{item.text}</p>
-            {item.links?.length ? <AnaLinks links={item.links} /> : null}
-          </div>
+          <AnaMensagem item={item} key={`${item.role}-${index}`} />
         ))}
         {contexto && messages.length < 2 ? <AnaResumo contexto={contexto} /> : null}
-        {loading ? (
-          <div className="ana-message assistente">
-            <small>Hexa</small>
-            <p>Um instante…</p>
-          </div>
-        ) : null}
+        {loading ? <AnaPensando /> : null}
         <div ref={end} />
       </div>
+      <AnaAtalhos
+        pathname={pathname}
+        area={contexto?.area}
+        disabled={loading}
+        onEscolher={(pedido) => void askAna(pedido)}
+      />
       <form
         className="ana-box-input"
         onSubmit={(event) => {

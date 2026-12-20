@@ -12,6 +12,11 @@ from typing import Any, Protocol
 from .ingestion import DeterministicEmbeddingProvider, EmbeddingProvider
 from .models import DocumentChunk
 
+# Limite de resposta do modelo. Modelos com raciocínio (como o Gemini 3) contam o raciocínio
+# nesse limite; com pouco espaço, pareceres e documentos longos saíam cortados.
+MAX_SAIDA_TEXTO = 8192
+MAX_SAIDA_AGENTE = 8192
+
 
 class LLMProviderError(RuntimeError):
     """A safe, provider-independent error that never contains credentials."""
@@ -151,9 +156,9 @@ class OpenAICompatibleProvider:
             payload["tools"] = list(tools)
             payload["tool_choice"] = "auto"
         if self.model.startswith("gpt-5"):
-            payload["max_completion_tokens"] = 4096
+            payload["max_completion_tokens"] = MAX_SAIDA_AGENTE
         else:
-            payload["max_tokens"] = 4096
+            payload["max_tokens"] = MAX_SAIDA_AGENTE
         result = _post_json(f"{self.base_url}/chat/completions", self.api_key, payload, self.timeout_seconds)
         try:
             message = result["choices"][0]["message"]
@@ -168,9 +173,9 @@ class OpenAICompatibleProvider:
         if response_format is not None:
             payload["response_format"] = response_format
         if self.model.startswith("gpt-5"):
-            payload["max_completion_tokens"] = 1600
+            payload["max_completion_tokens"] = MAX_SAIDA_TEXTO
         else:
-            payload["max_tokens"] = 1600
+            payload["max_tokens"] = MAX_SAIDA_TEXTO
         result = _post_json(
             f"{self.base_url}/chat/completions",
             self.api_key,

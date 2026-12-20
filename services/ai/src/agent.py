@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .core_client import CoreClient, keywords
+from .edital_dados import coletar_dados_edital, no_horario_de_brasilia
 from .guia import find_guide
 from .models import AnaLink, Evidence
 from .reader import AnalysisStore
@@ -22,6 +23,8 @@ from .reader import AnalysisStore
 logger = logging.getLogger("ana.agent")
 
 MAX_RESULT_CHARS = 6000
+# Os dados de um edital (ficha, itens, leitura, preços, concorrentes) precisam de mais espaço.
+MAX_EDITAL_CHARS = 24000
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _UF = re.compile(r"^[A-Z]{2}$")
 
@@ -91,17 +94,37 @@ TOOLS_EMPRESA = [
 AREAS_COM_EMPRESA = {"empresa", "colaborador"}
 
 
+TOOL_DETALHES_EDITAL = _tool(
+    "detalhes_do_edital",
+    "Tudo o que o sistema sabe de um edital: ficha, prazos, itens com valores, leitura dos documentos (com "
+    "página), documentação técnica, preços pagos em compras parecidas, concorrentes e resultados.",
+    {"edital_id": {"type": "string", "description": "Identificador (UUID) do edital."}},
+)
+
+# A administração da plataforma também consulta o mercado (editais e preços), sem dados de uma empresa.
+AREAS_COM_MERCADO = {"administracao"}
+TOOLS_MERCADO_NOMES = ("buscar_licitacoes", "precos_pagos")
+AREAS_COM_EDITAL = {"empresa", "colaborador", "administracao"}
+
+
 def tools_for(area: str) -> list[dict[str, Any]]:
-    return [*TOOLS_COMUNS, *(TOOLS_EMPRESA if area in AREAS_COM_EMPRESA else [])]
+    tools = [*TOOLS_COMUNS]
+    if area in AREAS_COM_EMPRESA:
+        tools.extend(TOOLS_EMPRESA)
+    elif area in AREAS_COM_MERCADO:
+        tools.extend(tool for tool in TOOLS_EMPRESA if tool["function"]["name"] in TOOLS_MERCADO_NOMES)
+    if area in AREAS_COM_EDITAL:
+        tools.append(TOOL_DETALHES_EDITAL)
+    return tools
 
 
 def _pick(row: Mapping[str, Any], keys: Sequence[str]) -> dict[str, Any]:
     return {key: row[key] for key in keys if row.get(key) not in (None, "", [])}
 
 
-def _dump(value: Any) -> str:
-    text = json.dumps(value, ensure_ascii=False, default=str)
-    return text if len(text) <= MAX_RESULT_CHARS else text[:MAX_RESULT_CHARS] + "…"
+def _dump(value: Any, limite: int = MAX_RESULT_CHARS) -> str:
+    text = json.dumps(no_horario_de_brasilia(value), ensure_ascii=False, default=str)
+    return text if len(text) <= limite else text[:limite] + "…"
 
 
 @dataclass
@@ -157,7 +180,7 @@ class AgentTools:
         except Exception:  # noqa: BLE001 - uma ferramenta que falha não derruba a conversa
             logger.warning("ferramenta %s falhou", name, exc_info=True)
             result = {"erro": "nao_foi_possivel_consultar"}
-        return _dump(result)
+        return _dump(result, MAX_EDITAL_CHARS if name == "detalhes_do_edital" else MAX_RESULT_CHARS)
 
     def _read(self, path: str, params: dict[str, str] | None = None) -> Any | None:
         return self.core.get(self.token, self.acting_as, path, params)
@@ -179,7 +202,9 @@ class AgentTools:
         return {"titulo": found.titulo, "passo_a_passo": found.resposta, "tela": found.href}
 
     def _t_buscar_licitacoes(self, args: dict[str, Any]) -> Any:
-        params = {"situacao_prazo": "abertas", "page_size": "8", "facetas": "false", "ordem": "compat"}
+        # Sem perfil de empresa (administração) não há compatibilidade: as mais recentes vêm primeiro.
+        ordem = "compat" if self.area in AREAS_COM_EMPRESA else "recentes"
+        params = {"situacao_prazo": "abertas", "page_size": "8", "facetas": "false", "ordem": ordem}
         words = keywords(str(args.get("palavras") or ""))
         if words:
             params["q"] = " or ".join(words)
@@ -309,6 +334,17 @@ class AgentTools:
             "trechos": [{"pagina": item.pagina, "trecho": item.trecho[:300]} for item in resultado.evidencias[:6]],
         }
 
+    def _t_detalhes_do_edital(self, args: dict[str, Any]) -> Any:
+        edital_id = str(args.get("edital_id") or "").strip().lower()
+        if not _UUID.match(edital_id):
+            return {"erro": "edital_id_invalido"}
+        dados = coletar_dados_edital(lambda caminho: self._read(caminho), edital_id, max_itens=60, max_lista=8)
+        if dados is None:
+            return {"resultado": "edital_nao_encontrado"}
+        titulo = dados.get("edital", {}).get("titulo") if isinstance(dados.get("edital"), dict) else None
+        self.run.link(str(titulo or "Abrir o edital"), f"/radar/{edital_id}")
+        return dados
+
 
 AGENT_RULES = (
     "Você tem ferramentas para consultar a conta da pessoa. Use-as sempre que a resposta depender de dados "
@@ -318,4 +354,25 @@ AGENT_RULES = (
     "Responda só com o que as ferramentas devolveram. Se uma ferramenta der erro ou vier vazia, diga isso.",
     "Ao citar um edital analisado, informe a página do trecho.",
     "Escreva em texto simples, sem markdown: nada de asteriscos ou #; para listas use • ou números.",
+    # Copiloto: entende o objetivo, investiga, conclui e entrega pronto.
+    "Trabalhe como o copiloto da pessoa, não como um buscador: entenda o objetivo por trás da pergunta, "
+    "planeje as consultas, chame as ferramentas necessárias em sequência (até cruzar tudo o que importa) e "
+    "entregue uma conclusão com recomendação clara, não uma lista de dados soltos.",
+    "Quando a pessoa falar de um edital (este edital, essa licitação) ou pedir análise, parecer, riscos, "
+    "itens, preço, concorrentes ou documentos de um edital, use detalhes_do_edital com o identificador dele "
+    "antes de responder. Para comparar editais, consulte cada um.",
+    "Você escreve documentos prontos para usar, aqui na conversa, sempre que pedirem: pedido de "
+    "esclarecimento, impugnação, recurso ou contrarrazões, proposta comercial, carta de apresentação, "
+    "declarações usuais de habilitação, checklist de documentos, plano de ação, relatório executivo, ata e "
+    "e-mail ao órgão. Preencha com os dados das ferramentas, use [colchetes] para o que faltar (ex.: "
+    "[CNPJ da empresa]) e termine dizendo que é um rascunho para revisar; peças jurídicas devem ser "
+    "revisadas por advogado. Escrever esses textos não é executar uma ação: pode fazer.",
+    "Relatórios e análises seguem esta ordem: título; em resumo (2 a 4 linhas com a conclusão); números que "
+    "importam; riscos e pontos de atenção; recomendação; próximos passos numerados.",
+    "Seja rápido para quem trabalha com isso todo dia: vá direto ao ponto, priorize o que vence primeiro ou "
+    "vale mais dinheiro e mostre contas prontas (margem, diferença para o preço pago, dias até o prazo).",
+    "Ao final de respostas maiores, ofereça em uma linha uma ou duas coisas que você pode fazer em seguida "
+    "(ex.: escrever o pedido de esclarecimento, montar o checklist, comparar com outro edital).",
+    "Você não executa ações no sistema (salvar, enviar, apagar, mudar etapa ou cadastro). Quando a pessoa "
+    "pedir uma, diga exatamente em qual tela e botão ela faz, em uma frase.",
 )

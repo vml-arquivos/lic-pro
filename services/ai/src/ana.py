@@ -11,8 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
-from .agent import AGENT_RULES, AgentTools, tools_for
+from .agent import AGENT_RULES, AREAS_COM_EDITAL, AgentTools, tools_for
 from .core_client import CoreClient
+from .edital_dados import CAMPOS_ITEM, coletar_dados_edital, enxugar
 from .guia import GUIDE, find_guide, topics_for
 from .models import AnaChatResponse, AnaLink, Evidence
 from .personas import build_system_prompt, persona_for, resolve_area
@@ -20,33 +21,11 @@ from .reader import AnalysisStore
 
 logger = logging.getLogger("ana")
 
-_CAMPOS_ITEM = (
-    "numero",
-    "descricao",
-    "quantidade",
-    "unidade",
-    "valor_unitario_estimado",
-    "catmat_catser",
-    "beneficio",
-    "situacao_item",
-)
+_EDITAL_NA_TELA = re.compile(r"/radar/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
 
-
-def _enxugar(valor: Any, max_lista: int, profundidade: int = 0) -> Any:
-    """Corta listas e textos longos para o que vai ao modelo caber e continuar legível."""
-    if profundidade > 5:
-        return None
-    if isinstance(valor, dict):
-        return {
-            chave: _enxugar(item, max_lista, profundidade + 1)
-            for chave, item in valor.items()
-            if item not in (None, "", [], {}) and chave not in {"dados", "fonte", "fontes", "link", "url"}
-        }
-    if isinstance(valor, list):
-        return [_enxugar(item, max_lista, profundidade + 1) for item in valor[:max_lista]]
-    if isinstance(valor, str):
-        return valor if len(valor) <= 400 else valor[:400] + "…"
-    return valor
+# Mantidos com o nome antigo: a lógica agora fica em edital_dados (compartilhada com o agente).
+_CAMPOS_ITEM = CAMPOS_ITEM
+_enxugar = enxugar
 
 
 class ReadOnlyTool(Protocol):
@@ -389,41 +368,13 @@ class AnaService:
         """
         if not session.token:
             return None
-        base = f"/editais/{edital_id}"
 
         def ler(caminho: str) -> Any | None:
             return self.core.get(session.token, session.acting_as, caminho)
 
-        ficha = ler(base)
-        if not isinstance(ficha, dict) or not isinstance(ficha.get("edital"), dict):
+        dados = coletar_dados_edital(ler, edital_id)
+        if dados is None:
             return None
-        dados: dict[str, Any] = {
-            "edital": _enxugar(ficha.get("edital"), 12),
-            "itens": [
-                {chave: item.get(chave) for chave in _CAMPOS_ITEM if item.get(chave) not in (None, "")}
-                for item in (ficha.get("itens") or [])[:80]
-                if isinstance(item, dict)
-            ],
-            "total_de_itens": len(ficha.get("itens") or []),
-            "documentos_publicados": [
-                str(doc.get("titulo") or doc.get("nome") or doc.get("tipo"))
-                for doc in (ficha.get("documentos") or [])[:15]
-                if isinstance(doc, dict)
-            ],
-        }
-        for chave, caminho in (
-            ("leitura_dos_documentos", f"{base}/leitura"),
-            ("documentacao_tecnica", f"{base}/documentacao-tecnica"),
-            ("precos_pagos", f"{base}/historico-precos"),
-            ("concorrentes", f"{base}/concorrentes"),
-            ("resultados", f"{base}/resultados"),
-        ):
-            resposta = ler(caminho)
-            if isinstance(resposta, dict) and not resposta.get("error"):
-                dados[chave] = _enxugar(resposta, 10)
-        perfil = ler("/me/perfil-empresa")
-        if isinstance(perfil, dict) and isinstance(perfil.get("perfil"), dict):
-            dados["perfil_da_empresa"] = _enxugar(perfil["perfil"], 8)
 
         texto_dados = json.dumps(dados, ensure_ascii=False, default=str)[:60_000]
         complete_chat = getattr(self.llm_provider, "complete_chat", None)
@@ -440,6 +391,7 @@ class AnaService:
             "se algo não estiver nos dados, diga que não foi encontrado e onde conferir. Conhecimento geral de "
             "licitações pode ser usado como orientação, deixando claro que é orientação. Não dê conclusão "
             "jurídica nem garanta vitória. Cite a página quando o dado vier da leitura dos documentos. "
+            "As datas e horas dos dados já estão no horário de Brasília: escreva-as assim, sem falar em UTC. "
             "Escreva em texto simples, sem markdown (nada de asteriscos ou #): títulos curtos em linhas próprias e "
             "listas com • ou números. Estrutura: "
             "1) Em resumo (3 a 4 linhas: o que é, quanto vale, quando é a disputa e sua recomendação: vale "
@@ -510,6 +462,12 @@ class AnaService:
             guide_topics=topics_for(area),
         )
         system = f"{system} {' '.join(AGENT_RULES)}"
+        edital_na_tela = _EDITAL_NA_TELA.search(session.page or "")
+        if edital_na_tela and area in AREAS_COM_EDITAL:
+            system += (
+                f" A pessoa está com o edital {edital_na_tela.group(1)} aberto na tela: quando ela disser "
+                "este edital, esta licitação ou não disser qual, é desse que ela fala."
+            )
 
         def execute(name: str, arguments: str) -> str:
             if self.auditor is not None:
@@ -518,7 +476,7 @@ class AnaService:
 
         try:
             text = cast(Callable[..., str], complete)(
-                system=system, messages=messages, tools=tools_for(area), execute=execute
+                system=system, messages=messages, tools=tools_for(area), execute=execute, max_steps=8
             )
         except Exception:  # noqa: BLE001 - qualquer falha volta ao caminho antigo
             logger.warning("agente do Hexa indisponível; usando o caminho simples", exc_info=True)
@@ -527,7 +485,9 @@ class AnaService:
         legal = _asks_for_legal_conclusion(message)
         if legal:
             text = f"Posso apontar trechos e perguntas para revisão, mas não posso concluir juridicamente. {text}"
-        needs_disclaimer = legal or any(name in {"ler_analise_edital", "buscar_licitacoes"} for name in run.tools_used)
+        needs_disclaimer = legal or any(
+            name in {"ler_analise_edital", "buscar_licitacoes", "detalhes_do_edital"} for name in run.tools_used
+        )
         return AnaChatResponse(
             conversa_id=conversation,
             texto=f"{text}\n\n{self.disclaimer}" if needs_disclaimer else text,

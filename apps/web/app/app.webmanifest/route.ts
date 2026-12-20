@@ -25,7 +25,10 @@ export function GET(): Response {
     scope: '/',
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
-    orientation: 'portrait',
+    // 'any': no tablet e no celular deitado a tela gira; no celular em pé continua igual.
+    orientation: 'any',
+    prefer_related_applications: false,
+    launch_handler: { client_mode: 'navigate-existing' },
     background_color: '#f6f7fd',
     theme_color: '#4f46e5',
     categories: ['business', 'productivity'],

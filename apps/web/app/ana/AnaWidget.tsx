@@ -3,7 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnaAvatar } from '../components/AnaAvatar';
-import { AnaLinks, AnaResumo } from './AnaResumo';
+import { AnaAtalhos, AnaMensagem, AnaPensando } from './AnaInterativo';
+import { AnaResumo } from './AnaResumo';
 import { EVENTO_ABRIR_ANA } from './estado';
 import { SAUDACAO_ANA, useAnaChat, useAnaContexto } from './useAnaChat';
 
@@ -82,21 +83,18 @@ export function AnaWidget() {
             </header>
             <div className="ana-dialogo-corpo" aria-live="polite">
               {messages.map((item, index) => (
-                <div className={`ana-message ${item.role}`} key={`${item.role}-${index}`}>
-                  <small>{item.role === 'usuario' ? 'Você' : 'Hexa'}</small>
-                  <p>{item.text}</p>
-                  {item.links?.length ? <AnaLinks links={item.links} /> : null}
-                </div>
+                <AnaMensagem item={item} key={`${item.role}-${index}`} />
               ))}
               {contexto && messages.length < 2 ? <AnaResumo contexto={contexto} /> : null}
-              {loading ? (
-                <div className="ana-message assistente">
-                  <small>Hexa</small>
-                  <p>Um instante…</p>
-                </div>
-              ) : null}
+              {loading ? <AnaPensando /> : null}
               <div ref={fim} />
             </div>
+            <AnaAtalhos
+              pathname={pathname}
+              area={contexto?.area}
+              disabled={loading}
+              onEscolher={(pedido) => void askAna(pedido)}
+            />
             <form
               className="ana-dialogo-form"
               onSubmit={(event) => {
@@ -141,19 +139,16 @@ export function AnaWidget() {
           {contexto && messages.length < 2 ? <AnaResumo contexto={contexto} /> : null}
           <div className="ana-messages" aria-live="polite">
             {messages.map((item, index) => (
-              <div className={`ana-message ${item.role}`} key={`${item.role}-${index}`}>
-                <small>{item.role === 'usuario' ? 'Você' : 'Hexa'}</small>
-                <p>{item.text}</p>
-                {item.links?.length ? <AnaLinks links={item.links} /> : null}
-              </div>
+              <AnaMensagem item={item} key={`${item.role}-${index}`} />
             ))}
-            {loading ? (
-              <div className="ana-message assistente">
-                <small>Hexa</small>
-                <p>Um instante…</p>
-              </div>
-            ) : null}
+            {loading ? <AnaPensando /> : null}
           </div>
+          <AnaAtalhos
+            pathname={pathname}
+            area={contexto?.area}
+            disabled={loading}
+            onEscolher={(pedido) => void askAna(pedido)}
+          />
           <div className="ana-input-row">
             <input
               value={message}
