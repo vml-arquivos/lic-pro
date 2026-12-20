@@ -88,9 +88,17 @@ export function DocumentacaoTecnica({
         </ul>
       ) : null}
 
-      {doc.grupos.map((grupo) => (
-        <section key={grupo.grupo} className="dt-grupo">
-          <h3>{grupo.titulo}</h3>
+      {doc.grupos.map((grupo, indice) => (
+        <details key={grupo.grupo} className="dt-grupo dt-dobra" open={indice === 0}>
+          <summary>
+            <h3>{grupo.titulo}</h3>
+            <small>
+              {grupo.exigencias.length} {grupo.exigencias.length === 1 ? 'exigência' : 'exigências'}
+              {grupo.exigencias.some((item) => item.mencionado)
+                ? ` · ${grupo.exigencias.filter((item) => item.mencionado).length} no edital`
+                : ''}
+            </small>
+          </summary>
           <ul>
             {grupo.exigencias.map((item) => (
               <li key={item.id} className={item.mencionado ? 'dt-item dt-item-edital' : 'dt-item'}>
@@ -102,7 +110,7 @@ export function DocumentacaoTecnica({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
 
       {doc.documentos.length && !semArquivos ? (

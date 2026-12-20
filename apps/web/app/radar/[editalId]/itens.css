@@ -221,3 +221,68 @@
     white-space: nowrap;
   }
 }
+
+/* Grupos da documentação técnica dobráveis: título e contagem à vista, detalhes ao tocar */
+.dt-dobra {
+  border: 1px solid var(--lc-color-border);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem;
+}
+.dt-dobra > summary {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  list-style: none;
+}
+.dt-dobra > summary::-webkit-details-marker {
+  display: none;
+}
+.dt-dobra > summary::before {
+  color: var(--lc-primary, #4f46e5);
+  content: '▸';
+  transition: transform 0.15s;
+}
+.dt-dobra[open] > summary::before {
+  transform: rotate(90deg);
+}
+.dt-dobra > summary h3 {
+  margin: 0 !important;
+}
+.dt-dobra > summary small {
+  color: var(--workspace-muted, #6b7280);
+  font-size: 0.75rem;
+}
+.dt-dobra[open] > ul {
+  margin-top: 0.6rem;
+}
+
+/* Anotação do edital: campo e botão alinhados */
+.rd-page .rd-note {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+.rd-page .rd-note label {
+  display: grid;
+  font-size: 0.8rem;
+  font-weight: 700;
+  gap: 0.3rem;
+}
+.rd-page .rd-note textarea {
+  border: 1px solid var(--lc-color-border);
+  border-radius: 0.5rem;
+  font: inherit;
+  padding: 0.5rem;
+  resize: vertical;
+  width: 100%;
+}
+.rd-page .rd-note button {
+  justify-self: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-dobra > summary::before {
+    transition: none;
+  }
+}

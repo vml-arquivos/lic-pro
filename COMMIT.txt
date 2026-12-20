@@ -1,7 +1,9 @@
 Resumo:
-Hexa funcionando (permissão no banco), edital enxuto, análise completa com IA e app (PWA)
+IA pela Vertex AI (conta pós-paga do Google Cloud) + Hexa funcionando (permissão no banco), edital enxuto, análise completa com IA e app (PWA)
 
 Descrição:
+- IA: novo provedor `vertex` (LLM_PROVIDER/EMBEDDING_PROVIDER=vertex) que usa o Gemini pela Vertex AI (Agent Platform API) com conta de serviço; cobrança na conta pós-paga do Google Cloud. Token de 1 h renovado sozinho. Variáveis: VERTEX_PROJECT_ID, VERTEX_CREDENTIALS_JSON, VERTEX_LOCATION, VERTEX_EMBEDDING_LOCATION. Provedor gemini continua igual.
+- Edital: grupos da documentação técnica dobráveis (título e contagem à vista) e campo de anotação alinhado.
 - Migration 0046: o serviço de IA usa o usuário licite_core em produção, que só lia as tabelas da IA; toda pergunta ao Hexa dava 500 (permission denied for table cotas_ia). Agora o licite_core tem as mesmas permissões do licite_ai nessas tabelas; RLS por empresa continua.
 - Itens do edital: resumo (quantidade, total estimado, ME/EPP, com código), busca, filtros (todos, maior valor, ME/EPP) e tabela compacta com os 5 primeiros; "Ver todos" abre o restante numa área com rolagem própria e cabeçalho fixo. Mostra valor unitário e total de cada item.
 - Ficha do edital: dados principais à vista, o resto em "Ver ficha completa".

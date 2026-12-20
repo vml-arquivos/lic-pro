@@ -21,3 +21,17 @@ mypy src
 pytest
 uvicorn src.main:app --reload --port 8000
 ```
+
+## Gemini pela Vertex AI (conta pós-paga do Google Cloud)
+
+Com `LLM_PROVIDER=vertex` e `EMBEDDING_PROVIDER=vertex`, o serviço chama o Gemini pela Vertex AI
+(no console aparece como "Agent Platform API", `aiplatform.googleapis.com`). A cobrança vai para a
+conta de faturamento do Google Cloud, sem crédito pré-pago do AI Studio.
+
+1. No projeto do Google Cloud, ative a Agent Platform API (antiga Vertex AI API).
+2. Crie uma conta de serviço com o papel "Usuário da Vertex AI" e gere uma chave JSON.
+3. No licite-ai: `VERTEX_PROJECT_ID` (ID do projeto), `VERTEX_CREDENTIALS_JSON` (conteúdo do .json),
+   `LLM_MODEL` (por exemplo `gemini-2.5-flash`; o prefixo `google/` é posto sozinho) e, se quiser,
+   `VERTEX_LOCATION` (padrão `global`) e `VERTEX_EMBEDDING_LOCATION` (padrão `us-central1`).
+
+O token de acesso da conta de serviço dura 1 hora e é renovado sozinho 5 minutos antes de vencer.

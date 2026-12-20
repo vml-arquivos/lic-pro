@@ -278,6 +278,10 @@ def build_llm_provider(provider_name: str = "fake", *, model: str | None = None)
         raise RuntimeError("LLM_PROVIDER=fake/deterministic é proibido em produção")
     if provider_name == "fake":
         return FakeLLMProvider(model or "offline-reader-v1")
+    if provider_name == "vertex":
+        from .vertex import build_vertex_llm_provider
+
+        return build_vertex_llm_provider(model)
     if provider_name in {"openai", "gemini"}:
         is_gemini = provider_name == "gemini"
         api_key, base_url, timeout = _provider_connection(
@@ -303,6 +307,10 @@ def build_embedding_provider(provider_name: str = "deterministic", *, model: str
         if environment == "production":
             raise RuntimeError("EMBEDDING_PROVIDER determinístico é proibido em produção")
         return DeterministicEmbeddingProvider()
+    if provider_name == "vertex":
+        from .vertex import build_vertex_embedding_provider
+
+        return build_vertex_embedding_provider(model)
     if provider_name in {"openai", "gemini"}:
         is_gemini = provider_name == "gemini"
         api_key, base_url, timeout = _provider_connection(
