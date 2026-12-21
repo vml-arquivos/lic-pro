@@ -1,49 +1,14 @@
 Resumo:
-Gestor do site: Configurações, página inicial editável, blog e notícias, licitações em destaque e fotos
+Correção do build da API: tipo do erro no tratamento de erros do gestor do site
 
 Descrição:
-- Painel admin (licite-web): novo grupo "Site e configurações" no menu, com cinco telas.
-  - Configurações: situação do sistema (site, venda, e-mails, cadastro, coleta do PNCP, alertas,
-    banco em dia) e atalhos para o site, os preços e a equipe, com contagens.
-  - Página inicial do site: edita aviso no topo (promoção ou novidade, com link), chamada,
-    título, texto, botões, foto principal, dores, passos, IA, "para quem é", vitrine de
-    licitações, pacotes e preços, "o que não fazemos", chamada final, bloco do blog e perguntas
-    frequentes. Seções recolhíveis, aviso de alteração não salva e "Voltar ao texto original".
-  - Blog e notícias: criar, editar, publicar, agendar (data futura), tirar do ar e apagar.
-    Texto simples ("## " vira subtítulo, "- " vira lista) com prévia ao lado, foto de capa,
-    categoria, tipo (artigo ou notícia) e endereço gerado pelo título.
-  - Licitações em destaque: busca editais abertos e monta a vitrine (até 12, ordem por setas).
-    Edital encerrado sai sozinho do site.
-  - Fotos do site: biblioteca com envio, prévia e exclusão. Fotos grandes são reduzidas no
-    navegador para até 2000 px e 3 MB antes do envio.
-- Site (licite-site):
-  - A página inicial lê o conteúdo do painel. Sem a API ou sem a migration, mostra o texto de
-    sempre (mesmo texto, conferido por teste), sem quebrar.
-  - Novas seções opcionais: faixa de aviso no topo, foto principal no lugar do exemplo de
-    edital, vitrine de licitações reais e pacotes com preço (dos planos ativos).
-  - Blog junta os artigos fixos e os posts do painel; post do painel com o mesmo endereço
-    substitui o fixo. Capa nos posts, RSS e sitemap atualizados sem novo deploy.
-  - Fotos servidas pelo próprio site em /midia/<id>, com cache longo.
-- API (licite-core-api): rotas /admin/site/... e /admin/configuracoes/situacao (só equipe da
-  plataforma, com auditoria) e rotas públicas de leitura /public/site/... (só o que é público:
-  posts publicados e destaques abertos). Foto conferida pela assinatura do arquivo (JPG, PNG ou
-  WebP), até 3 MB.
-- Banco: migration 0047_site_conteudo.sql. Só cria tabelas novas (site_conteudo, site_posts,
-  site_destaques, site_midia); nada existente muda. Leitura aberta, escrita só da equipe da
-  plataforma, conferida pelo banco.
-- Acessos da equipe: as cinco telas novas aparecem para marcar/bloquear, com as rotas da API.
-- Sem variável nova.
+- API (licite-core-api), src/site.ts: o tratamento de erros das rotas do gestor do site lia
+  `error.message` sem conferir o tipo. No Fastify 5 o erro chega como `unknown`, e o build do
+  out71 parou nesse ponto (TS18046). Agora confere `error instanceof Error` antes.
+- Só essa linha mudou. Nenhuma outra parte do out71 foi alterada.
 
 Verificação:
-- Prettier sem erros nos arquivos alterados.
-- Tipos conferidos nos arquivos novos (pacote shared completo; API, painel e site com os
-  arquivos novos e alterados).
-- Testes do pacote shared passando, incluindo os novos (conteúdo da página inicial, texto do
-  blog e a cópia do texto padrão do site); teste novo das fotos no painel e na API.
-- Matriz de permissões e docs/permissoes.md com as rotas novas.
+- Tipos de src/site.ts conferidos com o erro como `unknown`; Prettier sem erros.
 
-Para colocar no ar, nesta ordem:
-1. Migration (recurso que roda db/Dockerfile.migrate).
-2. licite-core-api.
-3. licite-web.
-4. licite-site.
+Para colocar no ar: redeploy do licite-core-api. A migration 0047 já rodou; licite-web e
+licite-site não mudaram.

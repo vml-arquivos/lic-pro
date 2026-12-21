@@ -249,7 +249,7 @@ export function registerSiteRoutes(app: FastifyInstance, { pool, config }: Deps)
     });
     admin.setErrorHandler((error, _request, reply) => {
       if (semTabela(error)) return migrationPendente(reply);
-      if (error.message === 'corpo_grande') {
+      if (error instanceof Error && error.message === 'corpo_grande') {
         return reply.code(400).send({
           error: 'corpo_grande',
           message: 'O texto do post está grande demais. Divida em dois posts.',
