@@ -134,6 +134,12 @@ export const API_DOS_RECURSOS: Readonly<Record<string, readonly string[]>> = {
   '/admin/colaboradores': ['/platform/colaboradores'],
   '/admin/fontes': ['/admin/coleta', '/admin/integracoes', '/operations'],
   '/admin/auditoria': ['/admin/users/audit'],
+  '/admin/configuracoes': ['/admin/configuracoes'],
+  // A biblioteca de fotos serve também às telas da página inicial e do blog (escolher foto).
+  '/admin/site/inicio': ['/admin/site/inicio', '/admin/site/midia'],
+  '/admin/site/blog': ['/admin/site/posts', '/admin/site/midia'],
+  '/admin/site/destaques': ['/admin/site/destaques'],
+  '/admin/site/fotos': ['/admin/site/midia'],
   '/gestao/alunos': ['/platform/students', '/platform/classes'],
   '/gestao/mentores': ['/platform/mentors'],
   '/gestao/materiais': ['/platform/materiais'],

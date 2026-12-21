@@ -1,27 +1,49 @@
 Resumo:
-Botão de tema discreto, núcleo de IA só com texto e botão e janela do assistente sóbrios
+Gestor do site: Configurações, página inicial editável, blog e notícias, licitações em destaque e fotos
 
 Descrição:
-- Painéis (licite-web): o botão de tema voltou a ser só um ícone, discreto, do tamanho do sino.
-  - Lua no tema claro e sol no escuro; sem o nome "Tema escuro" e sem a chave liga/desliga.
-  - Sem borda nem fundo; ao passar o mouse aparece um fundo leve.
-  - Acessível: aria-pressed e rótulo "Usar tema escuro" / "Usar tema claro".
-  - A escolha continua salva no navegador; sem escolha, abre no tema claro.
-- Visão geral (rede ao redor do assistente):
-  - Sob o símbolo, só a escrita "Núcleo de inteligência", sem a caixa de fundo e sem o nome
-    "Hexa". Um contorno na cor do fundo mantém o texto legível onde as linhas passam.
-  - Halo atrás do símbolo mais contido.
-  - Com foto no núcleo (mentora), o nome continua aparecendo, como antes.
-- Botão flutuante do assistente: "Assistente IA", em faixa escura da marca, cantos retos,
-  sem degradê e sem o símbolo ✦. No celular continua redondo, só com o ícone.
-- Janela de conversa no centro: cabeçalho na mesma faixa escura da janela lateral (antes era
-  um degradê roxo e verde). Título "Núcleo de inteligência" e subtítulo "Assistente de IA"
-  nas duas janelas. Botão de fechar com contorno discreto.
-- Rótulos de acessibilidade do assistente sem o nome "Hexa".
-- O item "Hexa" do menu e a página do Hexa não mudaram.
-- Só visual e texto: sem mudança de API, banco ou lógica. Sem migration e sem variável nova.
+- Painel admin (licite-web): novo grupo "Site e configurações" no menu, com cinco telas.
+  - Configurações: situação do sistema (site, venda, e-mails, cadastro, coleta do PNCP, alertas,
+    banco em dia) e atalhos para o site, os preços e a equipe, com contagens.
+  - Página inicial do site: edita aviso no topo (promoção ou novidade, com link), chamada,
+    título, texto, botões, foto principal, dores, passos, IA, "para quem é", vitrine de
+    licitações, pacotes e preços, "o que não fazemos", chamada final, bloco do blog e perguntas
+    frequentes. Seções recolhíveis, aviso de alteração não salva e "Voltar ao texto original".
+  - Blog e notícias: criar, editar, publicar, agendar (data futura), tirar do ar e apagar.
+    Texto simples ("## " vira subtítulo, "- " vira lista) com prévia ao lado, foto de capa,
+    categoria, tipo (artigo ou notícia) e endereço gerado pelo título.
+  - Licitações em destaque: busca editais abertos e monta a vitrine (até 12, ordem por setas).
+    Edital encerrado sai sozinho do site.
+  - Fotos do site: biblioteca com envio, prévia e exclusão. Fotos grandes são reduzidas no
+    navegador para até 2000 px e 3 MB antes do envio.
+- Site (licite-site):
+  - A página inicial lê o conteúdo do painel. Sem a API ou sem a migration, mostra o texto de
+    sempre (mesmo texto, conferido por teste), sem quebrar.
+  - Novas seções opcionais: faixa de aviso no topo, foto principal no lugar do exemplo de
+    edital, vitrine de licitações reais e pacotes com preço (dos planos ativos).
+  - Blog junta os artigos fixos e os posts do painel; post do painel com o mesmo endereço
+    substitui o fixo. Capa nos posts, RSS e sitemap atualizados sem novo deploy.
+  - Fotos servidas pelo próprio site em /midia/<id>, com cache longo.
+- API (licite-core-api): rotas /admin/site/... e /admin/configuracoes/situacao (só equipe da
+  plataforma, com auditoria) e rotas públicas de leitura /public/site/... (só o que é público:
+  posts publicados e destaques abertos). Foto conferida pela assinatura do arquivo (JPG, PNG ou
+  WebP), até 3 MB.
+- Banco: migration 0047_site_conteudo.sql. Só cria tabelas novas (site_conteudo, site_posts,
+  site_destaques, site_midia); nada existente muda. Leitura aberta, escrita só da equipe da
+  plataforma, conferida pelo banco.
+- Acessos da equipe: as cinco telas novas aparecem para marcar/bloquear, com as rotas da API.
+- Sem variável nova.
 
 Verificação:
 - Prettier sem erros nos arquivos alterados.
-- Só quatro arquivos mudaram (BotaoTema.tsx, NetworkHub.tsx, AnaWidget.tsx, design.css);
-  nenhum teste usa os textos alterados.
+- Tipos conferidos nos arquivos novos (pacote shared completo; API, painel e site com os
+  arquivos novos e alterados).
+- Testes do pacote shared passando, incluindo os novos (conteúdo da página inicial, texto do
+  blog e a cópia do texto padrão do site); teste novo das fotos no painel e na API.
+- Matriz de permissões e docs/permissoes.md com as rotas novas.
+
+Para colocar no ar, nesta ordem:
+1. Migration (recurso que roda db/Dockerfile.migrate).
+2. licite-core-api.
+3. licite-web.
+4. licite-site.

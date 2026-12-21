@@ -200,6 +200,15 @@ const MATRIX: readonly Entry[] = [
     allowed: ONLY_PLATFORM,
     payload: {},
   },
+  { method: 'GET', url: '/admin/configuracoes/situacao', allowed: ONLY_PLATFORM },
+  { method: 'GET', url: '/admin/site/inicio', allowed: ONLY_PLATFORM },
+  { method: 'PUT', url: '/admin/site/inicio', allowed: ONLY_PLATFORM, payload: { conteudo: {} } },
+  { method: 'GET', url: '/admin/site/posts', allowed: ONLY_PLATFORM },
+  { method: 'DELETE', url: `/admin/site/posts/${ID}`, allowed: ONLY_PLATFORM },
+  { method: 'GET', url: '/admin/site/destaques', allowed: ONLY_PLATFORM },
+  { method: 'DELETE', url: `/admin/site/destaques/${ID}`, allowed: ONLY_PLATFORM },
+  { method: 'GET', url: '/admin/site/midia', allowed: ONLY_PLATFORM },
+  { method: 'DELETE', url: `/admin/site/midia/${ID}`, allowed: ONLY_PLATFORM },
 ];
 
 describe('matriz de permissões papel × rota', () => {

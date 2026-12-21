@@ -137,40 +137,41 @@ Regras e menus ficam em `packages/shared/src/areas.ts`, com testes. As páginas 
 
 ## Rotas da API (papel × rota)
 
-| Rota                                                                                                                               | plataforma | admin | operador | colaborador | mentor | aluno |
-| ---------------------------------------------------------------------------------------------------------------------------------- | :--------: | :---: | :------: | :---------: | :----: | :---: |
-| `GET /admin/leads`                                                                                                                 |     ✔      |       |          |             |        |       |
-| `GET /admin/users/audit`                                                                                                           |     ✔      |       |          |             |        |       |
-| `GET /operations/ingest`                                                                                                           |     ✔      |       |          |             |        |       |
-| `GET /admin/coleta/status`, `POST /admin/coleta/run` (coleta nativa do PNCP)                                                       |     ✔      |       |          |             |        |       |
-| `GET /users`                                                                                                                       |     ✔      |       |          |             |   ✔    |       |
-| `GET /mentor/companies`, `GET /mentor/dashboard`                                                                                   |     ✔      |       |          |             |   ✔    |       |
-| `GET /mentorado/dashboard`                                                                                                         |     ✔      |       |          |             |        |   ✔   |
-| `GET /professional/dashboard`                                                                                                      |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
-| `GET/POST /opportunities`, `GET/PATCH/DELETE /opportunities/:id`                                                                   |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
-| `GET /checklist-models`, `POST /opportunities/:id/checklists`, `/checklists/*`, `/checklist-items/*`                               |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
-| `GET /agenda`, `/agenda/prazos*`, `/tasks*`                                                                                        |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
-| `GET/POST/PATCH/DELETE /empresa/documentos*`, `GET /empresa/inicio`                                                                |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
-| `DELETE /mentor/concessions/:id`                                                                                                   |     ✔      |       |          |             |        |       |
-| `PATCH /me/view-as`                                                                                                                |     ✔      |       |          |             |        |       |
-| `GET /platform/overview, /companies, /students, /mentors, /classes, /invitations`                                                  |     ✔      |       |          |             |        |       |
-| `GET /platform/migracoes` (aviso de migrations por aplicar)                                                                        |     ✔      |       |          |             |        |       |
-| `POST /platform/invitations` (+ `/:id/revoke`, `/:id/reissue`)                                                                     |     ✔      |       |          |             |        |       |
-| `POST /platform/classes`, `PATCH /platform/classes/:id`                                                                            |     ✔      |       |          |             |        |       |
-| `PATCH /platform/users/:id/active`                                                                                                 |     ✔      |       |          |             |        |       |
-| `GET /admin/planos`, `PUT /admin/planos`, `GET /admin/financeiro`, `POST /admin/cobrancas/:id/liberar-manual`                      |     ✔      |       |          |             |        |       |
-| `GET /admin/assinantes`, `POST /admin/assinaturas/:id/ajustar`, `GET/PUT /admin/cupons`, `POST /admin/integracoes/testar`          |     ✔      |       |          |             |        |       |
-| `GET /aluno/progresso` (Academia, para qualquer área)                                                                              |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
-| `GET /platform/colaboradores`, `PUT /platform/colaboradores/:id/nichos`                                                            |     ✔      |       |          |             |        |       |
-| `GET /platform/team`, `GET /platform/users/:id/ficha`, `PATCH /platform/users/:id`, `POST /platform/users/:id/password-reset-link` |     ✔      |       |          |             |        |       |
-| `POST /billing/teste-gratis`                                                                                                       |            |   ✔   |          |             |        |       |
-| `GET /billing/minha-assinatura`                                                                                                    |            |   ✔   |    ✔     |             |        |       |
-| `POST /billing/assinar`, `POST /billing/cancelar`                                                                                  |            |   ✔   |          |             |        |       |
-| `GET /precos/referencia` (preço de referência, Compras.gov.br)                                                                     |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
-| `GET /precos/itens` (itens do nicho com valor típico)                                                                              |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
-| `GET /precos/fechados` (pregões fechados: estimado × homologado)                                                                   |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
-| `GET /editais/:id/resultados` (valor fechado e vencedor por item, PNCP)                                                            |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
-| `POST /editais/:id/detalhes/atualizar` (itens e documentos do PNCP)                                                                |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| Rota                                                                                                                                 | plataforma | admin | operador | colaborador | mentor | aluno |
+| ------------------------------------------------------------------------------------------------------------------------------------ | :--------: | :---: | :------: | :---------: | :----: | :---: |
+| `GET /admin/leads`                                                                                                                   |     ✔      |       |          |             |        |       |
+| `GET /admin/users/audit`                                                                                                             |     ✔      |       |          |             |        |       |
+| `GET /operations/ingest`                                                                                                             |     ✔      |       |          |             |        |       |
+| `GET /admin/coleta/status`, `POST /admin/coleta/run` (coleta nativa do PNCP)                                                         |     ✔      |       |          |             |        |       |
+| `GET /users`                                                                                                                         |     ✔      |       |          |             |   ✔    |       |
+| `GET /mentor/companies`, `GET /mentor/dashboard`                                                                                     |     ✔      |       |          |             |   ✔    |       |
+| `GET /mentorado/dashboard`                                                                                                           |     ✔      |       |          |             |        |   ✔   |
+| `GET /professional/dashboard`                                                                                                        |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
+| `GET/POST /opportunities`, `GET/PATCH/DELETE /opportunities/:id`                                                                     |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
+| `GET /checklist-models`, `POST /opportunities/:id/checklists`, `/checklists/*`, `/checklist-items/*`                                 |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
+| `GET /agenda`, `/agenda/prazos*`, `/tasks*`                                                                                          |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
+| `GET/POST/PATCH/DELETE /empresa/documentos*`, `GET /empresa/inicio`                                                                  |     ✔      |   ✔   |    ✔     |      ✔      |        |       |
+| `DELETE /mentor/concessions/:id`                                                                                                     |     ✔      |       |          |             |        |       |
+| `PATCH /me/view-as`                                                                                                                  |     ✔      |       |          |             |        |       |
+| `GET /platform/overview, /companies, /students, /mentors, /classes, /invitations`                                                    |     ✔      |       |          |             |        |       |
+| `GET /platform/migracoes` (aviso de migrations por aplicar)                                                                          |     ✔      |       |          |             |        |       |
+| `POST /platform/invitations` (+ `/:id/revoke`, `/:id/reissue`)                                                                       |     ✔      |       |          |             |        |       |
+| `POST /platform/classes`, `PATCH /platform/classes/:id`                                                                              |     ✔      |       |          |             |        |       |
+| `PATCH /platform/users/:id/active`                                                                                                   |     ✔      |       |          |             |        |       |
+| `GET /admin/planos`, `PUT /admin/planos`, `GET /admin/financeiro`, `POST /admin/cobrancas/:id/liberar-manual`                        |     ✔      |       |          |             |        |       |
+| `GET /admin/assinantes`, `POST /admin/assinaturas/:id/ajustar`, `GET/PUT /admin/cupons`, `POST /admin/integracoes/testar`            |     ✔      |       |          |             |        |       |
+| `GET /admin/configuracoes/situacao`, `GET/PUT /admin/site/inicio`, `/admin/site/posts`, `/admin/site/destaques`, `/admin/site/midia` |     ✔      |       |          |             |        |       |
+| `GET /aluno/progresso` (Academia, para qualquer área)                                                                                |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| `GET /platform/colaboradores`, `PUT /platform/colaboradores/:id/nichos`                                                              |     ✔      |       |          |             |        |       |
+| `GET /platform/team`, `GET /platform/users/:id/ficha`, `PATCH /platform/users/:id`, `POST /platform/users/:id/password-reset-link`   |     ✔      |       |          |             |        |       |
+| `POST /billing/teste-gratis`                                                                                                         |            |   ✔   |          |             |        |       |
+| `GET /billing/minha-assinatura`                                                                                                      |            |   ✔   |    ✔     |             |        |       |
+| `POST /billing/assinar`, `POST /billing/cancelar`                                                                                    |            |   ✔   |          |             |        |       |
+| `GET /precos/referencia` (preço de referência, Compras.gov.br)                                                                       |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| `GET /precos/itens` (itens do nicho com valor típico)                                                                                |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| `GET /precos/fechados` (pregões fechados: estimado × homologado)                                                                     |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| `GET /editais/:id/resultados` (valor fechado e vencedor por item, PNCP)                                                              |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
+| `POST /editais/:id/detalhes/atualizar` (itens e documentos do PNCP)                                                                  |     ✔      |   ✔   |    ✔     |      ✔      |   ✔    |   ✔   |
 
 Rotas públicas da venda: `GET /public/planos`, `POST /public/checkout/curso` (limite por IP),
 `POST /public/compra` (acompanha pelo código da compra), `POST /public/cupom/validar` (limite por IP) e `POST /webhooks/asaas` (confere o

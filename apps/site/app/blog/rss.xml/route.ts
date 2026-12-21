@@ -1,11 +1,13 @@
-import { postsOrdenados } from '../../../lib/blog';
+import { carregarPosts } from '../../../lib/blog';
+
+export const dynamic = 'force-dynamic';
 
 const escapar = (texto: string) =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function GET(): Response {
+export async function GET(): Promise<Response> {
   const origin = (process.env.SITE_URL ?? 'http://localhost:3100').replace(/\/$/, '');
-  const itens = postsOrdenados()
+  const itens = (await carregarPosts())
     .map(
       (post) => `    <item>
       <title>${escapar(post.titulo)}</title>

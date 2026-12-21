@@ -156,6 +156,16 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
         { label: 'Auditoria', href: '/admin/auditoria', icon: 'list' },
       ],
     },
+    {
+      label: 'Site e configurações',
+      items: [
+        { label: 'Configurações', href: '/admin/configuracoes', icon: 'gear' },
+        { label: 'Página inicial do site', href: '/admin/site/inicio', icon: 'globe' },
+        { label: 'Blog e notícias', href: '/admin/site/blog', icon: 'pen' },
+        { label: 'Licitações em destaque', href: '/admin/site/destaques', icon: 'target' },
+        { label: 'Fotos do site', href: '/admin/site/fotos', icon: 'file' },
+      ],
+    },
     supportGroup,
     { label: 'Conta', items: [account] },
   ],

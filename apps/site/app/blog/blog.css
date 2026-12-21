@@ -111,3 +111,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Capa dos posts escritos no Painel admin */
+.blog-capa {
+  margin: 1.5rem 0 0;
+}
+.blog-capa img {
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+.blog-item-com-capa {
+  display: grid;
+  gap: 0 1.5rem;
+  grid-template-columns: 12rem minmax(0, 1fr);
+}
+.blog-item-com-capa > :not(.blog-capa-mini) {
+  grid-column: 2;
+}
+.blog-capa-mini {
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  grid-row: 1 / span 3;
+  overflow: hidden;
+}
+.blog-capa-mini img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .blog-item-com-capa {
+    grid-template-columns: 1fr;
+  }
+  .blog-item-com-capa > :not(.blog-capa-mini) {
+    grid-column: 1;
+  }
+  .blog-capa-mini {
+    grid-row: auto;
+    margin-bottom: 0.8rem;
+  }
+}

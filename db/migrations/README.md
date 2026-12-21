@@ -150,3 +150,11 @@ Em produção o serviço de IA usa o mesmo usuário de banco do core-api (`licit
 esse usuário as permissões que o `licite_ai` tem nas tabelas da IA (uso e cota, conversas,
 mensagens, trechos e análises). Sem ela, toda pergunta ao Hexa falhava com
 `permission denied for table cotas_ia`. O RLS por empresa continua valendo.
+
+## 0047 — gestor do site
+
+Cria as tabelas do conteúdo editável do site: `site_conteudo` (página inicial), `site_posts`
+(blog e notícias), `site_destaques` (licitações na vitrine, com cópia dos dados do edital) e
+`site_midia` (fotos, até 3 MB cada). Leitura aberta, porque o site lê sem sessão; escrita só da
+equipe da plataforma, conferida pelo banco. Só cria tabelas novas; nada existente muda. Sem ela,
+o site continua com o texto padrão e as telas do gestor avisam que falta rodar a migration.

@@ -1,7 +1,11 @@
+import { lerDaApi } from './conteudo';
+
 /**
- * Artigos do blog. Cada artigo é uma lista de blocos simples (subtítulo, parágrafo, lista),
- * para o texto ficar no código, versionado e sem banco. Para publicar um novo, acrescente um
- * item em POSTS com um slug único; a lista, a página, o sitemap e o RSS se atualizam sozinhos.
+ * Artigos do blog. Cada artigo é uma lista de blocos simples (subtítulo, parágrafo, lista).
+ *
+ * Duas origens, juntas: os artigos fixos abaixo (POSTS, no código) e os posts escritos no
+ * Painel admin (Blog e notícias), lidos do core-api. Um post do painel com o mesmo endereço
+ * (slug) de um artigo fixo substitui o fixo. Sem a API, o blog mostra só os fixos.
  */
 export type Bloco = { h: string } | { p: string } | { ul: string[] };
 
@@ -14,6 +18,9 @@ export type Post = {
   atualizado?: string;
   leituraMin: number;
   corpo: Bloco[];
+  /** Foto de capa (posts do painel). */
+  capa?: string | null;
+  tipo?: 'artigo' | 'noticia';
 };
 
 export const CATEGORIAS = {
@@ -22,8 +29,13 @@ export const CATEGORIAS = {
   habilitacao: 'Habilitação',
   disputa: 'Pregão e disputa',
   atualizacoes: 'Atualizações',
+  noticias: 'Notícias',
 } as const;
 export type Categoria = keyof typeof CATEGORIAS;
+
+export function nomeDaCategoria(categoria: string): string {
+  return CATEGORIAS[categoria as Categoria] ?? 'Atualizações';
+}
 
 export const POSTS: Post[] = [
   {
@@ -370,4 +382,77 @@ export function encontrarPost(slug: string): Post | undefined {
 export function dataBr(iso: string): string {
   const [ano, mes, dia] = iso.split('-');
   return `${dia}/${mes}/${ano}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Posts do Painel admin
+// ---------------------------------------------------------------------------------------------
+
+type PostDaApi = {
+  slug: string;
+  tipo: 'artigo' | 'noticia';
+  titulo: string;
+  resumo: string;
+  categoria: string;
+  capa_midia_id: string | null;
+  publicado_em: string;
+  updated_at: string;
+  leitura_min: number;
+  corpo?: unknown;
+};
+
+/** Data AAAA-MM-DD no fuso de Brasília. */
+function diaBr(iso: string): string {
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime())
+    ? new Date().toISOString().slice(0, 10)
+    : data.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+}
+
+function blocos(valor: unknown): Bloco[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter((bloco): bloco is Bloco => {
+    if (!bloco || typeof bloco !== 'object') return false;
+    const b = bloco as Record<string, unknown>;
+    return (
+      typeof b.h === 'string' ||
+      typeof b.p === 'string' ||
+      (Array.isArray(b.ul) && b.ul.every((item) => typeof item === 'string'))
+    );
+  });
+}
+
+function doPainel(post: PostDaApi): Post {
+  const publicado = diaBr(post.publicado_em);
+  const atualizado = diaBr(post.updated_at);
+  return {
+    slug: post.slug,
+    titulo: post.titulo,
+    resumo: post.resumo,
+    categoria: (post.categoria in CATEGORIAS ? post.categoria : 'atualizacoes') as Categoria,
+    publicado,
+    ...(atualizado > publicado ? { atualizado } : {}),
+    leituraMin: Math.max(1, post.leitura_min || 1),
+    corpo: blocos(post.corpo),
+    capa: post.capa_midia_id,
+    tipo: post.tipo,
+  };
+}
+
+/** Todos os posts (fixos e do painel), do mais novo para o mais antigo. */
+export async function carregarPosts(): Promise<Post[]> {
+  const dados = await lerDaApi<{ posts?: PostDaApi[] }>('/public/site/posts');
+  const doBanco = (dados?.posts ?? []).map(doPainel);
+  const enderecos = new Set(doBanco.map((post) => post.slug));
+  return [...doBanco, ...POSTS.filter((post) => !enderecos.has(post.slug))].sort((a, b) =>
+    b.publicado.localeCompare(a.publicado),
+  );
+}
+
+/** Um post: o do painel tem prioridade; sem ele, o artigo fixo. */
+export async function carregarPost(slug: string): Promise<Post | undefined> {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return undefined;
+  const dados = await lerDaApi<{ post?: PostDaApi }>(`/public/site/posts/${slug}`);
+  if (dados?.post) return doPainel(dados.post);
+  return encontrarPost(slug);
 }

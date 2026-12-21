@@ -56,6 +56,7 @@ import { leituras, registerLeituraRoutes } from './leitura-edital.js';
 import { CacheCompartilhado } from './cache-compartilhado.js';
 import { clienteDoBanco } from './cache-banco.js';
 import { registerPlatformRoutes } from './platform.js';
+import { registerSiteRoutes } from './site.js';
 import { loadConfig, panelBaseUrl, type RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
 import { assertStrongPassword, hashPassword, verifyPassword } from './password.js';
@@ -451,7 +452,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       '/webhooks/asaas',
       '/webhooks/mercadopago',
     ]);
-    if (publicPaths.has(request.url.split('?')[0] ?? '')) {
+    const path = request.url.split('?')[0] ?? '';
+    if (publicPaths.has(path)) {
+      return;
+    }
+    // Conteúdo público do site (página inicial, blog, fotos): só leitura, sem sessão.
+    if (request.method === 'GET' && path.startsWith('/public/site/')) {
       return;
     }
     await request.jwtVerify();
@@ -2251,6 +2257,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
 
   registerPlatformRoutes(app, { pool, config });
+  registerSiteRoutes(app, { pool, config });
   registerRadarRoutes(app, { pool });
   registerPortaisRoutes(app, { pool });
   registerSegmentosRoutes(app, { pool });

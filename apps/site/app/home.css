@@ -189,7 +189,7 @@
   counter-reset: none;
   display: grid;
   gap: 0;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--passos, 5), minmax(0, 1fr));
   list-style: none;
   margin: 2.5rem 0 0;
   padding: 0;
@@ -320,7 +320,7 @@
 .lp-limites dl {
   display: grid;
   gap: 2rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--limites, 3), minmax(0, 1fr));
   margin: 2rem 0 0;
 }
 .lp-limites dt {
@@ -390,6 +390,196 @@
   .lp-final-grid,
   .lp-limites dl,
   .lp-caminho {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Conteúdo editável no Painel admin ------------------------------------------------------- */
+
+/* Aviso no topo (promoção, novidade, evento) */
+.lp-aviso {
+  background: var(--navy);
+  border-bottom: 3px solid var(--marker);
+  color: white;
+}
+.lp-aviso p {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  gap: 0.4rem 1rem;
+  justify-content: center;
+  margin: 0 auto;
+  max-width: 1160px;
+  padding: 0.7rem clamp(1rem, 4vw, 2rem);
+  text-align: center;
+}
+.lp-aviso a {
+  color: var(--marker);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lp-aviso a:hover {
+  text-decoration: underline;
+}
+
+/* Foto principal no lugar do exemplo de edital */
+.lp-foto {
+  margin: 0;
+}
+.lp-foto img {
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 14px 16px 0 -1px var(--line);
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* Vitrine de licitações em destaque */
+.lp-vitrine {
+  padding-top: 0;
+}
+.lp-vitrine-lista {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 2rem 0;
+  padding: 0;
+}
+.lp-vitrine-lista > li {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  border-top: 3px solid var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.2rem 1.3rem;
+}
+.lp-vitrine-orgao {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.lp-vitrine-lista h3 {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--navy);
+  display: -webkit-box;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  margin: 0;
+  overflow: hidden;
+}
+.lp-vitrine-lista dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.lp-vitrine-lista dl > div {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+.lp-vitrine-lista dt {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.lp-vitrine-lista dd {
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+  text-align: right;
+}
+.lp-vitrine-lista .text-link {
+  font-size: 0.88rem;
+  margin-top: auto;
+}
+
+/* Pacotes e preços */
+.lp-planos {
+  padding-top: 0;
+}
+.lp-planos-lista {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  list-style: none;
+  margin: 2rem 0 1.5rem;
+  padding: 0;
+}
+.lp-planos-lista > li {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.6rem;
+}
+.lp-planos-lista > li:first-child {
+  border-top: 3px solid var(--teal);
+}
+.lp-planos-lista h3 {
+  margin: 0 0 0.4rem;
+}
+.lp-planos-preco {
+  margin: 0 0 0.8rem;
+}
+.lp-planos-preco strong {
+  color: var(--navy);
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.lp-planos-preco span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.lp-planos-lista ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding-left: 1.1rem;
+}
+.lp-planos-lista li li::marker {
+  color: var(--teal);
+}
+.lp-planos-trial {
+  color: var(--teal);
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 0.9rem 0 0;
+}
+
+/* Capa dos posts na página inicial */
+.lp-blog-capa {
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  display: block;
+  margin-bottom: 0.9rem;
+  overflow: hidden;
+}
+.lp-blog-capa img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+@media (max-width: 1000px) {
+  .lp-vitrine-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .lp-vitrine-lista {
     grid-template-columns: 1fr;
   }
 }

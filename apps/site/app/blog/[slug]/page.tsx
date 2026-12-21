@@ -1,19 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CATEGORIAS, POSTS, dataBr, encontrarPost, postsOrdenados } from '../../../lib/blog';
+import { carregarPost, carregarPosts, dataBr, nomeDaCategoria } from '../../../lib/blog';
+import { urlDaFoto } from '../../../lib/conteudo';
 import { companyPanelUrl } from '../../../lib/panels';
 import '../../home.css';
 import '../blog.css';
 
 type Props = { params: { slug: string } };
 
-export function generateStaticParams() {
-  return POSTS.map((post) => ({ slug: post.slug }));
-}
+// Posts escritos no Painel admin entram (e são corrigidos) sem novo deploy.
+export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: Props): Metadata {
-  const post = encontrarPost(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const post = await carregarPost(params.slug);
   if (!post) return {};
   return {
     title: post.titulo,
@@ -29,15 +29,13 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function PostPage({ params }: Props) {
-  const post = encontrarPost(params.slug);
+export default async function PostPage({ params }: Props) {
+  const post = await carregarPost(params.slug);
   if (!post) notFound();
   const appUrl = companyPanelUrl() || '/';
   const signupEnabled = process.env.SIGNUP_ENABLED === 'true';
   const cta = signupEnabled ? `${appUrl.replace(/\/$/, '')}/signup` : '/#fale-conosco';
-  const outros = postsOrdenados()
-    .filter((item) => item.slug !== post.slug)
-    .slice(0, 3);
+  const outros = (await carregarPosts()).filter((item) => item.slug !== post.slug).slice(0, 3);
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -61,19 +59,25 @@ export default function PostPage({ params }: Props) {
           ← Blog
         </Link>
         <p className="blog-meta">
-          {CATEGORIAS[post.categoria]}, {dataBr(post.atualizado ?? post.publicado)},{' '}
+          {post.tipo === 'noticia' ? 'Notícia · ' : ''}
+          {nomeDaCategoria(post.categoria)}, {dataBr(post.atualizado ?? post.publicado)},{' '}
           {post.leituraMin} min de leitura
         </p>
         <h1>{post.titulo}</h1>
         <p className="blog-lead">{post.resumo}</p>
+        {post.capa ? (
+          <figure className="blog-capa">
+            <img src={urlDaFoto(post.capa)} alt="" />
+          </figure>
+        ) : null}
         <div className="blog-body">
           {post.corpo.map((bloco, index) => {
             if ('h' in bloco) return <h2 key={index}>{bloco.h}</h2>;
             if ('ul' in bloco)
               return (
                 <ul key={index}>
-                  {bloco.ul.map((item) => (
-                    <li key={item}>{item}</li>
+                  {bloco.ul.map((item, posicao) => (
+                    <li key={`${index}-${posicao}`}>{item}</li>
                   ))}
                 </ul>
               );
