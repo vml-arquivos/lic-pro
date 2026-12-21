@@ -60,7 +60,7 @@ export function AnaWidget() {
       setModo('canto');
     };
     return (
-      <aside className="ana-widget open centro" aria-label="Assistente Hexa">
+      <aside className="ana-widget open centro" aria-label="Assistente de IA">
         <div
           className="ana-overlay"
           onMouseDown={(event) => event.target === event.currentTarget && fechar()}
@@ -69,13 +69,13 @@ export function AnaWidget() {
             className="ana-dialogo"
             role="dialog"
             aria-modal="true"
-            aria-label="Conversa com o Hexa"
+            aria-label="Conversa com o assistente de IA"
           >
             <header className="ana-dialogo-topo">
               <AnaAvatar tamanho="sm" />
               <div>
-                <strong>Hexa</strong>
-                <small>Seu assistente</small>
+                <strong>Núcleo de inteligência</strong>
+                <small>Assistente de IA</small>
               </div>
               <button type="button" onClick={fechar} aria-label="Fechar a conversa">
                 ×
@@ -112,7 +112,7 @@ export function AnaWidget() {
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder="Escreva sua dúvida aqui…"
-                aria-label="Mensagem para o Hexa"
+                aria-label="Mensagem para o assistente"
                 disabled={loading}
                 maxLength={2000}
               />
@@ -128,18 +128,22 @@ export function AnaWidget() {
   }
 
   return (
-    <aside className={`ana-widget ${open ? 'open' : ''}`} aria-label="Assistente Hexa">
+    <aside className={`ana-widget ${open ? 'open' : ''}`} aria-label="Assistente de IA">
       {open ? (
         <div className="ana-panel">
           <div className="ana-panel-heading">
             <div>
               <AnaAvatar tamanho="sm" />
               <span className="ana-titulo">
-                <strong>Hexa</strong>
-                <small>Seu copiloto de licitações</small>
+                <strong>Núcleo de inteligência</strong>
+                <small>Assistente de IA</small>
               </span>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Minimizar Hexa">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Minimizar o assistente"
+            >
               −
             </button>
           </div>
@@ -169,7 +173,7 @@ export function AnaWidget() {
                 if (event.key === 'Enter') void askAna();
               }}
               placeholder="Escreva sua dúvida aqui…"
-              aria-label="Mensagem para o Hexa"
+              aria-label="Mensagem para o assistente"
               disabled={loading}
               maxLength={2000}
             />
@@ -187,15 +191,16 @@ export function AnaWidget() {
       <button
         className={`ana-fab${open ? ' ana-fab-aberto' : ''}`}
         type="button"
-        aria-label={open ? 'Minimizar Hexa' : undefined}
-        title={open ? 'Minimizar Hexa' : undefined}
+        aria-label={open ? 'Minimizar o assistente' : 'Abrir o assistente de IA'}
+        title={open ? 'Minimizar o assistente' : undefined}
         onClick={() => setOpen((value) => !value)}
       >
         {open ? (
           <span aria-hidden="true">⌄</span>
         ) : (
           <>
-            <AnaAvatar tamanho="mini" />✦ Fale com o Hexa
+            <AnaAvatar tamanho="mini" />
+            <span className="ana-fab-texto">Assistente IA</span>
           </>
         )}
       </button>

@@ -1,19 +1,27 @@
 Resumo:
-Chave "Tema escuro" bem visível na barra superior e janela do Hexa com cabeçalho escuro da marca
+Botão de tema discreto, núcleo de IA só com texto e botão e janela do assistente sóbrios
 
 Descrição:
-- Painéis (licite-web): o botão de tema (antes só um ícone de sol/lua) virou uma chave com
-  nome, "Tema escuro", com a bolinha liga/desliga.
-  - Fica na barra superior de todas as telas, ao lado do sino.
-  - No celular aparece com o ícone e a chave, sem o nome, para caber.
-  - Acessível como interruptor (role="switch" e aria-checked), com dica "Ligar/Desligar o
-    tema escuro".
+- Painéis (licite-web): o botão de tema voltou a ser só um ícone, discreto, do tamanho do sino.
+  - Lua no tema claro e sol no escuro; sem o nome "Tema escuro" e sem a chave liga/desliga.
+  - Sem borda nem fundo; ao passar o mouse aparece um fundo leve.
+  - Acessível: aria-pressed e rótulo "Usar tema escuro" / "Usar tema claro".
   - A escolha continua salva no navegador; sem escolha, abre no tema claro.
-- Janela do Hexa: o cabeçalho volta a ser uma faixa escura da marca nos dois temas, com texto
-  branco. No out67 ele tinha ficado claro no tema claro.
-- Só visual: sem mudança de API, banco ou lógica.
+- Visão geral (rede ao redor do assistente):
+  - Sob o símbolo, só a escrita "Núcleo de inteligência", sem a caixa de fundo e sem o nome
+    "Hexa". Um contorno na cor do fundo mantém o texto legível onde as linhas passam.
+  - Halo atrás do símbolo mais contido.
+  - Com foto no núcleo (mentora), o nome continua aparecendo, como antes.
+- Botão flutuante do assistente: "Assistente IA", em faixa escura da marca, cantos retos,
+  sem degradê e sem o símbolo ✦. No celular continua redondo, só com o ícone.
+- Janela de conversa no centro: cabeçalho na mesma faixa escura da janela lateral (antes era
+  um degradê roxo e verde). Título "Núcleo de inteligência" e subtítulo "Assistente de IA"
+  nas duas janelas. Botão de fechar com contorno discreto.
+- Rótulos de acessibilidade do assistente sem o nome "Hexa".
+- O item "Hexa" do menu e a página do Hexa não mudaram.
+- Só visual e texto: sem mudança de API, banco ou lógica. Sem migration e sem variável nova.
 
 Verificação:
-- Prettier, lint e typecheck sem erros; 42 testes do web passando.
-- Chave conferida nos temas claro e escuro, no computador (1440px) e no celular (390px).
-- Janela do Hexa aberta conferida nos dois temas.
+- Prettier sem erros nos arquivos alterados.
+- Só quatro arquivos mudaram (BotaoTema.tsx, NetworkHub.tsx, AnaWidget.tsx, design.css);
+  nenhum teste usa os textos alterados.

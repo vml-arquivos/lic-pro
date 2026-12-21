@@ -12,8 +12,8 @@ function aplicar(tema: Tema) {
 }
 
 /**
- * Chave "Tema escuro" da barra superior: liga e desliga o tema escuro e guarda a escolha.
- * No computador aparece com o nome e a chave; no celular, só o ícone e a chave.
+ * Botão discreto de tema na barra superior (mesmo tamanho do sino): mostra a lua no tema
+ * claro e o sol no escuro, alterna entre os dois e guarda a escolha.
  */
 export function BotaoTema({ className = 'tema-botao' }: Readonly<{ className?: string }>) {
   const [tema, setTema] = useState<Tema>('claro');
@@ -42,44 +42,41 @@ export function BotaoTema({ className = 'tema-botao' }: Readonly<{ className?: s
   }
 
   const escuro = tema === 'escuro';
+  const rotulo = escuro ? 'Usar tema claro' : 'Usar tema escuro';
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={escuro}
+      aria-pressed={escuro}
+      aria-label={rotulo}
       className={className}
       onClick={alternar}
-      title={escuro ? 'Desligar o tema escuro' : 'Ligar o tema escuro'}
+      title={rotulo}
     >
       {escuro ? (
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.7"
           aria-hidden="true"
         >
-          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" strokeLinejoin="miter" />
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2.8v2M12 19.2v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.8 12h2M19.2 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            strokeLinecap="round"
+          />
         </svg>
       ) : (
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.7"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="4.2" />
-          <path
-            d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"
-            strokeLinecap="square"
-          />
+          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" strokeLinejoin="round" />
         </svg>
       )}
-      <span className="tema-botao-nome">Tema escuro</span>
-      <span className="tema-botao-chave" aria-hidden="true">
-        <span />
-      </span>
     </button>
   );
 }

@@ -17,8 +17,9 @@ export type HubNode = HubNodeData & {
 
 export type HubProps = {
   nodes: readonly HubNode[];
-  /** Papel mostrado sob o nome (ex.: Seu assistente). */
+  /** Nome do núcleo: aparece só com foto (ex.: a mentora). Sem foto, fica só o coreRole. */
   coreName?: string;
+  /** Texto curto sob o núcleo (ex.: Núcleo de inteligência). */
   coreRole?: string;
   /** Imagem opcional do núcleo (ex.: foto da mentora). Se falhar, aparece o orbe. */
   photo?: string | undefined;
@@ -62,8 +63,8 @@ export function layoutHub(nodes: readonly HubNode[]) {
 
 export function NetworkHub({
   nodes,
-  coreName = 'Hexa',
-  coreRole = 'Seu assistente',
+  coreName = 'Assistente de IA',
+  coreRole = 'Núcleo de inteligência',
   photo,
   head,
   cta,
@@ -215,7 +216,7 @@ export function NetworkHub({
               <Link
                 className="holo-btn"
                 href={coreHref}
-                aria-label={`${coreName}: entrar para conversar`}
+                aria-label="Entrar para conversar com o assistente de IA"
               >
                 <AnaAvatar ativando={ativando} />
               </Link>
@@ -224,14 +225,14 @@ export function NetworkHub({
                 className="holo-btn"
                 type="button"
                 onClick={aoClicarNaAna}
-                aria-label={`Conversar com a ${coreName}`}
+                aria-label="Conversar com o assistente de IA"
               >
                 <AnaAvatar ativando={ativando} />
               </button>
             )}
           </div>
-          <span className="hub-core-label">
-            <strong>{coreName}</strong>
+          <span className={`hub-core-label${photo && photoOk ? '' : ' hub-core-label--texto'}`}>
+            {photo && photoOk ? <strong>{coreName}</strong> : null}
             <small>{coreRole}</small>
           </span>
         </div>

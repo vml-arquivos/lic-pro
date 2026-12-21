@@ -334,67 +334,35 @@
   width: 2.25rem;
 }
 
-/* Chave do tema: nome + chave liga/desliga, bem à vista na barra superior. */
+/* Botão de tema: só o ícone, discreto, no mesmo padrão do sino. */
 :root:root .tema-botao {
   align-items: center;
-  background: var(--lc-surface);
-  border: 1px solid var(--lc-line-strong);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--lc-r-sm);
-  color: var(--lc-ink);
+  color: var(--lc-muted-text);
   cursor: pointer;
   display: inline-flex;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  gap: 0.5rem;
   height: 2.25rem;
-  padding: 0 0.55rem 0 0.6rem;
-  white-space: nowrap;
+  justify-content: center;
+  padding: 0;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease;
+  width: 2.25rem;
 }
 
-:root:root .tema-botao-chave {
-  background: var(--lc-line-strong);
-  border-radius: 999px;
-  display: inline-block;
-  flex-shrink: 0;
-  height: 1.1rem;
-  position: relative;
-  transition: background-color 0.15s ease;
-  width: 2rem;
-}
-
-:root:root .tema-botao-chave > span {
-  background: #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  height: 0.8rem;
-  left: 0.15rem;
-  position: absolute;
-  top: 0.15rem;
-  transition: transform 0.15s ease;
-  width: 0.8rem;
-}
-
-:root:root .tema-botao[aria-checked='true'] .tema-botao-chave {
-  background: var(--lc-primary);
-}
-
-:root:root .tema-botao[aria-checked='true'] .tema-botao-chave > span {
-  transform: translateX(0.9rem);
-}
-
-@media (max-width: 760px) {
-  :root:root .tema-botao-nome {
-    display: none;
-  }
-
-  :root:root .tema-botao {
-    padding: 0 0.45rem;
-  }
-}
-
-:root:root .bell-link:hover,
 :root:root .tema-botao:hover {
+  background: var(--lc-surface-2);
+  color: var(--lc-ink);
+}
+
+:root:root .tema-botao:focus-visible {
+  outline: 2px solid var(--lc-primary);
+  outline-offset: 2px;
+}
+
+:root:root .bell-link:hover {
   border-color: var(--lc-line-strong);
   color: var(--lc-ink);
 }
@@ -909,12 +877,117 @@
 
 /* 11. Botão de tema ------------------------------------------------------------------------ */
 .tema-botao svg {
-  height: 1.05rem;
-  width: 1.05rem;
+  height: 1.1rem;
+  width: 1.1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root:root * {
     transition-duration: 0s !important;
   }
+}
+
+/* 12. Assistente de IA: núcleo só com texto, botão e janelas sóbrios ----------------------- */
+/* Núcleo da Visão geral: sem caixa atrás, só as letras. O contorno na cor do fundo deixa o
+   texto legível onde as linhas da rede passam. */
+:root:root:root .hub-core-label.hub-core-label--texto {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+:root:root:root .hub-core-label--texto small {
+  color: var(--lc-muted-text);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-shadow:
+    0 0 4px var(--lc-bg),
+    0 0 8px var(--lc-bg),
+    0 0 12px var(--lc-bg);
+  text-transform: uppercase;
+}
+
+/* Botão flutuante: superfície escura da marca, sem degradê nem brilho. */
+@media (min-width: 42.0625rem) {
+  :root:root:root .ana-widget:not(.open) .ana-fab {
+    align-items: center;
+    background: #0c1626;
+    border: 1px solid #27354d;
+    border-radius: var(--lc-r-sm);
+    box-shadow: 0 6px 18px rgba(4, 7, 14, 0.18);
+    color: #ffffff;
+    display: inline-flex;
+    font-size: 0.84rem;
+    font-weight: 600;
+    gap: 0.55rem;
+    letter-spacing: 0.01em;
+    padding: 0.4rem 0.95rem 0.4rem 0.45rem;
+    transition: border-color 0.12s ease;
+  }
+
+  :root:root:root .ana-widget:not(.open) .ana-fab:hover {
+    border-color: #7cc2ff;
+    transform: none;
+  }
+
+  :root:root:root .ana-widget:not(.open) .ana-fab .ana-avatar {
+    height: 1.9rem;
+    width: 1.9rem;
+  }
+}
+
+:root:root:root .ana-fab:focus-visible {
+  outline: 2px solid var(--lc-primary);
+  outline-offset: 2px;
+}
+
+/* Janela de conversa no centro: mesma faixa escura da janela lateral, sem degradê. */
+:root:root:root .ana-dialogo-topo {
+  background: #0c1626;
+  border-bottom: 1px solid #1a2538;
+  box-shadow: inset 0 2px 0 #7cc2ff;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .ana-dialogo-topo {
+  background: #0e1625;
+}
+
+:root:root:root .ana-dialogo-topo .ana-avatar-sm {
+  height: 2.5rem;
+  width: 2.5rem;
+}
+
+:root:root:root .ana-dialogo-topo strong {
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+:root:root:root .ana-dialogo-topo small,
+:root:root:root .ana-panel-heading small {
+  color: #b9c5d8;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:root:root:root .ana-dialogo-topo button {
+  background: transparent;
+  border: 1px solid #27354d;
+  border-radius: var(--lc-r-sm);
+  height: 2rem;
+  width: 2rem;
+}
+
+:root:root:root .ana-dialogo-topo button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #3d4f6e;
+}
+
+/* Halo do símbolo mais contido: o núcleo aparece sem "nuvem" atrás. */
+:root:root:root .hub-core-art--ana::before {
+  opacity: 0.32;
 }
