@@ -7,9 +7,9 @@
   padding: 0;
 }
 .ce-card {
-  background: #fff;
-  border: 1px solid var(--workspace-line, #e5e7f2);
-  border-radius: 0.8rem;
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--workspace-line, var(--dk-line, #e5e7f2));
+  border-radius: var(--lc-r-sm);
   display: grid;
   gap: 0.7rem;
   padding: 0.9rem 1rem;
@@ -27,12 +27,12 @@
   min-width: 0;
 }
 .ce-nome strong {
-  color: var(--workspace-navy, #1d2340);
+  color: var(--workspace-navy, var(--dk-ink, #1d2340));
   font-size: 1rem;
 }
 .ce-nome small,
 .ce-dados small {
-  color: var(--workspace-muted, #5b6280);
+  color: var(--workspace-muted, var(--dk-soft, #5b6280));
   display: block;
   font-size: 0.78rem;
 }
@@ -43,7 +43,7 @@
   gap: 0.5rem;
 }
 .ce-plano {
-  color: var(--workspace-muted, #5b6280);
+  color: var(--workspace-muted, var(--dk-soft, #5b6280));
   font-size: 0.82rem;
 }
 .ce-dados {
@@ -53,19 +53,19 @@
   margin: 0;
 }
 .ce-dados dt {
-  color: var(--workspace-muted, #5b6280);
+  color: var(--workspace-muted, var(--dk-soft, #5b6280));
   font-size: 0.72rem;
   font-weight: 600;
   margin-bottom: 0.1rem;
 }
 .ce-dados dd {
-  color: var(--workspace-navy, #1d2340);
+  color: var(--workspace-navy, var(--dk-ink, #1d2340));
   font-size: 0.88rem;
   margin: 0;
   overflow-wrap: anywhere;
 }
 .ce-acoes {
-  border-top: 1px solid var(--workspace-line, #e5e7f2);
+  border-top: 1px solid var(--workspace-line, var(--dk-line, #e5e7f2));
   padding-top: 0.6rem;
 }
 .ce-acoes .ui-table-actions {

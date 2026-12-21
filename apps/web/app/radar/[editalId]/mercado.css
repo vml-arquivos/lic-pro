@@ -45,9 +45,9 @@
   margin-top: 0.4rem;
 }
 .mk-item {
-  background: #f6fafb;
+  background: var(--dk-accent-soft, #f6fafb);
   border-left: 3px solid var(--workspace-line);
-  border-radius: 0.5rem;
+  border-radius: var(--lc-r-sm);
   display: grid;
   gap: 0.3rem;
   padding: 0.6rem 0.8rem;
@@ -94,5 +94,5 @@
   margin: 0;
 }
 .mk-situacao-aviso {
-  color: #92400e;
+  color: var(--dk-danger-ink, #92400e);
 }

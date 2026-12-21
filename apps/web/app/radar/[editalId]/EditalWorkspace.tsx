@@ -508,81 +508,109 @@ export function EditalWorkspace({
           </div>
           <span className="status-pill">Fonte ingerida</span>
         </div>
-        <div className="action-row">
+        <div className="ed-acoes" role="group" aria-label="Ações do edital">
           {signedIn ? (
-            <>
-              <button
-                type="button"
-                aria-pressed={interacao.favorito}
-                onClick={() => void interact({ favorito: !interacao.favorito })}
+            <div className="ed-grupo">
+              <span>Decidir</span>
+              <div className="ed-grupo-botoes">
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-ghost ui-btn-small"
+                  aria-pressed={interacao.favorito}
+                  onClick={() => void interact({ favorito: !interacao.favorito })}
+                >
+                  {interacao.favorito ? '★ Favorita' : '☆ Favoritar'}
+                </button>
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-ghost ui-btn-small"
+                  aria-pressed={interacao.descartado}
+                  onClick={() => void interact({ descartado: !interacao.descartado })}
+                >
+                  {interacao.descartado ? 'Restaurar' : 'Descartar'}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {canAnalyze || canPractice || canPipeline ? (
+            <div className="ed-grupo">
+              <span>Trabalhar</span>
+              <div className="ed-grupo-botoes">
+                {canAnalyze ? (
+                  <Link
+                    className="ui-btn ui-btn-ghost ui-btn-small"
+                    href={`/analise?${new URLSearchParams({
+                      aba: 'simulador',
+                      titulo: edital.titulo ?? 'Edital',
+                      ...(Number(edital.valor_estimado) > 0
+                        ? { referencia: String(Number(edital.valor_estimado)) }
+                        : {}),
+                    }).toString()}`}
+                  >
+                    Simular proposta
+                  </Link>
+                ) : null}
+                {canPractice ? (
+                  <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`/praticar/${editalId}`}>
+                    Praticar este edital
+                  </Link>
+                ) : null}
+                {canPipeline ? (
+                  <>
+                    <select
+                      value={companyId}
+                      onChange={(event) => setCompanyId(event.target.value)}
+                      aria-label="Empresa do pipeline"
+                    >
+                      <option value="">
+                        {companies.length > 1 ? 'Selecione a empresa' : 'Minha empresa'}
+                      </option>
+                      {companies.map((company) => (
+                        <option key={company.id} value={company.id}>
+                          {company.razao_social}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="ui-btn ui-btn-small"
+                      onClick={() => void saveOpportunity()}
+                    >
+                      Salvar no pipeline
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          <div className="ed-grupo">
+            <span>Exportar e conferir</span>
+            <div className="ed-grupo-botoes">
+              {signedIn ? (
+                <>
+                  <Link
+                    className="ui-btn ui-btn-ghost ui-btn-small"
+                    href={`/radar/${editalId}/relatorio`}
+                  >
+                    Relatório em PDF
+                  </Link>
+                  <a
+                    className="ui-btn ui-btn-ghost ui-btn-small"
+                    href={`/api/core/editais/${encodeURIComponent(editalId)}/dossie.xlsx`}
+                  >
+                    Planilha completa (Excel)
+                  </a>
+                </>
+              ) : null}
+              <Link
+                className="ui-btn ui-btn-ghost ui-btn-small"
+                href={edital.url_origem ?? '#'}
+                target="_blank"
               >
-                {interacao.favorito ? '★ Favorita' : '☆ Favoritar'}
-              </button>
-              <button
-                type="button"
-                aria-pressed={interacao.descartado}
-                onClick={() => void interact({ descartado: !interacao.descartado })}
-              >
-                {interacao.descartado ? 'Restaurar' : 'Descartar'}
-              </button>
-            </>
-          ) : null}
-          {canAnalyze ? (
-            <Link
-              className="ui-btn ui-btn-ghost ui-btn-small"
-              href={`/analise?${new URLSearchParams({
-                aba: 'simulador',
-                titulo: edital.titulo ?? 'Edital',
-                ...(Number(edital.valor_estimado) > 0
-                  ? { referencia: String(Number(edital.valor_estimado)) }
-                  : {}),
-              }).toString()}`}
-            >
-              Simular proposta
-            </Link>
-          ) : null}
-          {canPractice ? (
-            <Link className="ui-btn ui-btn-small" href={`/praticar/${editalId}`}>
-              Praticar este edital
-            </Link>
-          ) : null}
-          {canPipeline ? (
-            <>
-              <select
-                value={companyId}
-                onChange={(event) => setCompanyId(event.target.value)}
-                aria-label="Empresa do pipeline"
-              >
-                <option value="">
-                  {companies.length > 1 ? 'Selecione a empresa' : 'Minha empresa'}
-                </option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.razao_social}
-                  </option>
-                ))}
-              </select>
-              <button type="button" onClick={() => void saveOpportunity()}>
-                Salvar no pipeline
-              </button>
-            </>
-          ) : null}
-          <Link className="button-quiet" href={edital.url_origem ?? '#'} target="_blank">
-            Abrir fonte original
-          </Link>
-          {signedIn ? (
-            <>
-              <Link className="button-quiet" href={`/radar/${editalId}/relatorio`}>
-                Relatório em PDF
+                Abrir fonte original ↗
               </Link>
-              <a
-                className="button-quiet"
-                href={`/api/core/editais/${encodeURIComponent(editalId)}/dossie.xlsx`}
-              >
-                Planilha completa (Excel)
-              </a>
-            </>
-          ) : null}
+            </div>
+          </div>
         </div>
         {signedIn ? (
           <form
@@ -601,7 +629,9 @@ export function EditalWorkspace({
                 maxLength={2000}
               />
             </label>
-            <button type="submit">Salvar anotação</button>
+            <button type="submit" className="ui-btn ui-btn-ghost ui-btn-small">
+              Salvar anotação
+            </button>
           </form>
         ) : null}
         <h3>Itens ({detail.itens.length})</h3>

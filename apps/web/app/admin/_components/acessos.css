@@ -7,9 +7,9 @@
   margin: 0;
 }
 .ac-painel {
-  background: #f6fafb;
+  background: var(--dk-accent-soft, #f6fafb);
   border: 1px solid var(--workspace-line);
-  border-radius: 0.6rem;
+  border-radius: var(--lc-r-sm);
   padding: 0.5rem 0.8rem;
 }
 .ac-painel summary {

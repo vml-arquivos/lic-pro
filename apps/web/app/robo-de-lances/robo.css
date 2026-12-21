@@ -9,9 +9,9 @@
 .robo-resposta {
   margin: 14px 0 0;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--lc-r-sm);
   font-size: 1.05rem;
-  border: 1px solid var(--line, #e3e6ee);
+  border: 1px solid var(--line, var(--dk-line, #e3e6ee));
 }
 .robo-ok {
   background: color-mix(in srgb, #16a34a 10%, transparent);

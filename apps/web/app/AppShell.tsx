@@ -19,6 +19,7 @@ import type { Session } from '../lib/session';
 import { Icon } from './components/Icon';
 import { MenuCelular } from './components/MenuCelular';
 import { NotificationBell } from './components/NotificationBell';
+import { BotaoTema } from './components/BotaoTema';
 import { TabelasEmCartoes } from './components/TabelasEmCartoes';
 
 type PainelLink = { area: Area; url: string; atual: boolean };
@@ -307,6 +308,7 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
                 Voltar ao Painel admin
               </button>
             ) : null}
+            <BotaoTema />
             {session ? <NotificationBell /> : null}
             <Link
               className="user-avatar"

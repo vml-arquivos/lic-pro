@@ -111,7 +111,7 @@
 }
 
 .holo-btn:focus-visible {
-  outline: 3px solid var(--lc-primary, #4f46e5);
+  outline: 3px solid var(--lc-primary, var(--lc-primary));
   outline-offset: 6px;
 }
 
@@ -167,7 +167,7 @@
   background: linear-gradient(
     to bottom,
     transparent,
-    color-mix(in srgb, var(--holo-b) 55%, #fff) 50%,
+    color-mix(in srgb, var(--holo-b) 55%, var(--dk-surface, #fff)) 50%,
     transparent
   );
   height: 26%;
@@ -344,9 +344,9 @@
 
 .ana-dialogo {
   animation: ana-sobe 0.25s ease-out;
-  background: #fff;
-  border: 1px solid rgba(139, 147, 255, 0.35);
-  border-radius: 1.4rem;
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--dk-line-primary, rgba(139, 147, 255, 0.35));
+  border-radius: var(--lc-r-md);
   box-shadow:
     0 30px 80px -30px rgba(30, 27, 75, 0.7),
     0 0 0 6px rgba(139, 147, 255, 0.08);
@@ -384,14 +384,14 @@
 }
 
 .ana-dialogo-topo small {
-  color: #b7bfff;
+  color: var(--dk-link, #b7bfff);
   font-size: 0.6875rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .ana-dialogo-topo button {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--dk-glass, rgba(255, 255, 255, 0.1));
   border: 0;
   border-radius: 50%;
   color: #fff;
@@ -403,7 +403,7 @@
 }
 
 .ana-dialogo-topo button:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--dk-glass, rgba(255, 255, 255, 0.22));
 }
 
 .ana-dialogo-corpo {
@@ -424,16 +424,16 @@
 }
 
 .ana-dialogo-corpo .ana-message.assistente {
-  background: #f4f5ff;
-  border: 1px solid #dfe2ff;
-  border-radius: 0.3rem 1rem 1rem 1rem;
-  color: var(--lc-ink, #141a33);
+  background: var(--dk-primary-soft, #f4f5ff);
+  border: 1px solid var(--dk-line-primary, #dfe2ff);
+  border-radius: var(--lc-r-xs) var(--lc-r-md) var(--lc-r-md) var(--lc-r-md);
+  color: var(--lc-ink, var(--dk-ink, #141a33));
   justify-self: start;
 }
 
 .ana-dialogo-corpo .ana-message.usuario {
-  background: linear-gradient(120deg, #4f46e5, #0d9488);
-  border-radius: 1rem 0.3rem 1rem 1rem;
+  background: linear-gradient(120deg, var(--lc-primary), #0d9488);
+  border-radius: var(--lc-r-md) var(--lc-r-xs) var(--lc-r-md) var(--lc-r-md);
   color: #fff;
   justify-self: end;
   margin-left: 0;
@@ -450,23 +450,23 @@
 }
 
 .ana-dialogo-form {
-  border-top: 1px solid var(--lc-line, #e4e7f2);
+  border-top: 1px solid var(--lc-line, var(--dk-line-primary, #e4e7f2));
   display: flex;
   gap: 0.6rem;
   padding: 0.8rem 1rem 0.4rem;
 }
 
 .ana-dialogo-form input {
-  border-radius: 999px;
+  border-radius: var(--lc-r-pill);
   flex: 1;
   min-width: 0;
   padding-inline: 1.1rem;
 }
 
 .ana-dialogo-form button {
-  background: var(--lc-grad, linear-gradient(135deg, #4f46e5, #14b8a6));
+  background: var(--lc-grad, linear-gradient(135deg, var(--lc-primary), #14b8a6));
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--lc-r-pill);
   color: #fff;
   cursor: pointer;
   flex: none;
@@ -482,7 +482,7 @@
 }
 
 .ana-dialogo-nota {
-  color: #6b7390;
+  color: var(--dk-soft, #6b7390);
   font-size: 0.75rem;
   margin: 0;
   padding: 0 1.1rem 0.8rem;
@@ -507,7 +507,7 @@
   }
 
   .ana-dialogo {
-    border-radius: 1.2rem 1.2rem 0 0;
+    border-radius: var(--lc-r-md) var(--lc-r-md) 0 0;
     max-height: 88dvh;
     width: 100%;
   }
@@ -582,7 +582,9 @@
 }
 
 .hub-core-art--ana .ana-simbolo {
-  filter: drop-shadow(0 0 0.9rem color-mix(in srgb, var(--holo-a, #5b8cff) 55%, transparent));
+  filter: drop-shadow(
+    0 0 0.9rem color-mix(in srgb, var(--holo-a, var(--lc-primary)) 55%, transparent)
+  );
 }
 
 /* O mesmo símbolo acompanha a atividade da conversa. */

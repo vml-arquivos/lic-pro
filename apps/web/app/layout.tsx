@@ -11,6 +11,7 @@ import { WrongPanel } from './WrongPanel';
 import { InstalarApp } from './components/InstalarApp';
 import { ProtecaoDeCodigo } from './components/ProtecaoDeCodigo';
 import { SincronizarAoAcessar } from './components/SincronizarAoAcessar';
+import { SCRIPT_TEMA } from './components/tema';
 import '@fontsource-variable/inter/wght.css';
 import './globals.css';
 import './areas.css';
@@ -19,6 +20,7 @@ import './commerce.css';
 import './holo.css';
 import './polish.css';
 import './mobile.css';
+import './design.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +47,7 @@ export function generateMetadata(): Metadata {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -75,7 +77,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const result = await getSessionResult();
   if (result.status === 'wrong_panel') {
     return (
-      <html lang="pt-BR">
+      <html lang="pt-BR" suppressHydrationWarning>
+        <head>
+          {/* Aplica o tema escuro antes de a página aparecer (sem piscar o claro). */}
+          <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+        </head>
         <body>
           <WrongPanel url={result.url} />
           <ProtecaoDeCodigo />
@@ -89,7 +95,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   }
   const session = result.status === 'ok' ? result.session : null;
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Aplica o tema escuro antes de a página aparecer (sem piscar o claro). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body>
         <AppShell session={session} paineis={painelLinks(session)}>
           {children}

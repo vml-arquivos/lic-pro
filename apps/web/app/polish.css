@@ -148,7 +148,7 @@ body {
 :root .module-heading p:not(.eyebrow),
 :root .shop-hero p:not(.eyebrow),
 :root .rd-hint {
-  color: var(--lc-ink-soft, #4a5170);
+  color: var(--lc-ink-soft, var(--dk-soft, #4a5170));
   font-size: var(--t-base);
   line-height: 1.6;
 }
@@ -305,7 +305,7 @@ body {
 
 :root .ui-panel-head p,
 :root .ui-panel > p {
-  color: var(--lc-ink-soft, #4a5170);
+  color: var(--lc-ink-soft, var(--dk-soft, #4a5170));
   font-size: var(--t-md);
   line-height: 1.55;
 }
@@ -323,7 +323,7 @@ body {
 :root .form-grid label,
 :root .account-form label,
 :root .filter-card label {
-  color: var(--lc-ink, #141a33);
+  color: var(--lc-ink, var(--dk-ink, #141a33));
   font-size: var(--t-sm);
   font-weight: 600;
   letter-spacing: 0;
@@ -336,10 +336,10 @@ body {
   ):not([type='color']),
 :root select,
 :root textarea {
-  background-color: #fff;
-  border: 1px solid var(--lc-line-strong, #d3d8ea);
+  background-color: var(--dk-surface, #fff);
+  border: 1px solid var(--lc-line-strong, var(--dk-line-primary, #d3d8ea));
   border-radius: var(--ctl-radius);
-  color: var(--lc-ink, #141a33);
+  color: var(--lc-ink, var(--dk-ink, #141a33));
   font-family: inherit;
   font-size: var(--t-base);
   font-weight: 400;
@@ -379,29 +379,30 @@ body {
 
 :root input::placeholder,
 :root textarea::placeholder {
-  color: #8b92ad;
+  color: var(--dk-soft, #8b92ad);
   opacity: 1;
 }
 
 :root input:not([type='checkbox']):not([type='radio']):hover:not(:disabled):not(:focus),
 :root select:hover:not(:disabled):not(:focus),
 :root textarea:hover:not(:disabled):not(:focus) {
-  border-color: #b9c0dc;
+  border-color: var(--dk-line-primary, #b9c0dc);
 }
 
 :root input:not([type='checkbox']):not([type='radio']):focus,
 :root select:focus,
 :root textarea:focus {
-  border-color: var(--lc-primary, #4f46e5);
+  border-color: var(--lc-primary, var(--lc-primary));
   box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.13);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-primary) 13%, transparent);
   outline: none;
 }
 
 :root input:disabled,
 :root select:disabled,
 :root textarea:disabled {
-  background-color: #f4f5fa;
-  color: #7a819c;
+  background-color: var(--dk-primary-soft, #f4f5fa);
+  color: var(--dk-soft, #7a819c);
   cursor: not-allowed;
 }
 
@@ -512,7 +513,7 @@ body {
 
 :root .ui-table-wrap {
   -webkit-overflow-scrolling: touch;
-  border-radius: calc(var(--lc-radius, 1rem) - 0.2rem);
+  border-radius: calc(var(--lc-radius, var(--lc-r-md)) - var(--lc-r-xs));
 }
 
 /* 10. Hexa (conversa) ------------------------------------------------------------------------ */
@@ -655,7 +656,7 @@ body {
   }
 
   :root .ui-panel {
-    border-radius: 0.9rem;
+    border-radius: var(--lc-r-md);
     margin-bottom: var(--sp-4);
     padding: 1rem;
   }
@@ -926,7 +927,7 @@ body {
 :root .workspace-heading .eyebrow,
 :root .module-heading .eyebrow,
 :root .account-heading .eyebrow {
-  color: var(--lc-primary, #4f46e5);
+  color: var(--lc-primary, var(--lc-link));
   margin: 0 0 var(--sp-2);
 }
 
@@ -938,7 +939,7 @@ body {
 
 :root .back-link {
   align-items: center;
-  color: var(--lc-ink-soft, #4a5170);
+  color: var(--lc-ink-soft, var(--dk-soft, #4a5170));
   display: inline-flex;
   font-size: var(--t-md);
   font-weight: 500;
@@ -947,7 +948,7 @@ body {
 }
 
 :root .back-link:hover {
-  color: var(--lc-primary-strong, #3730a3);
+  color: var(--lc-primary-strong, var(--lc-link));
   text-decoration: underline;
 }
 
@@ -994,23 +995,25 @@ body {
   background: var(--lc-grad);
   border: 0;
   box-shadow: 0 10px 22px -12px rgba(79, 70, 229, 0.75);
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--lc-primary) 75%, transparent);
   color: #fff;
 }
 
 :root .button-primary:hover:not(:disabled) {
   box-shadow: 0 14px 26px -12px rgba(79, 70, 229, 0.9);
+  box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--lc-primary) 90%, transparent);
   filter: brightness(1.05);
 }
 
 :root .button-secondary {
-  background: #fff;
-  border: 1px solid var(--lc-line-strong, #d3d8ea);
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--lc-line-strong, var(--dk-line-primary, #d3d8ea));
   box-shadow: none;
-  color: var(--lc-ink, #141a33);
+  color: var(--lc-ink, var(--dk-ink, #141a33));
 }
 
 :root .button-secondary:hover:not(:disabled) {
-  background: var(--lc-primary-soft, #eef0ff);
+  background: var(--lc-primary-soft, var(--dk-primary-soft, #eef0ff));
   box-shadow: none;
 }
 
@@ -1069,7 +1072,7 @@ body {
 :root .ui-alert-info,
 :root .ui-alert-success,
 :root .ui-alert-error {
-  border-radius: 0.8rem;
+  border-radius: var(--lc-r-sm);
   padding: 0.75rem 1rem;
 }
 
@@ -1104,11 +1107,11 @@ body {
 :root .auth-form,
 :root .radar-example,
 :root .ana-answer {
-  background: #fff;
-  border: 1px solid var(--lc-line, #e4e7f2);
-  border-radius: 1.1rem;
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--lc-line, var(--dk-line-primary, #e4e7f2));
+  border-radius: var(--lc-r-md);
   box-shadow: var(--lc-shadow-card, 0 10px 30px -22px rgba(30, 41, 90, 0.35));
-  color: var(--lc-ink, #141a33);
+  color: var(--lc-ink, var(--dk-ink, #141a33));
 }
 
 :root .auth-form {
@@ -1118,10 +1121,10 @@ body {
 }
 
 :root .notice {
-  background: #fff;
-  border: 1px solid var(--lc-line, #e4e7f2);
-  border-radius: 0.9rem;
-  color: var(--lc-ink-soft, #4a5170);
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--lc-line, var(--dk-line-primary, #e4e7f2));
+  border-radius: var(--lc-r-md);
+  color: var(--lc-ink-soft, var(--dk-soft, #4a5170));
   display: block;
   font-size: var(--t-md);
   line-height: 1.55;
@@ -1141,7 +1144,7 @@ body {
 }
 :root:root .ui-header .eyebrow {
   align-items: center;
-  color: var(--lc-primary, #4f46e5);
+  color: var(--lc-primary, var(--lc-link));
   display: inline-flex;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -1152,7 +1155,7 @@ body {
 }
 :root:root .ui-header .eyebrow::before {
   background: currentcolor;
-  border-radius: 999px;
+  border-radius: var(--lc-r-pill);
   content: '';
   height: 0.4rem;
   width: 0.4rem;
@@ -1166,7 +1169,7 @@ body {
 }
 :root:root .ui-header .ui-meta,
 :root:root .ui-panel-head .ui-meta {
-  color: var(--workspace-muted, #667085);
+  color: var(--workspace-muted, var(--dk-soft, #667085));
   font-size: 0.875rem;
   line-height: 1.4;
   margin: 0.3rem 0 0;

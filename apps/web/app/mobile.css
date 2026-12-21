@@ -83,9 +83,9 @@
   /* 3. Barra inferior ----------------------------------------------------------------------- */
   :root:root .mc-barra {
     align-items: stretch;
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--dk-surface, rgba(255, 255, 255, 0.96));
     backdrop-filter: blur(14px);
-    border-top: 1px solid var(--lc-line, #e5e7f2);
+    border-top: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
     bottom: 0;
     box-shadow: 0 -8px 24px -18px rgba(28, 27, 79, 0.5);
     display: grid;
@@ -102,8 +102,8 @@
     align-items: center;
     background: none;
     border: 0;
-    border-radius: 0.8rem;
-    color: var(--lc-muted-text, #6b7090);
+    border-radius: var(--lc-r-sm);
+    color: var(--lc-muted-text, var(--dk-soft, #6b7090));
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -132,8 +132,8 @@
   }
 
   :root:root .mc-aba.ativa {
-    background: var(--lc-primary-soft, #eef0ff);
-    color: var(--lc-primary-strong, #3f3fa8);
+    background: var(--lc-primary-soft, var(--dk-primary-soft, #eef0ff));
+    color: var(--lc-primary-strong, var(--lc-link));
   }
 
   :root:root .mc-aba:active {
@@ -150,8 +150,8 @@
   }
 
   :root:root .mc-folha {
-    background: #fff;
-    border-radius: 1.25rem 1.25rem 0 0;
+    background: var(--dk-surface, #fff);
+    border-radius: var(--lc-r-md) var(--lc-r-md) 0 0;
     bottom: 0;
     box-shadow: 0 -20px 50px -20px rgba(9, 11, 37, 0.5);
     display: flex;
@@ -169,7 +169,7 @@
 
   .mc-folha-topo {
     align-items: center;
-    border-bottom: 1px solid var(--lc-line, #e5e7f2);
+    border-bottom: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
     display: flex;
     justify-content: space-between;
     padding: 0.85rem 1rem 0.7rem;
@@ -188,15 +188,15 @@
   }
 
   .mc-folha-topo small {
-    color: var(--lc-muted-text, #6b7090);
+    color: var(--lc-muted-text, var(--dk-soft, #6b7090));
     font-size: 0.78rem;
   }
 
   .mc-fechar {
-    background: var(--lc-primary-soft, #eef0ff);
+    background: var(--lc-primary-soft, var(--dk-primary-soft, #eef0ff));
     border: 0;
     border-radius: 50%;
-    color: var(--lc-primary-strong, #3f3fa8);
+    color: var(--lc-primary-strong, var(--lc-link));
     cursor: pointer;
     flex-shrink: 0;
     font-size: 1.5rem;
@@ -215,7 +215,7 @@
   }
 
   :root:root:root .mc-grupo h2 {
-    color: var(--lc-muted-text, #6b7090);
+    color: var(--lc-muted-text, var(--dk-soft, #6b7090));
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -231,10 +231,10 @@
 
   .mc-item {
     align-items: center;
-    background: #f6f7fd;
+    background: var(--dk-primary-soft, #f6f7fd);
     border: 1px solid transparent;
-    border-radius: 0.85rem;
-    color: var(--lc-ink, #14163a);
+    border-radius: var(--lc-r-md);
+    color: var(--lc-ink, var(--dk-link, #14163a));
     display: flex;
     font-size: 0.85rem;
     font-weight: 700;
@@ -246,14 +246,14 @@
   }
 
   .mc-item svg {
-    color: var(--lc-primary, #4f46e5);
+    color: var(--lc-primary, var(--lc-link));
     flex-shrink: 0;
   }
 
   .mc-item.ativo {
-    background: var(--lc-primary-soft, #eef0ff);
-    border-color: #c9ceff;
-    color: var(--lc-primary-strong, #3f3fa8);
+    background: var(--lc-primary-soft, var(--dk-primary-soft, #eef0ff));
+    border-color: var(--dk-line-primary, #c9ceff);
+    color: var(--lc-primary-strong, var(--lc-link));
   }
 
   .mc-extras:empty {
@@ -266,7 +266,7 @@
   }
 
   .mc-extras .sidebar-label {
-    color: var(--lc-muted-text, #6b7090);
+    color: var(--lc-muted-text, var(--dk-soft, #6b7090));
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -284,8 +284,8 @@
   }
 
   .mc-extras .painel-links li {
-    background: #f6f7fd;
-    border-radius: 999px;
+    background: var(--dk-primary-soft, #f6f7fd);
+    border-radius: var(--lc-r-pill);
     font-size: 0.82rem;
     padding: 0.4rem 0.8rem;
   }
@@ -296,10 +296,10 @@
   }
 
   .mc-sair {
-    background: #fff;
-    border: 1px solid var(--lc-line, #e5e7f2);
-    border-radius: 0.85rem;
-    color: #b42318;
+    background: var(--dk-surface, #fff);
+    border: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
+    border-radius: var(--lc-r-md);
+    color: var(--dk-danger-ink, #b42318);
     cursor: pointer;
     font: inherit;
     font-weight: 800;
@@ -353,7 +353,7 @@
   }
 
   :root:root:root .ui-panel {
-    border-radius: 1rem;
+    border-radius: var(--lc-r-md);
     margin-bottom: 0.75rem;
     padding: 0.85rem;
   }
@@ -417,9 +417,9 @@
 
   /* 6. Abas de Licitações: faixa fixa embaixo do cabeçalho ----------------------------------- */
   :root:root:root .lic-nav {
-    background: rgba(246, 247, 253, 0.96);
+    background: var(--dk-primary-soft, rgba(246, 247, 253, 0.96));
     backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--lc-line, #e5e7f2);
+    border-bottom: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
     flex-wrap: nowrap;
     gap: 0;
     margin: 0 -0.85rem 0.8rem;
@@ -525,7 +525,7 @@
 
   :root:root:root .hub-node {
     align-items: center;
-    border-radius: 1rem;
+    border-radius: var(--lc-r-md);
     flex-direction: column;
     gap: 0.35rem;
     height: 100%;
@@ -564,11 +564,11 @@
   /* 9. Alerta de Licitações: filtros recolhidos, cartões compactos ---------------------------- */
   :root:root:root .rd-filtros-toggle {
     align-items: center;
-    background: #fff;
-    border: 1px solid var(--lc-line, #e5e7f2);
-    border-radius: 0.9rem;
+    background: var(--dk-surface, #fff);
+    border: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
+    border-radius: var(--lc-r-md);
     box-shadow: 0 6px 18px -14px rgba(28, 27, 79, 0.5);
-    color: var(--lc-ink, #14163a);
+    color: var(--lc-ink, var(--dk-link, #14163a));
     cursor: pointer;
     display: flex;
     font: inherit;
@@ -582,9 +582,9 @@
   }
 
   :root:root:root .rd-filtros-toggle small {
-    background: var(--lc-primary-soft, #eef0ff);
-    border-radius: 999px;
-    color: var(--lc-primary-strong, #3f3fa8);
+    background: var(--lc-primary-soft, var(--dk-primary-soft, #eef0ff));
+    border-radius: var(--lc-r-pill);
+    color: var(--lc-primary-strong, var(--lc-link));
     font-size: 0.72rem;
     font-weight: 800;
     padding: 0.15rem 0.6rem;
@@ -629,7 +629,7 @@
   }
 
   :root:root:root .rd-facets {
-    border-radius: 0.9rem;
+    border-radius: var(--lc-r-md);
     padding: 0.2rem 0.9rem;
   }
 
@@ -716,7 +716,7 @@
   }
 
   :root:root:root .rd-card {
-    border-radius: 1rem;
+    border-radius: var(--lc-r-md);
     gap: 0.45rem;
     padding: 0.8rem;
   }
@@ -862,9 +862,9 @@
   :root:root:root table.ui-table tr,
   :root:root:root table.module-table tr,
   :root:root:root table.lead-table tr {
-    background: #fff;
-    border: 1px solid var(--lc-line, #e5e7f2);
-    border-radius: 0.9rem;
+    background: var(--dk-surface, #fff);
+    border: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
+    border-radius: var(--lc-r-md);
     display: grid;
     padding: 0.3rem 0.8rem;
   }
@@ -874,7 +874,7 @@
   :root:root:root table.lead-table td {
     align-items: baseline;
     border: 0;
-    border-bottom: 1px solid var(--lc-line, #eef0f7);
+    border-bottom: 1px solid var(--lc-line, var(--dk-line-primary, #eef0f7));
     display: grid;
     font-size: 0.86rem;
     gap: 0.6rem;
@@ -892,7 +892,7 @@
   :root:root:root table.ui-table td::before,
   :root:root:root table.module-table td::before,
   :root:root:root table.lead-table td::before {
-    color: var(--lc-muted-text, #6b7090);
+    color: var(--lc-muted-text, var(--dk-soft, #6b7090));
     content: attr(data-label);
     font-size: 0.66rem;
     font-weight: 800;
@@ -959,9 +959,9 @@
 /* Convite para instalar o app (só no celular, acima da barra inferior) */
 .app-instalar {
   align-items: center;
-  background: var(--lc-surface, #fff);
-  border: 1px solid var(--lc-line, #e5e7f2);
-  border-radius: 1rem;
+  background: var(--lc-surface, var(--dk-surface, #fff));
+  border: 1px solid var(--lc-line, var(--dk-line, #e5e7f2));
+  border-radius: var(--lc-r-md);
   bottom: calc(var(--mc-barra, 3.6rem) + env(safe-area-inset-bottom) + 0.6rem);
   box-shadow: 0 18px 40px -18px rgba(20, 26, 51, 0.35);
   display: flex;
@@ -973,7 +973,7 @@
   z-index: 60;
 }
 .app-instalar img {
-  border-radius: 0.6rem;
+  border-radius: var(--lc-r-sm);
   flex: none;
 }
 .app-instalar div {
@@ -984,13 +984,13 @@
   min-width: 0;
 }
 .app-instalar span {
-  color: var(--lc-ink-soft, #4a5170);
+  color: var(--lc-ink-soft, var(--dk-soft, #4a5170));
 }
 .app-instalar-sim {
   align-self: center;
-  background: var(--lc-primary, #4f46e5);
+  background: var(--lc-primary, var(--lc-primary));
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--lc-r-sm);
   color: #fff;
   flex: none;
   font-weight: 600;
@@ -999,7 +999,7 @@
   white-space: nowrap;
 }
 .app-instalar-passos {
-  color: var(--lc-ink, #1d2340);
+  color: var(--lc-ink, var(--dk-ink, #1d2340));
   display: grid;
   gap: 0.3rem;
   margin: 0.4rem 0 0;
@@ -1012,7 +1012,7 @@
 .app-instalar-nao {
   background: transparent;
   border: 0;
-  color: var(--lc-muted-text, #7a82a1);
+  color: var(--lc-muted-text, var(--dk-soft, #7a82a1));
   font-size: 1.3rem;
   line-height: 1;
   padding: 0.25rem;

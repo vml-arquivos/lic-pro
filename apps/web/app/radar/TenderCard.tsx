@@ -279,7 +279,11 @@ export function TenderCard({
         <CompatBadge item={item} />
       </header>
 
-      {/* Em cima: fonte, edital, datas, órgão, valor, local e modalidade. Embaixo: a descrição. */}
+      {/* O objeto primeiro; depois fonte, edital, datas, órgão, valor, local e modalidade. */}
+      <h3 className="rd-descricao">
+        <Link href={`/radar/${item.id}`}>{item.titulo}</Link>
+      </h3>
+
       <dl className="rd-infos rd-infos-topo" aria-label="Fonte, edital e datas">
         <Info rotulo="Fonte">
           {portal ? (
@@ -328,10 +332,6 @@ export function TenderCard({
           <Info rotulo="Distância">{`${distance.toLocaleString('pt-BR')} km`}</Info>
         ) : null}
       </dl>
-
-      <h3 className="rd-descricao">
-        <Link href={`/radar/${item.id}`}>{item.titulo}</Link>
-      </h3>
 
       <footer className="rd-card-acoes">
         <div className="rd-acoes-principais">

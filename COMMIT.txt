@@ -1,9 +1,47 @@
 Resumo:
-Portais de compras: nome do portal sem quebra no meio da palavra e link do site como ícone ao lado do nome
+Design profissional com tema claro e escuro em todo o painel, cantos retos e ações do edital organizadas
 
 Descrição:
-- Planilha de Portais (licite-web):
-  - O link do site virou um ícone ↗ ao lado do nome. Os botões Ver editais e Avisar ficam sempre no mesmo lugar, tenha o portal site ou não.
-  - Colunas de número mais estreitas, para sobrar espaço para o nome.
-  - O nome não quebra mais no meio da palavra (antes saía "Compras.g ov.br").
-- Sem migration nova e sem variável nova. Testes: web 38; lint, tipos, formatação e build ok.
+- Painéis (licite-web): novo sistema de design em app/design.css, carregado por último.
+  - Tema claro renovado: azul da marca, verde de apoio, fundo neutro, sem degradês nos botões.
+  - Tema escuro: fundo azul quase negro, texto branco, azul-claro e verde.
+  - Cantos mais retos: cartões 6px, botões e campos 4px, etiquetas 3px; círculos (avatares e
+    pontos) continuam redondos.
+  - Botões padronizados: principal azul sólido, secundário com contorno e perigo em vermelho.
+    Sem sombras coloridas nem pulo ao passar o mouse.
+  - Campos, abas, etiquetas, tabelas, menu lateral e barra superior no mesmo padrão.
+  - Números em largura fixa nas tabelas e indicadores.
+- Botão de tema (sol/lua) na barra superior, no computador e no celular.
+  - A escolha fica salva no navegador; sem escolha, abre no claro, como antes.
+  - Script curto no <head> aplica o escuro antes de a página aparecer, sem piscar.
+  - Cor da barra do navegador no celular acompanha o tema.
+- Cores fixas dos CSS antigos (cerca de 620) convertidas por script:
+  - var(--dk-papel, cor-original): no claro a cor continua igual; no escuro troca pela cor do
+    tema (fundos, textos, bordas, avisos, sucesso e erro).
+  - O índigo antigo virou o azul da marca nos dois temas.
+  - Onde há color-mix, a declaração original fica antes, para navegadores antigos.
+- Estados selecionados que usavam o azul-marinho da tinta como fundo (chips de UF, filtros
+  rápidos) usam o azul da marca no escuro, para o texto branco continuar visível.
+- Cabeçalho da janela do Hexa sóbrio e legível nos dois temas.
+- Avisos de erro, sucesso e informação com a cor do próprio aviso: antes alguns herdavam o
+  cinza do parágrafo e ficavam com pouco contraste.
+- Lista de editais (Alerta de Licitações):
+  - Objeto do edital no topo do cartão.
+  - Fatos numa grade só, sem caixas dentro de caixas.
+  - Ações numa linha, com faixa lateral que destaca o cartão.
+- Página do edital: ações em três grupos com botões do mesmo padrão.
+  - Decidir: favoritar, descartar.
+  - Trabalhar: simular, praticar, salvar no pipeline.
+  - Exportar e conferir: relatório em PDF, planilha Excel, fonte original.
+  - "Salvar anotação" ganhou estilo de botão.
+- Impressão e relatório em PDF sempre no papel claro, mesmo com o tema escuro ligado.
+- Teste novo: app/components/tema.test.ts (leitura do tema salvo, padrão claro, alternância e
+  script do <head>).
+
+Verificação:
+- Prettier, lint e typecheck sem erros; 42 testes do web passando; next build ok.
+  - Os avisos do build ("end"/"start" no autoprefixer) já existiam antes.
+- Varredura automática de 38 telas nos dois temas: nenhuma área clara sobrando no escuro e
+  nenhum texto abaixo do contraste AA (4,5:1; 3:1 para texto grande).
+- Conferido também em 390px (celular) e com a janela do Hexa aberta.
+- Sem mudança de API, banco ou lógica: só visual e marcação.

@@ -7,7 +7,7 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "test": "vitest run --config ../../vitest.config.ts app/components/holo-voxel.test.ts app/radar/radar-cache.test.ts app/components/protecao-de-codigo.test.ts app/components/menu-celular.test.ts app/ana/atalhos.test.ts app/components/instalar-app.test.ts app/radar/[editalId]/relatorio/dossie.test.ts app/radar/[editalId]/abas.test.ts app/portais/portais-lib.test.ts lib/money.test.ts",
+    "test": "vitest run --config ../../vitest.config.ts app/components/holo-voxel.test.ts app/radar/radar-cache.test.ts app/components/protecao-de-codigo.test.ts app/components/menu-celular.test.ts app/ana/atalhos.test.ts app/components/instalar-app.test.ts app/radar/[editalId]/relatorio/dossie.test.ts app/radar/[editalId]/abas.test.ts app/portais/portais-lib.test.ts lib/money.test.ts app/components/tema.test.ts",
     "pretypecheck": "pnpm --filter @licitecomigo/ui build",
     "typecheck": "tsc --noEmit"
   },

@@ -46,9 +46,9 @@
   justify-items: start;
 }
 .lt-atencao {
-  background: #fff8e6;
-  border: 1px solid #f0d9a0;
-  border-radius: 0.6rem;
+  background: var(--dk-warn-soft, #fff8e6);
+  border: 1px solid var(--dk-line-warn, #f0d9a0);
+  border-radius: var(--lc-r-sm);
   margin: 0;
   padding: 0.6rem 0.9rem 0.6rem 1.6rem;
 }
@@ -66,9 +66,9 @@
 }
 .lt-fato,
 .lt-doc {
-  background: #f6fafb;
+  background: var(--dk-accent-soft, #f6fafb);
   border-left: 3px solid var(--workspace-navy);
-  border-radius: 0.5rem;
+  border-radius: var(--lc-r-sm);
   display: grid;
   gap: 0.25rem;
   padding: 0.55rem 0.8rem;
@@ -107,9 +107,9 @@
   max-width: 22rem;
 }
 .lt-paginas {
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border: 1px solid var(--workspace-line);
-  border-radius: 0.5rem;
+  border-radius: var(--lc-r-sm);
   max-height: 28rem;
   overflow: auto;
   padding: 0.6rem 0.8rem;

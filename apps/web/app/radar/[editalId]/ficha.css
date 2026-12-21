@@ -44,7 +44,7 @@
   margin-top: 0.5rem;
 }
 .rd-ficha-completa > summary {
-  color: var(--lc-primary-strong, #3b34c4);
+  color: var(--lc-primary-strong, var(--lc-link));
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;

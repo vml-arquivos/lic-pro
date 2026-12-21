@@ -30,9 +30,9 @@
   gap: 1rem;
 }
 .qd-card {
-  background: #fff;
-  border: 1px solid var(--workspace-line, #dbe4e8);
-  border-radius: 0.9rem;
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--workspace-line, var(--dk-line-accent, #dbe4e8));
+  border-radius: var(--lc-r-md);
   display: grid;
   gap: 0.8rem;
   padding: 1rem;
@@ -44,13 +44,13 @@
   gap: 0.7rem;
 }
 .qd-pos {
-  color: var(--workspace-muted, #5b6b73);
+  color: var(--workspace-muted, var(--dk-soft, #5b6b73));
   font-size: 1.1rem;
   font-weight: 700;
   min-width: 1.6rem;
 }
 .qd-nota {
-  border-radius: 0.8rem;
+  border-radius: var(--lc-r-sm);
   display: grid;
   min-width: 3.4rem;
   padding: 0.3rem 0.5rem;
@@ -66,16 +66,16 @@
   text-transform: uppercase;
 }
 .qd-nota-alta {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--dk-ok-soft, #dcfce7);
+  color: var(--dk-ok-ink, #166534);
 }
 .qd-nota-media {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dk-warn-soft, #fef3c7);
+  color: var(--dk-danger-ink, #92400e);
 }
 .qd-nota-baixa {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dk-danger-soft, #fee2e2);
+  color: var(--dk-danger-ink, #991b1b);
 }
 .qd-titulo {
   flex: 1;
@@ -86,7 +86,7 @@
   margin: 0;
 }
 .qd-titulo p {
-  color: var(--workspace-muted, #5b6b73);
+  color: var(--workspace-muted, var(--dk-soft, #5b6b73));
   font-size: 0.85rem;
   margin: 0.15rem 0 0;
 }
@@ -98,7 +98,7 @@
 }
 .qd-fatos dt,
 .qd-pede dt {
-  color: var(--workspace-muted, #5b6b73);
+  color: var(--workspace-muted, var(--dk-soft, #5b6b73));
   font-size: 0.72rem;
   text-transform: uppercase;
 }
@@ -113,9 +113,9 @@
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
 }
 .qd-analise section {
-  background: #f6fafb;
+  background: var(--dk-accent-soft, #f6fafb);
   border-left: 3px solid var(--workspace-navy, #12395b);
-  border-radius: 0.5rem;
+  border-radius: var(--lc-r-sm);
   display: grid;
   align-content: start;
   gap: 0.4rem;
@@ -129,12 +129,12 @@
   margin: 0;
 }
 .qd-espera {
-  color: var(--workspace-muted, #5b6b73);
+  color: var(--workspace-muted, var(--dk-soft, #5b6b73));
 }
 .qd-alertas {
-  background: #fff8e6;
-  border: 1px solid #f0d9a0;
-  border-radius: 0.5rem;
+  background: var(--dk-warn-soft, #fff8e6);
+  border: 1px solid var(--dk-line-warn, #f0d9a0);
+  border-radius: var(--lc-r-sm);
   margin: 0;
   padding: 0.4rem 0.8rem 0.4rem 1.4rem;
 }
@@ -156,7 +156,7 @@
   justify-content: space-between;
 }
 .qd-conc span {
-  color: var(--workspace-muted, #5b6b73);
+  color: var(--workspace-muted, var(--dk-soft, #5b6b73));
   white-space: nowrap;
 }
 .qd-acoes {
@@ -177,6 +177,6 @@
     box-shadow: none;
   }
   .qd-analise section {
-    background: #fff;
+    background: var(--dk-surface, #fff);
   }
 }

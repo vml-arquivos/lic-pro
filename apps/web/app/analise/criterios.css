@@ -1,8 +1,8 @@
 /* Quadro "Como as notas são calculadas" */
 .cr {
-  background: #f6fafb;
+  background: var(--dk-accent-soft, #f6fafb);
   border: 1px solid var(--workspace-line);
-  border-radius: 0.7rem;
+  border-radius: var(--lc-r-sm);
   padding: 0.7rem 1rem;
 }
 .cr summary {
@@ -22,9 +22,9 @@
   font-size: 0.82rem;
 }
 .cr-foco {
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border-left: 3px solid var(--workspace-navy);
-  border-radius: 0.4rem;
+  border-radius: var(--lc-r-sm);
   margin-top: 0.6rem;
   padding: 0.5rem 0.8rem;
 }
@@ -43,8 +43,8 @@
   display: block;
 }
 .cr-lista > li {
-  background: #fff;
-  border-radius: 0.5rem;
+  background: var(--dk-surface, #fff);
+  border-radius: var(--lc-r-sm);
   padding: 0.5rem 0.8rem;
 }
 .cr-lista li ul {

@@ -1,0 +1,863 @@
+/*
+ * Sistema de design LicitAI Pro — claro e escuro.
+ *
+ * Carregado por último (layout.tsx). Aqui ficam:
+ * 1. os tokens dos dois temas (cores, cantos, sombras);
+ * 2. o acabamento dos componentes comuns: menu, barra superior, cartões, botões, campos,
+ *    abas, etiquetas e tabelas;
+ * 3. os ajustes de telas específicas (lista de editais, página do edital, relatório).
+ *
+ * Tema claro: o padrão. Tema escuro: <html data-theme="dark">, escolhido no botão da barra
+ * superior (fica salvo no navegador). Os CSS antigos usam var(--dk-*, cor-original): essas
+ * variáveis só existem no tema escuro, então no claro as cores neutras continuam as mesmas.
+ *
+ * Contraste mínimo verificado (WCAG AA, 4,5:1 para texto): tinta, tinta suave e texto apagado
+ * sobre fundo e superfície, nos dois temas; texto dos botões sobre a cor do botão.
+ */
+
+/* 1. Tokens: tema claro ------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --lc-bg: #f3f5f8;
+  --lc-surface: #ffffff;
+  --lc-surface-2: #f7f9fb;
+  --lc-surface-3: #eef2f6;
+  --lc-line: #e1e6ed;
+  --lc-line-strong: #ccd4df;
+  --lc-ink: #0c1626;
+  --lc-ink-soft: #3d495c;
+  --lc-muted-text: #5f6b7f;
+
+  --lc-primary: #1a5fd0;
+  --lc-primary-strong: #134aa6;
+  --lc-primary-soft: #e8f0fc;
+  --lc-on-primary: #ffffff;
+  --lc-link: #1856c0;
+  --lc-accent: #0d9b6a;
+  --lc-accent-strong: #08774f;
+  --lc-accent-soft: #e1f4ec;
+
+  --lc-ok: #0f7a3d;
+  --lc-warn: #9a5b00;
+  --lc-danger: #b42335;
+
+  --lc-grad: linear-gradient(180deg, var(--lc-primary), var(--lc-primary));
+  --lc-grad-text: linear-gradient(90deg, var(--lc-primary) 0%, var(--lc-accent) 100%);
+
+  --lc-r-xs: 2px;
+  --lc-r-sm: 4px;
+  --lc-r-md: 6px;
+  --lc-r-pill: 3px;
+  --lc-radius: var(--lc-r-md);
+  --ctl-radius: var(--lc-r-sm);
+  --lc-radius-sm: var(--lc-r-sm);
+  --lc-radius-md: var(--lc-r-sm);
+  --lc-radius-lg: var(--lc-r-md);
+
+  --lc-shadow-card: 0 1px 2px rgba(12, 22, 38, 0.05);
+  --lc-shadow-pop: 0 10px 28px -12px rgba(12, 22, 38, 0.22);
+  --lc-focus: 0 0 0 3px rgba(26, 95, 208, 0.28);
+
+  --ctl-h: 2.5rem;
+  --ctl-h-sm: 2.1rem;
+
+  /* Nomes antigos apontando para os novos. */
+  --lc-color-background: var(--lc-bg);
+  --lc-color-foreground: var(--lc-ink);
+  --lc-color-muted-foreground: var(--lc-muted-text);
+  --lc-color-border: var(--lc-line);
+  --lc-color-line: var(--lc-line);
+  --lc-color-primary: var(--lc-primary);
+  --lc-color-primary-foreground: var(--lc-on-primary);
+  --lc-color-ink: var(--lc-ink);
+  --lc-color-navy: var(--lc-ink);
+  --lc-color-muted: var(--lc-muted-text);
+  --lc-color-bg: var(--lc-bg);
+  --lc-color-teal: var(--lc-accent-strong);
+  --lc-color-ana: var(--lc-accent-strong);
+  --lc-color-mint: var(--lc-accent-soft);
+  --lc-color-accent: var(--lc-accent);
+  --workspace-navy: var(--lc-ink);
+  --workspace-ink: var(--lc-ink);
+  --workspace-muted: var(--lc-muted-text);
+  --workspace-line: var(--lc-line);
+  --workspace-bg: var(--lc-bg);
+  --workspace-teal: var(--lc-accent-strong);
+  --workspace-ana: var(--lc-accent-strong);
+  --workspace-mint: var(--lc-accent-soft);
+  --workspace-shadow: var(--lc-shadow-card);
+}
+
+/* 1b. Tokens: tema escuro (azul quase negro, branco, azul-claro e verde) ------------------ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --lc-bg: #04070e;
+  --lc-surface: #0a101c;
+  --lc-surface-2: #0e1625;
+  --lc-surface-3: #131d2f;
+  --lc-line: #1a2538;
+  --lc-line-strong: #27354d;
+  --lc-ink: #eef3fb;
+  --lc-ink-soft: #b9c5d8;
+  --lc-muted-text: #8796ae;
+
+  --lc-primary: #2b74dc;
+  --lc-primary-strong: #4a8ff0;
+  --lc-primary-soft: rgba(96, 170, 255, 0.12);
+  --lc-on-primary: #ffffff;
+  --lc-link: #7cc2ff;
+  --lc-accent: #34d399;
+  --lc-accent-strong: #4ade9b;
+  --lc-accent-soft: rgba(52, 211, 153, 0.12);
+
+  --lc-ok: #4ade80;
+  --lc-warn: #fbbf24;
+  --lc-danger: #fb7185;
+
+  --lc-grad-text: linear-gradient(90deg, #7cc2ff 0%, #4ade9b 100%);
+  --lc-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02);
+  --lc-shadow-pop: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+  --lc-focus: 0 0 0 3px rgba(124, 194, 255, 0.35);
+
+  /* Cores fixas dos CSS antigos, no tema escuro. */
+  --dk-surface: var(--lc-surface);
+  --dk-surface-2: var(--lc-surface-2);
+  --dk-glass: rgba(10, 16, 28, 0.6);
+  --dk-primary-soft: rgba(96, 170, 255, 0.1);
+  --dk-accent-soft: rgba(52, 211, 153, 0.1);
+  --dk-ok-soft: rgba(74, 222, 128, 0.1);
+  --dk-warn-soft: rgba(251, 191, 36, 0.12);
+  --dk-danger-soft: rgba(251, 113, 133, 0.12);
+  --dk-ink: var(--lc-ink);
+  --dk-soft: var(--lc-ink-soft);
+  --dk-muted: var(--lc-muted-text);
+  --dk-link: var(--lc-link);
+  --dk-accent-ink: #4ade9b;
+  --dk-ok-ink: #6ee7a0;
+  --dk-warn-ink: #fcd34d;
+  --dk-danger-ink: #fda4af;
+  --dk-line: var(--lc-line);
+  --dk-line-primary: rgba(124, 194, 255, 0.32);
+  --dk-line-accent: rgba(74, 222, 155, 0.32);
+  --dk-line-warn: rgba(252, 211, 77, 0.35);
+  --dk-line-danger: rgba(253, 164, 175, 0.35);
+}
+
+/* Tons dos atalhos (ícones da Visão geral) no escuro. */
+:root[data-theme='dark'] .hub-node {
+  --tile-bg: rgba(124, 194, 255, 0.12);
+  --tile-fg: #7cc2ff;
+}
+:root[data-theme='dark'] .hub-node[data-tone='teal'],
+:root[data-theme='dark'] .hub-node[data-tone='green'] {
+  --tile-bg: rgba(74, 222, 155, 0.12);
+  --tile-fg: #4ade9b;
+}
+:root[data-theme='dark'] .hub-node[data-tone='rose'],
+:root[data-theme='dark'] .hub-node[data-tone='pink'] {
+  --tile-bg: rgba(253, 164, 175, 0.12);
+  --tile-fg: #fda4af;
+}
+:root[data-theme='dark'] .hub-node[data-tone='amber'] {
+  --tile-bg: rgba(252, 211, 77, 0.12);
+  --tile-fg: #fcd34d;
+}
+:root[data-theme='dark'] .hub-node[data-tone='slate'] {
+  --tile-bg: rgba(185, 197, 216, 0.1);
+  --tile-fg: #b9c5d8;
+}
+
+/* 2. Base --------------------------------------------------------------------------------- */
+:root:root body {
+  background: var(--lc-bg);
+  color: var(--lc-ink);
+}
+
+:root:root h1,
+:root:root h2,
+:root:root h3,
+:root:root h4 {
+  color: var(--lc-ink);
+}
+
+:root:root:root h1 {
+  font-size: clamp(1.45rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+:root:root:root h2 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+:root:root:root .eyebrow,
+:root:root:root .ui-header .eyebrow,
+:root:root:root .hub-eyebrow {
+  color: var(--lc-link);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+:root:root .eyebrow::before {
+  display: none;
+}
+
+:root:root :focus-visible {
+  box-shadow: var(--lc-focus);
+  outline: 1px solid var(--lc-primary);
+  outline-offset: 1px;
+}
+
+:root:root a:not([class]) {
+  color: var(--lc-link);
+}
+
+:root:root ::selection {
+  background: color-mix(in srgb, var(--lc-primary) 28%, transparent);
+}
+
+/* Números alinhados em tabelas e indicadores. */
+:root:root .ui-kpi strong,
+:root:root .ui-table td,
+:root:root .pt-num,
+:root:root .rd-info dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Menu lateral e barra superior --------------------------------------------------------- */
+:root:root .app-sidebar {
+  backdrop-filter: none;
+  background: var(--lc-surface);
+  border-right: 1px solid var(--lc-line);
+}
+
+:root:root .sidebar-wordmark {
+  color: var(--lc-ink);
+  letter-spacing: -0.04em;
+}
+
+:root:root .sidebar-area {
+  background: var(--lc-surface-2);
+  border: 1px solid var(--lc-line);
+  border-left: 3px solid var(--lc-primary);
+  border-radius: var(--lc-r-sm);
+}
+
+:root:root .sidebar-area strong {
+  color: var(--lc-ink);
+}
+
+:root:root .sidebar-area small,
+:root:root .sidebar-label {
+  color: var(--lc-muted-text);
+}
+
+:root:root .sidebar-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+:root:root .sidebar-link {
+  border-radius: var(--lc-r-sm);
+  color: var(--lc-ink-soft);
+}
+
+:root:root .sidebar-link:hover {
+  background: var(--lc-surface-3);
+  color: var(--lc-ink);
+}
+
+:root:root .sidebar-link[aria-current='page'],
+:root:root .sidebar-link.active {
+  background: var(--lc-primary-soft);
+  box-shadow: inset 3px 0 0 var(--lc-primary);
+  color: var(--lc-ink);
+}
+
+:root:root .sidebar-link[aria-current='page'] .sidebar-icon,
+:root:root .sidebar-link.active .sidebar-icon {
+  background: transparent;
+  box-shadow: none;
+  color: var(--lc-primary);
+}
+
+:root[data-theme='dark'] .sidebar-link[aria-current='page'] .sidebar-icon,
+:root[data-theme='dark'] .sidebar-link.active .sidebar-icon {
+  color: var(--lc-link);
+}
+
+:root:root .app-topbar {
+  backdrop-filter: none;
+  background: var(--lc-surface);
+  border-bottom: 1px solid var(--lc-line);
+  box-shadow: none;
+}
+
+:root:root .topbar-title strong,
+:root:root .topbar-title h1,
+:root:root .topbar-title {
+  color: var(--lc-ink);
+}
+
+:root:root .user-avatar {
+  background: var(--lc-primary);
+  border-radius: 50%;
+  box-shadow: none;
+  color: var(--lc-on-primary);
+}
+
+:root:root .area-pill,
+:root:root .topbar-actions .area-pill {
+  background: var(--lc-surface-2);
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-r-sm);
+  color: var(--lc-ink-soft);
+  letter-spacing: 0.02em;
+}
+
+:root:root .bell-link,
+:root:root .tema-botao {
+  align-items: center;
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-r-sm);
+  color: var(--lc-ink-soft);
+  display: inline-flex;
+  height: 2.25rem;
+  justify-content: center;
+  width: 2.25rem;
+}
+
+:root:root .tema-botao {
+  cursor: pointer;
+  padding: 0;
+}
+
+:root:root .bell-link:hover,
+:root:root .tema-botao:hover {
+  border-color: var(--lc-line-strong);
+  color: var(--lc-ink);
+}
+
+/* 4. Cartões e painéis --------------------------------------------------------------------- */
+:root:root .ui-kpi::before {
+  background: var(--lc-primary);
+  height: 2px;
+  opacity: 0.9;
+}
+
+:root:root .ui-kpi span {
+  color: var(--lc-muted-text);
+}
+
+:root:root .ui-kpi strong {
+  color: var(--lc-ink);
+}
+
+:root:root .ui-kpi-warn strong {
+  color: var(--lc-warn);
+}
+
+:root:root .ui-kpi-ok strong {
+  color: var(--lc-ok);
+}
+
+:root:root .hub-node,
+:root:root .hub-cta {
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-r-md);
+  box-shadow: none;
+}
+
+:root:root .hub-node:hover,
+:root:root .hub-node:focus-visible {
+  border-color: var(--lc-primary);
+  box-shadow: none;
+  transform: none;
+}
+
+:root:root .hub-node-icon {
+  border-radius: var(--lc-r-sm);
+}
+
+/* 5. Botões -------------------------------------------------------------------------------- */
+:root:root .ui-btn,
+:root:root .button-primary,
+:root:root .button-light,
+:root:root .auth-form button,
+:root:root .action-row button,
+:root:root .reader-controls button {
+  background: var(--lc-primary);
+  border: 1px solid var(--lc-primary);
+  border-radius: var(--lc-r-sm);
+  box-shadow: none;
+  color: var(--lc-on-primary);
+  filter: none;
+  transform: none;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+:root:root .ui-btn:hover:not(:disabled),
+:root:root .button-primary:hover:not(:disabled),
+:root:root .button-light:hover:not(:disabled),
+:root:root .auth-form button:hover:not(:disabled),
+:root:root .action-row button:hover:not(:disabled),
+:root:root .reader-controls button:hover:not(:disabled) {
+  background: var(--lc-primary-strong);
+  border-color: var(--lc-primary-strong);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+:root:root .ui-btn-ghost,
+:root:root .button-secondary,
+:root:root .button-quiet,
+:root:root .ui-btn.ui-btn-ghost {
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-line-strong);
+  border-radius: var(--lc-r-sm);
+  box-shadow: none;
+  color: var(--lc-ink);
+  text-decoration: none;
+}
+
+:root:root .ui-btn-ghost:hover:not(:disabled),
+:root:root .button-secondary:hover:not(:disabled),
+:root:root .button-quiet:hover,
+:root:root .ui-btn.ui-btn-ghost:hover:not(:disabled) {
+  background: var(--lc-surface-3);
+  border-color: var(--lc-ink-soft);
+  color: var(--lc-ink);
+}
+
+:root:root .ui-btn-ghost[aria-pressed='true'],
+:root:root .ui-btn-ghost[aria-expanded='true'] {
+  background: var(--lc-primary-soft);
+  border-color: var(--lc-primary);
+  color: var(--lc-ink);
+}
+
+:root:root .ui-btn-danger,
+:root:root .ui-btn.ui-btn-danger {
+  background: var(--lc-surface);
+  border: 1px solid color-mix(in srgb, var(--lc-danger) 55%, transparent);
+  color: var(--lc-danger);
+}
+
+:root:root .ui-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lc-danger) 10%, var(--lc-surface));
+  border-color: var(--lc-danger);
+  color: var(--lc-danger);
+}
+
+:root:root .ui-btn:disabled,
+:root:root button:disabled {
+  opacity: 0.5;
+}
+
+:root:root .rd-link-btn {
+  background: transparent;
+  border: 0;
+  border-radius: var(--lc-r-sm);
+  color: var(--lc-ink-soft);
+}
+
+:root:root .rd-link-btn:hover {
+  background: var(--lc-surface-3);
+  color: var(--lc-ink);
+}
+
+:root:root .rd-link-btn[aria-pressed='true'] {
+  color: var(--lc-link);
+}
+
+/* 6. Campos -------------------------------------------------------------------------------- */
+:root:root input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+:root:root select,
+:root:root textarea {
+  background-color: var(--lc-surface);
+  border: 1px solid var(--lc-line-strong);
+  border-radius: var(--lc-r-sm);
+  box-shadow: none;
+  color: var(--lc-ink);
+}
+
+:root:root input::placeholder,
+:root:root textarea::placeholder {
+  color: var(--lc-muted-text);
+  opacity: 1;
+}
+
+:root:root input:not([type='checkbox']):not([type='radio']):focus,
+:root:root select:focus,
+:root:root textarea:focus {
+  border-color: var(--lc-primary);
+  box-shadow: var(--lc-focus);
+  outline: none;
+}
+
+:root[data-theme='dark'] select option {
+  background: var(--lc-surface);
+  color: var(--lc-ink);
+}
+
+:root:root input[type='checkbox'],
+:root:root input[type='radio'] {
+  accent-color: var(--lc-primary);
+}
+
+:root:root label,
+:root:root .ui-form label {
+  color: var(--lc-ink);
+}
+
+/* 7. Abas, etiquetas, tabelas -------------------------------------------------------------- */
+:root:root .ui-tabs,
+:root:root .rd-abas {
+  border-bottom: 1px solid var(--lc-line);
+}
+
+:root:root .ui-tab {
+  border-radius: 0;
+  color: var(--lc-ink-soft);
+}
+
+:root:root .ui-tab:hover {
+  color: var(--lc-ink);
+}
+
+:root:root .ui-tab[aria-selected='true'],
+:root:root .ui-tab.active,
+:root:root .ui-tab[aria-current='page'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--lc-primary);
+  color: var(--lc-ink);
+}
+
+:root:root .ui-badge,
+:root:root .status-pill,
+:root:root .tag {
+  border-radius: var(--lc-r-pill);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+:root:root .status-pill {
+  background: var(--lc-surface-2);
+  border: 1px solid var(--lc-line);
+  color: var(--lc-ink-soft);
+}
+
+:root:root .ui-table th {
+  background: var(--lc-surface-2);
+  color: var(--lc-muted-text);
+  font-weight: 600;
+}
+
+:root:root .ui-table th,
+:root:root .ui-table td {
+  border-color: var(--lc-line);
+}
+
+:root:root .ui-table tbody tr:hover td {
+  background: var(--lc-surface-2);
+}
+
+:root:root details > summary {
+  color: var(--lc-ink);
+}
+
+:root:root hr {
+  border-color: var(--lc-line);
+}
+
+/* Avisos: a cor do texto acompanha o tipo do aviso (antes alguns herdavam o cinza do parágrafo). */
+:root:root:root .ui-alert-error {
+  color: var(--dk-danger-ink, #7f1d1d);
+}
+
+:root:root:root .ui-alert-success {
+  color: var(--dk-accent-ink, #0b4f48);
+}
+
+:root:root:root .ui-alert-info {
+  color: var(--dk-accent-ink, #0c4a6e);
+}
+
+/* Preenchimentos que no claro usam o azul-marinho da tinta (texto branco por cima): no escuro a
+   tinta vira quase branca, então esses estados selecionados passam a usar o azul da marca. */
+:root[data-theme='dark'] .uf-chip,
+:root[data-theme='dark'] .rd-chip input:checked + span,
+:root[data-theme='dark'] .rd-atalho-on {
+  background: var(--lc-primary);
+  border-color: var(--lc-primary);
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .auth-shell-bar {
+  background: var(--lc-surface);
+  border-bottom: 1px solid var(--lc-line);
+  color: var(--lc-ink);
+}
+
+:root[data-theme='dark'] .ana-recommendation-badge,
+:root[data-theme='dark'] .op-guide li[data-done='true']::before {
+  background: var(--lc-accent);
+  color: #03130c;
+}
+
+:root[data-theme='dark'] .lt-ponto {
+  background: var(--lc-link);
+}
+
+/* Cabeçalho da janela do Hexa: sóbrio nos dois temas, com o texto sempre legível. */
+:root:root:root .ana-panel-heading {
+  background: var(--lc-surface-2);
+  border-bottom: 1px solid var(--lc-line);
+  box-shadow: inset 0 2px 0 var(--lc-primary);
+  color: var(--lc-ink);
+}
+
+:root:root:root .ana-panel-heading strong,
+:root:root:root .ana-panel-heading small,
+:root:root:root .ana-panel-heading span,
+:root:root:root .ana-panel-heading button {
+  color: inherit;
+}
+
+:root:root:root .ana-panel-heading small {
+  color: var(--lc-muted-text);
+}
+
+/* 8. Lista de editais (Alerta de Licitações) ------------------------------------------------ */
+:root:root .rd-card {
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-line);
+  border-left: 3px solid var(--lc-line-strong);
+  border-radius: var(--lc-r-md);
+  box-shadow: none;
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.15rem 0.9rem;
+}
+
+:root:root .rd-card:hover {
+  border-color: var(--lc-line-strong);
+  border-left-color: var(--lc-primary);
+}
+
+:root:root .rd-card-marcado {
+  border-left-color: var(--lc-accent);
+}
+
+:root:root .rd-card-topo {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+:root:root .rd-descricao {
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin: 0;
+}
+
+:root:root .rd-descricao a {
+  color: var(--lc-ink);
+  text-decoration: none;
+}
+
+:root:root .rd-descricao a:hover {
+  color: var(--lc-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Fatos do edital: uma grade só, sem caixas dentro de caixas. */
+:root:root .rd-card .rd-infos {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  gap: 0.55rem 1.2rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  margin: 0;
+  padding: 0;
+}
+
+:root:root .rd-card .rd-infos-topo {
+  border-bottom: 1px dashed var(--lc-line);
+  padding-bottom: 0.65rem;
+}
+
+:root:root .rd-card .rd-info dt {
+  color: var(--lc-muted-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+:root:root .rd-card .rd-info dd {
+  color: var(--lc-ink);
+  font-size: 0.86rem;
+  margin: 0.1rem 0 0;
+}
+
+:root:root .rd-card .rd-info-destaque dd {
+  font-weight: 700;
+}
+
+:root:root .rd-card .rd-info-largo {
+  grid-column: 1 / -1;
+}
+
+:root:root .rd-card-acoes {
+  align-items: center;
+  border-top: 1px solid var(--lc-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 0.75rem;
+}
+
+:root:root .rd-acoes-principais,
+:root:root .rd-acoes-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+:root:root .rd-acoes-extra {
+  gap: 0.1rem;
+}
+
+/* 9. Página do edital: barra de ações em grupos --------------------------------------------- */
+:root:root .ed-acoes {
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-r-md);
+  display: grid;
+  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 1.1rem 0;
+  overflow: hidden;
+}
+
+:root:root .ed-grupo {
+  background: var(--lc-surface-2);
+  border-right: 1px solid var(--lc-line);
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding: 0.75rem 0.85rem 0.85rem;
+}
+
+:root:root .ed-grupo:last-child {
+  border-right: 0;
+}
+
+@media (max-width: 640px) {
+  :root:root .ed-grupo {
+    border-bottom: 1px solid var(--lc-line);
+    border-right: 0;
+  }
+
+  :root:root .ed-grupo:last-child {
+    border-bottom: 0;
+  }
+}
+
+:root:root .ed-grupo > span {
+  color: var(--lc-muted-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+:root:root .ed-grupo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+:root:root .ed-grupo select {
+  font-size: 0.82rem;
+  min-height: var(--ctl-h-sm);
+  padding: 0.3rem 0.5rem;
+}
+
+:root:root .ed-acoes .ui-btn {
+  white-space: nowrap;
+}
+
+:root:root .rd-note button {
+  margin-top: 0.4rem;
+}
+
+/* 10. Relatório e impressão: sempre no papel claro ------------------------------------------ */
+@media print {
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --lc-bg: #ffffff;
+    --lc-surface: #ffffff;
+    --lc-surface-2: #f7f9fb;
+    --lc-surface-3: #eef2f6;
+    --lc-line: #e1e6ed;
+    --lc-line-strong: #ccd4df;
+    --lc-ink: #0c1626;
+    --lc-ink-soft: #3d495c;
+    --lc-muted-text: #5f6b7f;
+    --lc-link: #1856c0;
+    --dk-surface: initial;
+    --dk-surface-2: initial;
+    --dk-glass: initial;
+    --dk-primary-soft: initial;
+    --dk-accent-soft: initial;
+    --dk-ok-soft: initial;
+    --dk-warn-soft: initial;
+    --dk-danger-soft: initial;
+    --dk-ink: initial;
+    --dk-soft: initial;
+    --dk-muted: initial;
+    --dk-link: initial;
+    --dk-accent-ink: initial;
+    --dk-ok-ink: initial;
+    --dk-warn-ink: initial;
+    --dk-danger-ink: initial;
+    --dk-line: initial;
+    --dk-line-primary: initial;
+    --dk-line-accent: initial;
+    --dk-line-warn: initial;
+    --dk-line-danger: initial;
+  }
+}
+
+/* 11. Botão de tema ------------------------------------------------------------------------ */
+.tema-botao svg {
+  height: 1.05rem;
+  width: 1.05rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root * {
+    transition-duration: 0s !important;
+  }
+}

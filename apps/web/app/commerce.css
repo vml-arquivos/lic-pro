@@ -173,7 +173,7 @@ code {
 .fin-bar {
   align-self: end;
   width: min(100%, 3.25rem);
-  border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+  border-radius: var(--lc-r-sm) var(--lc-r-sm) var(--lc-r-xs) var(--lc-r-xs);
   background: var(--lc-grad);
 }
 .fin-bar-value {
@@ -225,7 +225,7 @@ code {
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
   border: 1px solid var(--lc-line);
-  border-radius: var(--lc-radius-sm, 0.75rem);
+  border-radius: var(--lc-radius-sm, var(--lc-r-sm));
   padding: 0.75rem 1rem;
 }
 .coupon-plans legend {

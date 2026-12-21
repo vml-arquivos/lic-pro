@@ -11,40 +11,40 @@
   justify-content: flex-end;
 }
 .rel-dica {
-  color: var(--workspace-muted, #5b6280);
+  color: var(--workspace-muted, var(--dk-soft, #5b6280));
   font-size: 0.78rem;
   margin: 0.4rem 0 1rem;
   text-align: right;
 }
 .rel-aviso {
-  background: #f4f5ff;
-  border-radius: 0.75rem;
+  background: var(--dk-primary-soft, #f4f5ff);
+  border-radius: var(--lc-r-sm);
   padding: 1rem;
 }
 .rel-doc {
-  background: #fff;
-  border: 1px solid #e5e7f2;
-  border-radius: 1rem;
-  color: #1d2340;
+  background: var(--dk-surface, #fff);
+  border: 1px solid var(--dk-line, #e5e7f2);
+  border-radius: var(--lc-r-md);
+  color: var(--dk-ink, #1d2340);
   padding: 2rem;
 }
 .rel-cabecalho {
-  border-bottom: 2px solid #3f3fa8;
+  border-bottom: 2px solid var(--lc-primary);
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
 }
 .rel-marca {
   align-items: center;
-  color: #3f3fa8;
+  color: var(--lc-link);
   display: flex;
   font-weight: 800;
   gap: 0.5rem;
 }
 .rel-marca img {
-  border-radius: 0.5rem;
+  border-radius: var(--lc-r-sm);
 }
 .rel-tipo {
-  color: #5b6280;
+  color: var(--dk-soft, #5b6280);
   font-size: 0.85rem;
   margin: 1rem 0 0.2rem;
 }
@@ -58,7 +58,7 @@
   max-width: 52rem;
 }
 .rel-meta {
-  color: #5b6280;
+  color: var(--dk-soft, #5b6280);
   font-size: 0.8rem;
   margin: 0.3rem 0 0;
 }
@@ -66,7 +66,7 @@
   margin-top: 1.6rem;
 }
 .rel-secao h2 {
-  border-left: 4px solid #3f3fa8;
+  border-left: 4px solid var(--lc-primary);
   font-size: 0.98rem;
   margin: 0 0 0.6rem;
   padding-left: 0.5rem;
@@ -89,21 +89,21 @@
 .rel-tabela td,
 .rel-ficha th,
 .rel-ficha td {
-  border-bottom: 1px solid #e5e7f2;
+  border-bottom: 1px solid var(--dk-line, #e5e7f2);
   padding: 0.35rem 0.5rem;
   text-align: left;
   vertical-align: top;
 }
 .rel-tabela thead th {
-  background: #f4f5ff;
-  color: #3f3fa8;
+  background: var(--dk-primary-soft, #f4f5ff);
+  color: var(--lc-link);
   font-weight: 700;
 }
 .rel-tabela tbody tr:nth-child(even) td {
-  background: #fafbff;
+  background: var(--dk-primary-soft, #fafbff);
 }
 .rel-ficha th {
-  color: #5b6280;
+  color: var(--dk-soft, #5b6280);
   font-weight: 600;
   width: 30%;
 }
@@ -111,13 +111,13 @@
   white-space: pre-line;
 }
 .rel-destaque {
-  background: #f7f7ff;
-  border: 1px solid #d9dcfb;
-  border-radius: 0.75rem;
+  background: var(--dk-primary-soft, #f7f7ff);
+  border: 1px solid var(--dk-line-primary, #d9dcfb);
+  border-radius: var(--lc-r-sm);
   padding: 0.9rem 1rem;
 }
 .rel-destaque .rel-ficha th {
-  color: #3f3fa8;
+  color: var(--lc-link);
 }
 .rel-destaque .rel-ficha tr:first-child td {
   font-weight: 700;
@@ -127,8 +127,8 @@
   white-space: nowrap;
 }
 .rel-rodape {
-  border-top: 1px solid #e5e7f2;
-  color: #5b6280;
+  border-top: 1px solid var(--dk-line, #e5e7f2);
+  color: var(--dk-soft, #5b6280);
   font-size: 0.75rem;
   margin-top: 2rem;
   padding-top: 0.8rem;
