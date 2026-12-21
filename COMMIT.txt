@@ -1,14 +1,23 @@
 Resumo:
-Correção do build da API: tipo do erro no tratamento de erros do gestor do site
+Gestor do site: formulários em uma coluna e valor zerado escondido na vitrine
 
 Descrição:
-- API (licite-core-api), src/site.ts: o tratamento de erros das rotas do gestor do site lia
-  `error.message` sem conferir o tipo. No Fastify 5 o erro chega como `unknown`, e o build do
-  out71 parou nesse ponto (TS18046). Agora confere `error instanceof Error` antes.
-- Só essa linha mudou. Nenhuma outra parte do out71 foi alterada.
+- Painel admin (licite-web), app/admin/site/site-admin.css:
+  - Os formulários da Página inicial do site e do Blog e notícias herdavam as colunas
+    automáticas do formulário padrão, e as seções ficavam espremidas lado a lado. Agora o
+    formulário tem uma coluna só; os campos lado a lado (título e endereço; tipo, categoria e
+    data) continuam em grade.
+  - Campos lado a lado alinhados pelo topo: a dica embaixo de um campo não estica o vizinho.
+- Licitações em destaque (DestaquesAdmin.tsx): edital sem valor divulgado (o PNCP manda 0)
+  não mostra mais "R$ 0,00"; o valor só aparece quando informado. O site já fazia assim.
+- Só visual do painel: sem mudança de API, banco ou site.
 
 Verificação:
-- Tipos de src/site.ts conferidos com o erro como `unknown`; Prettier sem erros.
+- Conferido no ar, aplicando o mesmo CSS na página: Página inicial do site e Novo post em uma
+  coluna, campos alinhados.
+- Telas testadas no ar após o out72: Configurações (banco em dia, 0047 aplicada), Página
+  inicial do site, Blog e notícias, Licitações em destaque (busca de editais abertos) e Fotos
+  do site. Rotas públicas /public/site/inicio, /posts e /midia respondendo.
+- Tipos e Prettier sem erros nos arquivos alterados.
 
-Para colocar no ar: redeploy do licite-core-api. A migration 0047 já rodou; licite-web e
-licite-site não mudaram.
+Para colocar no ar: redeploy do licite-web.

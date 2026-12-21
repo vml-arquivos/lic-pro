@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { DestaquePublico } from '@licitecomigo/shared';
 import { api, errorText, send } from '../../../../lib/api';
-import { reais } from '../../../../lib/money';
+import { numeroDaApi, reais } from '../../../../lib/money';
 import {
   Alert,
   Badge,
@@ -25,6 +25,12 @@ type EditalBusca = {
   data_encerramento_proposta: string | null;
   modalidade: string | null;
 };
+
+/** Valor só quando informado (o PNCP manda 0 quando o órgão não divulga). */
+function valorInformado(valor: string | number | null): string | null {
+  const n = numeroDaApi(valor);
+  return n !== null && n > 0 ? reais(n) : null;
+}
 
 function local(municipio: string | null, uf: string | null): string | null {
   return [municipio, uf].filter(Boolean).join('/') || null;
@@ -132,7 +138,7 @@ export function DestaquesAdmin({ siteUrl }: Readonly<{ siteUrl: string | null }>
                           item.orgao,
                           local(item.municipio_nome, item.uf),
                           item.modalidade,
-                          item.valor_estimado !== null ? reais(item.valor_estimado) : null,
+                          valorInformado(item.valor_estimado),
                           item.data_encerramento
                             ? `propostas até ${formatDate(item.data_encerramento, true)}`
                             : null,
@@ -204,7 +210,7 @@ export function DestaquesAdmin({ siteUrl }: Readonly<{ siteUrl: string | null }>
                         edital.orgao,
                         local(edital.municipio_nome, edital.uf),
                         edital.modalidade,
-                        edital.valor_estimado !== null ? reais(edital.valor_estimado) : null,
+                        valorInformado(edital.valor_estimado),
                         edital.data_encerramento_proposta
                           ? `propostas até ${formatDate(edital.data_encerramento_proposta, true)}`
                           : null,

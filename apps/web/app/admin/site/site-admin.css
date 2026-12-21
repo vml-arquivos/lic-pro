@@ -65,9 +65,22 @@
 }
 
 /* ---- Formulários --------------------------------------------------------------------------- */
-.sa-form {
+/* Uma coluna: o .ui-form padrão distribui os campos em colunas automáticas. */
+.ui-form.sa-form {
   display: grid;
   gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Campos lado a lado ficam alinhados pelo topo (a dica embaixo não estica o campo). */
+.ui-form.sa-form label {
+  align-content: start;
+}
+
+.sa-grade-2,
+.sa-grade-3,
+.sa-editor {
+  align-items: start;
 }
 
 .sa-grade-2,
@@ -423,7 +436,7 @@
   color: var(--lc-primary-strong);
 }
 
-.sa-busca {
+.ui-form.sa-busca {
   align-items: end;
   display: grid;
   gap: 0.7rem;
