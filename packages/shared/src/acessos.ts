@@ -146,6 +146,8 @@ export const API_DOS_RECURSOS: Readonly<Record<string, readonly string[]>> = {
   '/radar': ['/radar', '/editais'],
   '/pregoes': ['/editais'],
   '/analise': ['/analise'],
+  // Recomendadas pela IA usa a nota da Análise e a leitura do edital.
+  '/recomendacoes': ['/analise'],
   '/precos': ['/precos'],
   '/portais': ['/portais'],
   '/buscas-salvas': ['/saved-searches'],

@@ -14,6 +14,7 @@ import {
   useResource,
 } from '../components/ui';
 import { COLUMNS, dueLabel } from '../oportunidades/pipeline-lib';
+import { RecomendacoesResumo } from '../recomendacoes/RecomendacoesResumo';
 
 type Home = {
   empresa: { id: string; razao_social: string } | null;
@@ -90,6 +91,8 @@ export function EmpresaInicio({
                   tone={data.documentos.vencidos ? 'warn' : undefined}
                 />
               </section>
+
+              <RecomendacoesResumo />
 
               <div className="op-home">
                 <Panel title="O que fazer agora">

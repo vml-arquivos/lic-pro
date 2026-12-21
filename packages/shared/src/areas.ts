@@ -87,6 +87,12 @@ const activeQueries: MenuItem = {
 };
 
 const home: MenuItem = { label: 'Início', href: '/painel', icon: 'home' };
+/** As melhores licitações abertas para o perfil, escolhidas e conferidas pela IA. */
+const recommended: MenuItem = {
+  label: 'Recomendadas pela IA',
+  href: '/recomendacoes',
+  icon: 'spark',
+};
 const subscription: MenuItem = { label: 'Assinatura e uso', href: '/assinatura', icon: 'award' };
 const savedSearches: MenuItem = { label: 'Buscas salvas', href: '/buscas-salvas', icon: 'target' };
 const alerts: MenuItem = { label: 'Alertas', href: '/alertas', icon: 'bell' };
@@ -104,6 +110,9 @@ const liveMeetings: MenuItem = {
   href: '/mentor/encontros',
   icon: 'calendar',
 };
+
+/** Recomendações da IA: logo abaixo do início, para quem busca licitações. */
+const forYouGroup: MenuGroup = { label: 'Para você', items: [recommended] };
 
 /** Os mesmos grupos de tema para quem trabalha com licitações no dia a dia. */
 const biddingGroup: MenuGroup = {
@@ -194,6 +203,7 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
   ],
   empresa: [
     { label: '', items: [home] },
+    forYouGroup,
     biddingGroup,
     trackingGroup,
     competitionGroup,
@@ -203,6 +213,7 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
   ],
   aluno: [
     { label: '', items: [home] },
+    forYouGroup,
     {
       label: 'Aprendizado',
       items: [
@@ -242,6 +253,7 @@ export const AREA_MENUS: Record<Area, readonly MenuGroup[]> = {
   ],
   colaborador: [
     { label: '', items: [home] },
+    forYouGroup,
     biddingGroup,
     trackingGroup,
     competitionGroup,
@@ -280,6 +292,7 @@ export const PAGE_RULES: readonly PageRule[] = [
   { prefix: '/mentoria', areas: STUDENT },
   { prefix: '/certificado', areas: STUDENT },
   { prefix: '/radar', areas: WORK },
+  { prefix: '/recomendacoes', areas: WORK },
   { prefix: '/analise', areas: ['administracao', 'empresa', 'colaborador', 'aluno', 'mentor'] },
   { prefix: '/pregoes', areas: WORK },
   { prefix: '/precos', areas: WORK },

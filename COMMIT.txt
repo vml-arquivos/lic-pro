@@ -1,23 +1,32 @@
 Resumo:
-Gestor do site: formulários em uma coluna e valor zerado escondido na vitrine
+Recomendadas pela IA: as melhores licitações para o perfil, com valores, motivos e documentação conferida
 
 Descrição:
-- Painel admin (licite-web), app/admin/site/site-admin.css:
-  - Os formulários da Página inicial do site e do Blog e notícias herdavam as colunas
-    automáticas do formulário padrão, e as seções ficavam espremidas lado a lado. Agora o
-    formulário tem uma coluna só; os campos lado a lado (título e endereço; tipo, categoria e
-    data) continuam em grade.
-  - Campos lado a lado alinhados pelo topo: a dica embaixo de um campo não estica o vizinho.
-- Licitações em destaque (DestaquesAdmin.tsx): edital sem valor divulgado (o PNCP manda 0)
-  não mostra mais "R$ 0,00"; o valor só aparece quando informado. O site já fazia assim.
-- Só visual do painel: sem mudança de API, banco ou site.
+- Nova página "Recomendadas pela IA" (/recomendacoes), em um grupo novo "Para você" logo abaixo
+  do Início, para empresa, colaborador e aluno (e administração).
+  - A IA cruza o perfil (estados, segmentos, itens, palavras e faixa de valor do Alerta de
+    Licitações, preenchidos no cadastro e no questionário) com as licitações abertas e traz as 8
+    melhores, com a mesma nota da Análise.
+  - Três focos: melhores no geral, mais lucrativas e mais fáceis de ganhar.
+  - Cada licitação mostra: valor estimado, valor provável, lucro estimado, prazo das propostas,
+    nota, "por que a IA recomenda" e pontos de atenção.
+  - Documentação de habilitação conferida: a IA lê o edital (atestado e balanço exigidos ou não,
+    com a página) e cruza com os documentos da empresa: em dia, vence antes do prazo, vencido,
+    falta ou não exigido. As 3 primeiras já chegam conferidas; as outras com um clique.
+    Para o aluno (sem documentos da empresa), mostra o que o edital pede.
+  - Atalhos para a Análise completa da IA, o edital e a fonte oficial; e "Buscar manualmente"
+    para o Alerta de Licitações, que continua igual.
+  - Perfil incompleto: aviso do que falta preencher, com link para o perfil e o questionário.
+- Início da empresa e do colaborador: bloco "Recomendadas pela IA" com as 3 melhores.
+- Pacote shared: conferência de documentação, motivos, pontos de atenção e lacunas do perfil
+  (recomendacoes.ts), com testes.
+- Acessos da equipe: a página nova aparece para marcar/bloquear (usa as rotas da Análise).
+- Sem mudança na API, no banco ou no site: a página usa as rotas que já existem (ranking da
+  Análise, perfil, documentos da empresa e leitura do edital). Sem migration e sem variável nova.
 
 Verificação:
-- Conferido no ar, aplicando o mesmo CSS na página: Página inicial do site e Novo post em uma
-  coluna, campos alinhados.
-- Telas testadas no ar após o out72: Configurações (banco em dia, 0047 aplicada), Página
-  inicial do site, Blog e notícias, Licitações em destaque (busca de editais abertos) e Fotos
-  do site. Rotas públicas /public/site/inicio, /posts e /midia respondendo.
-- Tipos e Prettier sem erros nos arquivos alterados.
+- Testes do pacote shared passando, incluindo os novos (documentação, motivos e perfil) e os do
+  menu (primeiro grupo só com o Início, grupos com até 5 itens, acessos mapeados).
+- Tipos e Prettier sem erros nos arquivos novos e alterados.
 
 Para colocar no ar: redeploy do licite-web.
