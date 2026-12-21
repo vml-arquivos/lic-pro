@@ -11,7 +11,10 @@ function aplicar(tema: Tema) {
   if (barra) barra.setAttribute('content', COR_DA_BARRA[tema]);
 }
 
-/** Botão da barra superior: alterna entre o tema claro e o escuro e guarda a escolha. */
+/**
+ * Chave "Tema escuro" da barra superior: liga e desliga o tema escuro e guarda a escolha.
+ * No computador aparece com o nome e a chave; no celular, só o ícone e a chave.
+ */
 export function BotaoTema({ className = 'tema-botao' }: Readonly<{ className?: string }>) {
   const [tema, setTema] = useState<Tema>('claro');
 
@@ -38,16 +41,27 @@ export function BotaoTema({ className = 'tema-botao' }: Readonly<{ className?: s
     }
   }
 
-  const rotulo = tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro';
+  const escuro = tema === 'escuro';
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={escuro}
       className={className}
       onClick={alternar}
-      aria-label={rotulo}
-      title={rotulo}
+      title={escuro ? 'Desligar o tema escuro' : 'Ligar o tema escuro'}
     >
-      {tema === 'escuro' ? (
+      {escuro ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          aria-hidden="true"
+        >
+          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" strokeLinejoin="miter" />
+        </svg>
+      ) : (
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -61,17 +75,11 @@ export function BotaoTema({ className = 'tema-botao' }: Readonly<{ className?: s
             strokeLinecap="square"
           />
         </svg>
-      ) : (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          aria-hidden="true"
-        >
-          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" strokeLinejoin="miter" />
-        </svg>
       )}
+      <span className="tema-botao-nome">Tema escuro</span>
+      <span className="tema-botao-chave" aria-hidden="true">
+        <span />
+      </span>
     </button>
   );
 }

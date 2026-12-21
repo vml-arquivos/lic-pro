@@ -322,8 +322,7 @@
   letter-spacing: 0.02em;
 }
 
-:root:root .bell-link,
-:root:root .tema-botao {
+:root:root .bell-link {
   align-items: center;
   background: var(--lc-surface);
   border: 1px solid var(--lc-line);
@@ -335,9 +334,63 @@
   width: 2.25rem;
 }
 
+/* Chave do tema: nome + chave liga/desliga, bem à vista na barra superior. */
 :root:root .tema-botao {
+  align-items: center;
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-line-strong);
+  border-radius: var(--lc-r-sm);
+  color: var(--lc-ink);
   cursor: pointer;
-  padding: 0;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 0.55rem 0 0.6rem;
+  white-space: nowrap;
+}
+
+:root:root .tema-botao-chave {
+  background: var(--lc-line-strong);
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 1.1rem;
+  position: relative;
+  transition: background-color 0.15s ease;
+  width: 2rem;
+}
+
+:root:root .tema-botao-chave > span {
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  height: 0.8rem;
+  left: 0.15rem;
+  position: absolute;
+  top: 0.15rem;
+  transition: transform 0.15s ease;
+  width: 0.8rem;
+}
+
+:root:root .tema-botao[aria-checked='true'] .tema-botao-chave {
+  background: var(--lc-primary);
+}
+
+:root:root .tema-botao[aria-checked='true'] .tema-botao-chave > span {
+  transform: translateX(0.9rem);
+}
+
+@media (max-width: 760px) {
+  :root:root .tema-botao-nome {
+    display: none;
+  }
+
+  :root:root .tema-botao {
+    padding: 0 0.45rem;
+  }
 }
 
 :root:root .bell-link:hover,
@@ -622,23 +675,27 @@
   background: var(--lc-link);
 }
 
-/* Cabeçalho da janela do Hexa: sóbrio nos dois temas, com o texto sempre legível. */
+/* Cabeçalho da janela do Hexa: faixa escura da marca nos dois temas (a IA mantém a identidade
+   escura do avatar), com texto branco sempre legível. */
 :root:root:root .ana-panel-heading {
-  background: var(--lc-surface-2);
-  border-bottom: 1px solid var(--lc-line);
-  box-shadow: inset 0 2px 0 var(--lc-primary);
-  color: var(--lc-ink);
+  background: #0c1626;
+  border-bottom: 1px solid #1a2538;
+  box-shadow: inset 0 2px 0 #7cc2ff;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .ana-panel-heading {
+  background: #0e1625;
 }
 
 :root:root:root .ana-panel-heading strong,
-:root:root:root .ana-panel-heading small,
 :root:root:root .ana-panel-heading span,
 :root:root:root .ana-panel-heading button {
-  color: inherit;
+  color: #ffffff;
 }
 
 :root:root:root .ana-panel-heading small {
-  color: var(--lc-muted-text);
+  color: #b9c5d8;
 }
 
 /* 8. Lista de editais (Alerta de Licitações) ------------------------------------------------ */
