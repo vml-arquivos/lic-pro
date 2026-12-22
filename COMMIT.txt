@@ -1,29 +1,20 @@
 Resumo:
-Hexa (IA) passa a conhecer as indicações de cada perfil e responde com elas na conversa
+Indicações do Hexa: aviso de perfil considera os nichos e documentação só para empresa
 
 Descrição:
-- Serviço de IA (licite-ai), src/agent.py: nova ferramenta do Hexa "indicacoes_do_hexa".
-  - Quando a pessoa pergunta pelas melhores licitações, indicações ou o que vale a pena
-    disputar, o Hexa consulta as indicações feitas com o perfil dela, as mesmas da tela
-    Indicações do Hexa: nota, valor estimado, valor provável, lucro estimado, prazo, motivos e
-    pontos de atenção, além do perfil usado (estados, faixa de valor, segmentos, itens, palavras).
-  - Focos: melhores no geral, mais lucrativas e mais fáceis de ganhar.
-  - Disponível para empresa, colaborador e aluno. Administração e mentoria não têm (não têm
-    perfil de compra).
-  - Cada pessoa vê só as dela: a consulta passa pelo core-api com o token de quem pergunta, que
-    usa o perfil da própria pessoa (perfis_radar por usuário), os nichos liberados para ela e o
-    isolamento por conta do banco. O Hexa nunca lê o perfil de outra pessoa ou empresa.
-  - Sem perfil preenchido, o Hexa avisa que as indicações não são personalizadas e sugere
-    preencher o perfil.
-  - Regra nova do Hexa: usar essa ferramenta para indicações, nunca misturar nem supor o perfil
-    de outra pessoa, e usar detalhes do edital e documentos da empresa para a documentação.
-- Teste novo (tests/test_hexa_copiloto.py): quem recebe a ferramenta, parâmetros sempre com o
-  perfil e o token da sessão, só licitações abertas, motivos, atenção, links e aviso sem perfil.
-- Só o serviço de IA: sem mudança no painel, na API, no banco ou no site.
+- Ajustes de precisão encontrados no teste no ar (licite-web e pacote shared):
+  - O aviso "complete no perfil o que a empresa vende" aparecia mesmo para quem já tem nichos
+    liberados (que também dizem o que a pessoa vende). Agora considera os nichos.
+  - A conferência de documentos aparecia para a administração, que não tem documentos de
+    empresa, e marcava tudo como "Não cadastrado". Agora só empresa e colaborador veem a
+    situação dos documentos; os demais veem o que o edital pede.
+  - Resumo da documentação: "a conferir ou providenciar" no lugar de "a providenciar" (inclui o
+    que pode já existir e só não foi cadastrado).
+- Só o painel e o pacote shared: sem mudança de API, banco, site ou IA.
 
 Verificação:
-- pytest do serviço de IA: 47 testes passando (inclui o novo). Os de API, autenticação, saúde e
-  retenção precisam do FastAPI e do Postgres instalados e rodam no CI.
-- ruff check e ruff format sem erros; mypy sem erro novo em src/agent.py.
+- Testado no ar antes da correção: página Indicações do Hexa carregou 8 indicações de 79
+  licitações abertas, com nota, valores, motivos e documentação.
+- Testes do pacote shared passando (inclui o caso novo dos nichos); tipos e Prettier sem erros.
 
-Para colocar no ar: redeploy do licite-ai.
+Para colocar no ar: redeploy do licite-web.

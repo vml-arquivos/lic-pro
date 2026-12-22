@@ -123,5 +123,17 @@ describe('motivos e perfil', () => {
         valor_max: null,
       }),
     ).toEqual([]);
+    // Nichos liberados já dizem o que a pessoa vende.
+    expect(
+      lacunasDoPerfil({
+        ufs: ['DF'],
+        palavras: [],
+        segmentos: [],
+        itens: [],
+        valor_min: null,
+        valor_max: 500000,
+        nichos: ['tecnologia'],
+      }),
+    ).toEqual([]);
   });
 });

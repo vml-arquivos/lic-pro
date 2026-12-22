@@ -20,7 +20,10 @@ export default async function RecomendacoesPage() {
         O Hexa cruza o seu perfil com as licitações abertas, dá uma nota a cada uma e indica as
         melhores com valores, prazos, motivos e a documentação de habilitação já conferida.
       </p>
-      <RecomendacoesApp comDocumentos={session.area !== 'aluno'} />
+      {/* Só empresa e colaborador têm documentos da empresa para conferir. */}
+      <RecomendacoesApp
+        comDocumentos={session.area === 'empresa' || session.area === 'colaborador'}
+      />
     </main>
   );
 }

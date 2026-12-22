@@ -208,9 +208,16 @@ export function lacunasDoPerfil(perfil: {
   itens: readonly string[];
   valor_min: number | null;
   valor_max: number | null;
+  /** Nichos liberados para a pessoa (também dizem o que ela vende). */
+  nichos?: readonly string[];
 }): string[] {
   const lacunas: string[] = [];
-  if (!perfil.segmentos.length && !perfil.itens.length && !perfil.palavras.length) {
+  const temOQueVende =
+    perfil.segmentos.length > 0 ||
+    perfil.itens.length > 0 ||
+    perfil.palavras.length > 0 ||
+    (perfil.nichos?.length ?? 0) > 0;
+  if (!temOQueVende) {
     lacunas.push('o que a empresa vende (segmentos, itens ou palavras de interesse)');
   }
   if (!perfil.ufs.length) lacunas.push('os estados onde atende');

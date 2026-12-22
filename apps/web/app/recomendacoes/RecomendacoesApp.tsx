@@ -147,7 +147,7 @@ function Documentacao({
         {documentos ? (
           <span className={resumo.pendentes ? 'rc-resumo-pendente' : 'rc-resumo-ok'}>
             {resumo.pendentes
-              ? `${resumo.prontos} em dia · ${resumo.pendentes} a providenciar`
+              ? `${resumo.prontos} em dia · ${resumo.pendentes} a conferir ou providenciar`
               : 'Tudo em dia'}
           </span>
         ) : (
@@ -353,16 +353,19 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
     };
   }, [foco, conferir]);
 
-  const lacunas = perfil
-    ? lacunasDoPerfil({
-        ufs: perfil.ufs,
-        palavras: perfil.palavras_interesse,
-        segmentos: perfil.segmentos,
-        itens: perfil.itens,
-        valor_min: perfil.valor_min,
-        valor_max: perfil.valor_max,
-      })
-    : [];
+  // Só depois do ranking, que traz os nichos liberados para a pessoa.
+  const lacunas =
+    perfil && ranking
+      ? lacunasDoPerfil({
+          ufs: perfil.ufs,
+          palavras: perfil.palavras_interesse,
+          segmentos: perfil.segmentos,
+          itens: perfil.itens,
+          valor_min: perfil.valor_min,
+          valor_max: perfil.valor_max,
+          nichos: ranking.nichos,
+        })
+      : [];
 
   return (
     <div className="rc-pagina">
