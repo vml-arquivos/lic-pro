@@ -6,7 +6,7 @@ import './recomendacoes.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Recomendadas pela IA | LicitAI Pro',
+  title: 'Indicações do Hexa | LicitAI Pro',
   description:
     'As melhores licitações abertas para o seu perfil, com valores, motivos e documentação conferida.',
 };
@@ -15,10 +15,10 @@ export default async function RecomendacoesPage() {
   const session = await requireArea('administracao', 'empresa', 'aluno', 'colaborador');
   return (
     <main className="ui-page">
-      <PageHeader eyebrow="Para você" title="Recomendadas pela IA" />
+      <PageHeader eyebrow="Para você" title="Indicações do Hexa" />
       <p className="rc-intro">
-        A IA cruza o seu perfil com as licitações abertas, dá uma nota a cada uma e traz as melhores
-        com valores, prazos, motivos e a documentação de habilitação já conferida.
+        O Hexa cruza o seu perfil com as licitações abertas, dá uma nota a cada uma e indica as
+        melhores com valores, prazos, motivos e a documentação de habilitação já conferida.
       </p>
       <RecomendacoesApp comDocumentos={session.area !== 'aluno'} />
     </main>

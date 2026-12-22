@@ -58,7 +58,7 @@ const SITUACAO_ROTULO: Record<SituacaoDocumento, string> = {
   ok: 'Em dia',
   vence_antes: 'Vence antes do prazo',
   vencido: 'Vencido',
-  falta: 'Falta',
+  falta: 'Não cadastrado',
   nao_exigido: 'Não exigido',
 };
 
@@ -92,7 +92,7 @@ function ListaDocumentos({
                     <small>
                       {item.origem.tipo === 'edital'
                         ? `Edital, pág. ${item.origem.pagina}: ${item.origem.detalhe}`
-                        : 'Exigência usual da Lei 14.133'}
+                        : 'Costuma ser exigido (Lei 14.133)'}
                       {mostrarSituacao && item.valido_ate
                         ? ` · válido até ${new Date(`${item.valido_ate}T12:00:00`).toLocaleDateString('pt-BR')}`
                         : ''}
@@ -132,7 +132,7 @@ function Documentacao({
     );
   }
   if (estado.estado === 'lendo') {
-    return <p className="rc-lendo">A IA está lendo o edital para conferir a habilitação…</p>;
+    return <p className="rc-lendo">O Hexa está lendo o edital para conferir a habilitação…</p>;
   }
   const resumo = conferirDocumentacao({
     documentos: documentos ?? [],
@@ -215,7 +215,7 @@ function Cartao({
       <div className="rc-motivos">
         {motivos.length ? (
           <div>
-            <span className="rc-rotulo">Por que a IA recomenda</span>
+            <span className="rc-rotulo">Por que o Hexa indica</span>
             <ul>
               {motivos.map((motivo) => (
                 <li key={motivo}>{motivo}</li>
@@ -239,7 +239,7 @@ function Cartao({
 
       <div className="rc-acoes">
         <Link className="ui-btn ui-btn-small" href={`/radar/${item.id}#analise-ia`}>
-          Análise completa da IA
+          Análise completa do Hexa
         </Link>
         <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`/radar/${item.id}`}>
           Abrir edital
@@ -257,6 +257,27 @@ function Cartao({
       </div>
     </li>
   );
+}
+
+/** O que do perfil entrou na escolha, para a pessoa conferir a base das indicações. */
+function baseDoPerfil(ranking: RankingResposta): string {
+  const perfil = ranking.perfil_aplicado;
+  const partes: string[] = [];
+  const temas = [...(perfil.segmentos ?? []), ...(perfil.itens ?? []), ...perfil.palavras];
+  if (temas.length) {
+    partes.push(
+      `${temas.slice(0, 6).join(', ')}${temas.length > 6 ? ` e mais ${temas.length - 6}` : ''}`,
+    );
+  }
+  if (perfil.ufs.length) partes.push(`estados ${perfil.ufs.join(', ')}`);
+  if (perfil.valor_min !== null || perfil.valor_max !== null) {
+    partes.push(
+      `valor ${perfil.valor_min !== null ? `de ${moeda(perfil.valor_min)}` : ''}${
+        perfil.valor_max !== null ? ` até ${moeda(perfil.valor_max)}` : ''
+      }`.replace('valor  até', 'valor até'),
+    );
+  }
+  return partes.length ? partes.join('; ') : 'o seu perfil';
 }
 
 /** Lê o edital (a leitura roda no servidor e pode levar alguns segundos) e devolve os fatos. */
@@ -347,7 +368,7 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
     <div className="rc-pagina">
       {lacunas.length ? (
         <Alert kind="info">
-          Para a IA acertar mais, complete no perfil: {lacunas.join('; ')}.{' '}
+          Para o Hexa acertar mais, complete no perfil: {lacunas.join('; ')}.{' '}
           <Link href="/radar">Completar o perfil</Link>
           {comDocumentos ? (
             <>
@@ -381,7 +402,18 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
       {erro ? <Alert kind="error">{erro}</Alert> : null}
 
       {carregando && !ranking ? (
-        <p className="rc-lendo">A IA está separando as melhores licitações para o seu perfil…</p>
+        <p className="rc-lendo">O Hexa está separando as melhores licitações para o seu perfil…</p>
+      ) : null}
+
+      {ranking && !ranking.perfil_aplicado.usado ? (
+        <Alert kind="info">
+          Sem perfil preenchido, o Hexa ainda não personaliza: estas são as melhores licitações
+          abertas no geral. <Link href="/radar">Preencher o perfil</Link>
+        </Alert>
+      ) : null}
+
+      {ranking?.perfil_aplicado.usado ? (
+        <p className="rc-dica">Indicações feitas com: {baseDoPerfil(ranking)}.</p>
       ) : null}
 
       {ranking ? (

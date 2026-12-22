@@ -93,6 +93,23 @@ TOOLS_EMPRESA = [
 
 AREAS_COM_EMPRESA = {"empresa", "colaborador"}
 
+# Indicações do Hexa: as melhores licitações abertas para o perfil de quem pergunta (cada pessoa
+# vê as dela: o core-api usa o perfil e o isolamento da própria sessão). As mesmas da tela.
+TOOL_INDICACOES = _tool(
+    "indicacoes_do_hexa",
+    "As melhores licitações abertas para o perfil desta pessoa ou empresa (as mesmas da tela "
+    "Indicações do Hexa): nota de 0 a 100, valor estimado, valor provável, lucro estimado, prazo, "
+    "motivos e pontos de atenção, e com qual perfil foram escolhidas.",
+    {
+        "foco": {
+            "type": "string",
+            "enum": ["interessantes", "lucrativas", "faceis"],
+            "description": "interessantes (melhores no geral, padrão), lucrativas ou faceis (mais fáceis de ganhar).",
+        }
+    },
+)
+AREAS_COM_INDICACOES = {"empresa", "colaborador", "aluno"}
+
 
 TOOL_DETALHES_EDITAL = _tool(
     "detalhes_do_edital",
@@ -113,6 +130,8 @@ def tools_for(area: str) -> list[dict[str, Any]]:
         tools.extend(TOOLS_EMPRESA)
     elif area in AREAS_COM_MERCADO:
         tools.extend(tool for tool in TOOLS_EMPRESA if tool["function"]["name"] in TOOLS_MERCADO_NOMES)
+    if area in AREAS_COM_INDICACOES:
+        tools.append(TOOL_INDICACOES)
     if area in AREAS_COM_EDITAL:
         tools.append(TOOL_DETALHES_EDITAL)
     return tools
@@ -317,6 +336,71 @@ class AgentTools:
             return {"resultado": "questionario_ainda_nao_respondido"}
         return _pick(perfil, ("respostas", "maturidade", "pontuacao", "plano_sugerido", "recomendacoes"))
 
+    def _t_indicacoes_do_hexa(self, args: dict[str, Any]) -> Any:
+        foco = str(args.get("foco") or "interessantes")
+        if foco not in {"interessantes", "lucrativas", "faceis"}:
+            foco = "interessantes"
+        params = {"foco": foco, "usar_perfil": "true", "limite": "8", "situacao_prazo": "abertas"}
+        data = self._read("/analise/ranking", params)
+        if not isinstance(data, dict) or not isinstance(data.get("itens"), list):
+            return {"erro": "nao_foi_possivel_consultar"}
+        self.run.link("Indicações do Hexa", "/recomendacoes")
+        itens = []
+        for row in data["itens"][:8]:
+            if not isinstance(row, dict) or not row.get("id"):
+                continue
+            bruto = row.get("analise")
+            analise: dict[str, Any] = bruto if isinstance(bruto, dict) else {}
+            componentes = [c for c in analise.get("componentes") or [] if isinstance(c, dict)]
+            motivos = [
+                str(c["detalhe"])
+                for c in sorted(componentes, key=lambda c: -float(c.get("pontos") or 0))
+                if float(c.get("pontos") or 0) >= 60 and c.get("detalhe")
+            ][:4]
+            atencao = [str(c["detalhe"]) for c in componentes if float(c.get("pontos") or 0) < 40 and c.get("detalhe")][
+                :3
+            ]
+            item = _pick(
+                row,
+                (
+                    "posicao",
+                    "id",
+                    "titulo",
+                    "orgao",
+                    "uf",
+                    "municipio_nome",
+                    "modalidade",
+                    "valor_estimado",
+                    "data_encerramento_proposta",
+                ),
+            )
+            item.update(
+                _pick(analise, ("nota", "valor_provavel", "lucro_estimado", "confianca")),
+            )
+            if motivos:
+                item["motivos"] = motivos
+            if atencao:
+                item["atencao"] = atencao
+            item["link"] = f"/radar/{row['id']}"
+            itens.append(item)
+        for item in itens[:3]:
+            self.run.link(str(item.get("titulo") or "Licitação"), str(item["link"]))
+        bruto_perfil = data.get("perfil_aplicado")
+        perfil: dict[str, Any] = bruto_perfil if isinstance(bruto_perfil, dict) else {}
+        return {
+            "foco": foco,
+            "perfil_usado": bool(perfil.get("usado")),
+            "perfil": _pick(perfil, ("ufs", "valor_min", "valor_max", "palavras", "segmentos", "itens")),
+            "total_candidatos": data.get("total_candidatos"),
+            "indicacoes": itens,
+            "aviso": data.get("aviso"),
+            "observacao": (
+                "Sem perfil usado, as indicações não são personalizadas: diga isso e sugira preencher o perfil."
+                if not perfil.get("usado")
+                else "Indicações feitas com o perfil acima; cite a nota e os motivos de cada uma."
+            ),
+        }
+
     def _t_ler_analise_edital(self, args: dict[str, Any]) -> Any:
         edital_id = str(args.get("edital_id") or "").strip().lower()
         if not _UUID.match(edital_id):
@@ -358,6 +442,11 @@ AGENT_RULES = (
     "Trabalhe como o copiloto da pessoa, não como um buscador: entenda o objetivo por trás da pergunta, "
     "planeje as consultas, chame as ferramentas necessárias em sequência (até cruzar tudo o que importa) e "
     "entregue uma conclusão com recomendação clara, não uma lista de dados soltos.",
+    "Quando pedirem as melhores licitações, indicações, oportunidades para o perfil ou o que vale a pena "
+    "disputar, use indicacoes_do_hexa: são as indicações feitas com o perfil desta pessoa ou empresa, as "
+    "mesmas da tela Indicações do Hexa. Cada pessoa tem o próprio perfil; nunca misture nem suponha o "
+    "perfil de outra. Para a documentação de uma indicada, use detalhes_do_edital e "
+    "documentos_da_empresa, quando disponíveis.",
     "Quando a pessoa falar de um edital (este edital, essa licitação) ou pedir análise, parecer, riscos, "
     "itens, preço, concorrentes ou documentos de um edital, use detalhes_do_edital com o identificador dele "
     "antes de responder. Para comparar editais, consulte cada um.",

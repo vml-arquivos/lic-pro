@@ -1,6 +1,7 @@
 /**
- * Recomendações da IA: as melhores licitações abertas para o perfil de quem está logado, com o
- * motivo de cada uma e a documentação de habilitação já conferida contra os documentos da empresa.
+ * Indicações do Hexa (a IA do sistema): as melhores licitações abertas para o perfil de quem
+ * está logado, com o motivo de cada uma e a documentação de habilitação já conferida contra os
+ * documentos da empresa.
  *
  * A escolha usa a mesma nota da Análise (aderência ao perfil, prazo, valor, facilidade e folga de
  * preço). A conferência de documentos usa a leitura do edital (quando já existe) e a lista de

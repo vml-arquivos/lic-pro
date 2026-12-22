@@ -124,3 +124,52 @@ def test_analise_completa_recebe_horario_de_brasilia() -> None:
     ana, _ = service(FakeCore({BASE: FICHA}), provider)
     assert ana.analise_edital(AnaSession(role="admin", token="tok"), EDITAL_ID) == "Relatório."
     assert "04/01/2027 08:30 (horário de Brasília)" in provider.prompt
+
+
+def test_indicacoes_do_hexa_por_perfil() -> None:
+    # Empresa, colaborador e aluno recebem as indicações; administração e mentoria não.
+    for area in ("empresa", "colaborador", "aluno"):
+        assert "indicacoes_do_hexa" in nomes(area)
+    for area in ("administracao", "mentor", "curso"):
+        assert "indicacoes_do_hexa" not in nomes(area)
+
+    ranking = {
+        "perfil_aplicado": {"usado": True, "ufs": ["GO"], "valor_min": None, "valor_max": 500000, "palavras": []},
+        "total_candidatos": 120,
+        "aviso": "Notas estimadas.",
+        "itens": [
+            {
+                "posicao": 1,
+                "id": "e1",
+                "titulo": "Cimento",
+                "uf": "GO",
+                "valor_estimado": "150000.00",
+                "analise": {
+                    "nota": 82,
+                    "valor_provavel": 135000,
+                    "componentes": [
+                        {"chave": "aderencia", "pontos": 95, "detalhe": "Combina com o seu perfil."},
+                        {"chave": "prazo", "pontos": 30, "detalhe": "Encerra amanhã."},
+                    ],
+                },
+            }
+        ],
+    }
+    core = FakeCore({"/analise/ranking": ranking})
+    tools = ferramentas(core, "empresa")
+    saida = json.loads(tools.execute("indicacoes_do_hexa", json.dumps({"foco": "lucrativas"})))
+    path, params, token = core.calls[0]
+    # Sempre com o perfil e o token de quem pergunta, só licitações abertas.
+    assert path == "/analise/ranking" and token == "tok"
+    assert params == {"foco": "lucrativas", "usar_perfil": "true", "limite": "8", "situacao_prazo": "abertas"}
+    assert saida["perfil_usado"] is True and saida["perfil"]["ufs"] == ["GO"]
+    indicada = saida["indicacoes"][0]
+    assert indicada["nota"] == 82 and indicada["motivos"] == ["Combina com o seu perfil."]
+    assert indicada["atencao"] == ["Encerra amanhã."] and indicada["link"] == "/radar/e1"
+    assert any(link.href == "/recomendacoes" for link in tools.run.links)
+
+    # Foco inválido volta ao padrão; sem perfil, a resposta avisa que não é personalizada.
+    sem_perfil = FakeCore({"/analise/ranking": {"perfil_aplicado": {"usado": False}, "itens": []}})
+    saida = json.loads(ferramentas(sem_perfil, "aluno").execute("indicacoes_do_hexa", json.dumps({"foco": "x"})))
+    assert sem_perfil.calls[0][1]["foco"] == "interessantes"
+    assert saida["perfil_usado"] is False and "não são personalizadas" in saida["observacao"]

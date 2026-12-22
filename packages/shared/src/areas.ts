@@ -87,9 +87,9 @@ const activeQueries: MenuItem = {
 };
 
 const home: MenuItem = { label: 'Início', href: '/painel', icon: 'home' };
-/** As melhores licitações abertas para o perfil, escolhidas e conferidas pela IA. */
+/** As melhores licitações abertas para o perfil, escolhidas e conferidas pelo Hexa (a IA). */
 const recommended: MenuItem = {
-  label: 'Recomendadas pela IA',
+  label: 'Indicações do Hexa',
   href: '/recomendacoes',
   icon: 'spark',
 };
@@ -111,7 +111,7 @@ const liveMeetings: MenuItem = {
   icon: 'calendar',
 };
 
-/** Recomendações da IA: logo abaixo do início, para quem busca licitações. */
+/** Indicações do Hexa: logo abaixo do início, para quem busca licitações. */
 const forYouGroup: MenuGroup = { label: 'Para você', items: [recommended] };
 
 /** Os mesmos grupos de tema para quem trabalha com licitações no dia a dia. */

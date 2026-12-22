@@ -29,7 +29,7 @@ export function RecomendacoesResumo() {
 
   return (
     <Panel
-      title="Recomendadas pela IA"
+      title="Indicações do Hexa"
       actions={<Link href="/recomendacoes">Ver todas com documentação</Link>}
     >
       {!dados ? (

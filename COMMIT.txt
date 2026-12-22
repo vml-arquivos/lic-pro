@@ -1,32 +1,29 @@
 Resumo:
-Recomendadas pela IA: as melhores licitações para o perfil, com valores, motivos e documentação conferida
+Hexa (IA) passa a conhecer as indicações de cada perfil e responde com elas na conversa
 
 Descrição:
-- Nova página "Recomendadas pela IA" (/recomendacoes), em um grupo novo "Para você" logo abaixo
-  do Início, para empresa, colaborador e aluno (e administração).
-  - A IA cruza o perfil (estados, segmentos, itens, palavras e faixa de valor do Alerta de
-    Licitações, preenchidos no cadastro e no questionário) com as licitações abertas e traz as 8
-    melhores, com a mesma nota da Análise.
-  - Três focos: melhores no geral, mais lucrativas e mais fáceis de ganhar.
-  - Cada licitação mostra: valor estimado, valor provável, lucro estimado, prazo das propostas,
-    nota, "por que a IA recomenda" e pontos de atenção.
-  - Documentação de habilitação conferida: a IA lê o edital (atestado e balanço exigidos ou não,
-    com a página) e cruza com os documentos da empresa: em dia, vence antes do prazo, vencido,
-    falta ou não exigido. As 3 primeiras já chegam conferidas; as outras com um clique.
-    Para o aluno (sem documentos da empresa), mostra o que o edital pede.
-  - Atalhos para a Análise completa da IA, o edital e a fonte oficial; e "Buscar manualmente"
-    para o Alerta de Licitações, que continua igual.
-  - Perfil incompleto: aviso do que falta preencher, com link para o perfil e o questionário.
-- Início da empresa e do colaborador: bloco "Recomendadas pela IA" com as 3 melhores.
-- Pacote shared: conferência de documentação, motivos, pontos de atenção e lacunas do perfil
-  (recomendacoes.ts), com testes.
-- Acessos da equipe: a página nova aparece para marcar/bloquear (usa as rotas da Análise).
-- Sem mudança na API, no banco ou no site: a página usa as rotas que já existem (ranking da
-  Análise, perfil, documentos da empresa e leitura do edital). Sem migration e sem variável nova.
+- Serviço de IA (licite-ai), src/agent.py: nova ferramenta do Hexa "indicacoes_do_hexa".
+  - Quando a pessoa pergunta pelas melhores licitações, indicações ou o que vale a pena
+    disputar, o Hexa consulta as indicações feitas com o perfil dela, as mesmas da tela
+    Indicações do Hexa: nota, valor estimado, valor provável, lucro estimado, prazo, motivos e
+    pontos de atenção, além do perfil usado (estados, faixa de valor, segmentos, itens, palavras).
+  - Focos: melhores no geral, mais lucrativas e mais fáceis de ganhar.
+  - Disponível para empresa, colaborador e aluno. Administração e mentoria não têm (não têm
+    perfil de compra).
+  - Cada pessoa vê só as dela: a consulta passa pelo core-api com o token de quem pergunta, que
+    usa o perfil da própria pessoa (perfis_radar por usuário), os nichos liberados para ela e o
+    isolamento por conta do banco. O Hexa nunca lê o perfil de outra pessoa ou empresa.
+  - Sem perfil preenchido, o Hexa avisa que as indicações não são personalizadas e sugere
+    preencher o perfil.
+  - Regra nova do Hexa: usar essa ferramenta para indicações, nunca misturar nem supor o perfil
+    de outra pessoa, e usar detalhes do edital e documentos da empresa para a documentação.
+- Teste novo (tests/test_hexa_copiloto.py): quem recebe a ferramenta, parâmetros sempre com o
+  perfil e o token da sessão, só licitações abertas, motivos, atenção, links e aviso sem perfil.
+- Só o serviço de IA: sem mudança no painel, na API, no banco ou no site.
 
 Verificação:
-- Testes do pacote shared passando, incluindo os novos (documentação, motivos e perfil) e os do
-  menu (primeiro grupo só com o Início, grupos com até 5 itens, acessos mapeados).
-- Tipos e Prettier sem erros nos arquivos novos e alterados.
+- pytest do serviço de IA: 47 testes passando (inclui o novo). Os de API, autenticação, saúde e
+  retenção precisam do FastAPI e do Postgres instalados e rodam no CI.
+- ruff check e ruff format sem erros; mypy sem erro novo em src/agent.py.
 
-Para colocar no ar: redeploy do licite-web.
+Para colocar no ar: redeploy do licite-ai.
