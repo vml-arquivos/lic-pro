@@ -141,7 +141,7 @@ function Documentacao({
     hoje: new Date(),
   });
   return (
-    <details className="rc-docs-caixa" open>
+    <details className="rc-docs-caixa">
       <summary>
         <strong>Documentação de habilitação</strong>
         {documentos ? (
@@ -421,12 +421,17 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
 
       {ranking ? (
         <>
-          <p className="rc-dica">
-            {ranking.itens.length
-              ? `${ranking.itens.length} melhores entre ${ranking.total_candidatos} licitações abertas que combinam com o seu perfil.`
-              : null}{' '}
-            {ranking.aviso}
-          </p>
+          {ranking.itens.length ? (
+            <p className="rc-dica">
+              {`${ranking.itens.length} melhores entre ${ranking.total_candidatos} licitações abertas do seu perfil.`}
+            </p>
+          ) : null}
+          {ranking.aviso ? (
+            <details className="rc-como">
+              <summary>Como o Hexa calcula a nota e o lucro</summary>
+              <p>{ranking.aviso}</p>
+            </details>
+          ) : null}
           {ranking.itens.length ? (
             <ol className={`rc-lista${carregando ? ' is-carregando' : ''}`}>
               {ranking.itens.map((item) => (

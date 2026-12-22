@@ -10,6 +10,7 @@ import { AppShell } from './AppShell';
 import { WrongPanel } from './WrongPanel';
 import { InstalarApp } from './components/InstalarApp';
 import { ProtecaoDeCodigo } from './components/ProtecaoDeCodigo';
+import { RolagemLateral } from './components/RolagemLateral';
 import { SincronizarAoAcessar } from './components/SincronizarAoAcessar';
 import { SCRIPT_TEMA } from './components/tema';
 import '@fontsource-variable/inter/wght.css';
@@ -108,6 +109,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {session ? <AnaWidget /> : null}
         {session ? <SincronizarAoAcessar /> : null}
         <InstalarApp />
+        <RolagemLateral />
       </body>
     </html>
   );

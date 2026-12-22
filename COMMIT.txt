@@ -1,20 +1,32 @@
 Resumo:
-Indicações do Hexa: aviso de perfil considera os nichos e documentação só para empresa
+Popups, alertas e app no celular: nada cortado, rolagem visível e tipografia ajustada
 
 Descrição:
-- Ajustes de precisão encontrados no teste no ar (licite-web e pacote shared):
-  - O aviso "complete no perfil o que a empresa vende" aparecia mesmo para quem já tem nichos
-    liberados (que também dizem o que a pessoa vende). Agora considera os nichos.
-  - A conferência de documentos aparecia para a administração, que não tem documentos de
-    empresa, e marcava tudo como "Não cadastrado". Agora só empresa e colaborador veem a
-    situação dos documentos; os demais veem o que o edital pede.
-  - Resumo da documentação: "a conferir ou providenciar" no lugar de "a providenciar" (inclui o
-    que pode já existir e só não foi cadastrado).
-- Só o painel e o pacote shared: sem mudança de API, banco, site ou IA.
+- Janela do Hexa no centro: os atalhos ("Relatório da operação", "Preços de um item"…) eram
+  cortados na borda direita, sem indicação de que havia mais. Agora quebram em linhas, todos à
+  vista, com a mesma margem das mensagens.
+- Todas as faixas que rolam para o lado (atalhos do Hexa, abas das telas e do edital, atalhos e
+  cartões do celular): esmaecido do lado em que ainda há conteúdo, barra de rolagem fina com
+  mouse e roda do mouse rolando para o lado. Feito por um componente único (RolagemLateral) que
+  só marca a faixa com data-rolagem; o conteúdo e a ordem não mudam.
+- Texto longo (link, e-mail, número de processo) não estoura mais popup, alerta, notificação,
+  mensagem do Hexa nem janela de decisão.
+- Notificações: "Marcar todas como lidas" estava estilizado como um quadrado de ícone (o texto
+  não cabia); voltou a ser link de texto. O sino ficou discreto, igual ao botão de tema.
+- Celular (app): o Hexa abre como folha de baixo, na largura toda, acima da barra, com o resumo,
+  os atalhos e as mensagens alinhados; o botão flutuante some com a folha aberta.
+- Indicações do Hexa:
+  - Celular: a página ficava 11 px mais larga que a tela (textos cortados na direita); agora uma
+    coluna que nunca passa da tela. Texto de abertura menor, focos em três colunas iguais,
+    títulos longos em até 3 linhas e botões de ação na largura toda.
+  - Menos poluição: a lista de documentos de cada licitação vem recolhida (o resumo "x em dia ·
+    y a conferir" fica à vista, com "Ver lista"); a explicação da nota fica em "Como o Hexa
+    calcula a nota e o lucro".
+- Só o painel: sem mudança de API, banco, site ou IA.
 
 Verificação:
-- Testado no ar antes da correção: página Indicações do Hexa carregou 8 indicações de 79
-  licitações abertas, com nota, valores, motivos e documentação.
-- Testes do pacote shared passando (inclui o caso novo dos nichos); tipos e Prettier sem erros.
+- Conferido no ar com uma prévia de celular (390 px) dentro do painel, aplicando o CSS novo:
+  Indicações sem nada passando da tela, atalhos do Hexa todos à vista, folha do Hexa alinhada.
+- Teste novo (rolagem-lateral.test.ts) passando; tipos e Prettier sem erros.
 
 Para colocar no ar: redeploy do licite-web.

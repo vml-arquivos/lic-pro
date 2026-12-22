@@ -1,6 +1,7 @@
 /* Indicações do Hexa. Só tokens do design (claro e escuro). */
 
-.rc-intro {
+/* :root main > p vence o estilo geral de "main > p" (texto de abertura grande). */
+:root main > p.rc-intro {
   color: var(--lc-muted-text);
   font-size: 0.9rem;
   line-height: 1.5;
@@ -11,6 +12,8 @@
 .rc-pagina {
   display: grid;
   gap: 1rem;
+  /* Uma coluna que nunca passa da tela (título ou link longo não alarga a página). */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .rc-dica {
@@ -92,6 +95,25 @@
   color: var(--lc-primary-strong);
 }
 
+/* Como o Hexa calcula (recolhido, para não poluir) */
+.rc-como {
+  color: var(--lc-muted-text);
+  font-size: 0.8rem;
+}
+
+.rc-como > summary {
+  color: var(--lc-link);
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.rc-como > p {
+  line-height: 1.45;
+  margin: 0.4rem 0 0;
+  max-width: 52rem;
+}
+
 /* Lista */
 .rc-lista {
   display: grid;
@@ -111,6 +133,7 @@
   border-radius: var(--lc-r-md);
   display: grid;
   gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
   padding: 1rem 1.1rem;
 }
 
@@ -271,6 +294,18 @@
   padding: 0;
 }
 
+.rc-docs-caixa > summary::after {
+  color: var(--lc-link);
+  content: 'Ver lista';
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.rc-docs-caixa[open] > summary::after {
+  content: 'Recolher';
+}
+
 .rc-docs-caixa > summary {
   align-items: baseline;
   cursor: pointer;
@@ -423,4 +458,59 @@
 
 .rc-resumo .rc-titulo a {
   font-size: 0.88rem;
+}
+
+/* Celular: menos texto, focos em três colunas iguais, ações em linha. */
+@media (max-width: 42rem) {
+  :root main > p.rc-intro {
+    font-size: 0.84rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .rc-barra {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .rc-focos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rc-focos button {
+    font-size: 0.76rem;
+    line-height: 1.25;
+    padding: 0.5rem 0.35rem;
+  }
+
+  .rc-barra > .ui-btn {
+    align-self: flex-start;
+  }
+
+  .rc-cartao {
+    gap: 0.75rem;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .rc-posicao {
+    display: none;
+  }
+
+  .rc-titulo a {
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    display: -webkit-box;
+    font-size: 0.9rem;
+    overflow: hidden;
+  }
+
+  .rc-docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rc-acoes .ui-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }

@@ -322,16 +322,41 @@
   letter-spacing: 0.02em;
 }
 
-:root:root .bell-link {
+/* Sino: ícone discreto, igual ao botão de tema (sem caixa). */
+:root:root .bell-button {
   align-items: center;
-  background: var(--lc-surface);
-  border: 1px solid var(--lc-line);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--lc-r-sm);
-  color: var(--lc-ink-soft);
+  color: var(--lc-muted-text);
   display: inline-flex;
   height: 2.25rem;
   justify-content: center;
   width: 2.25rem;
+}
+
+:root:root .bell-button:hover {
+  background: var(--lc-surface-2);
+  border-color: transparent;
+  color: var(--lc-ink);
+}
+
+:root:root .bell-button:focus-visible {
+  outline: 2px solid var(--lc-primary);
+  outline-offset: 2px;
+}
+
+/* "Marcar todas como lidas": link de texto no cabeçalho das notificações. */
+:root:root .bell-link {
+  background: none;
+  border: 0;
+  color: var(--lc-link);
+  font-size: 0.78rem;
+  font-weight: 600;
+  height: auto;
+  padding: 0;
+  white-space: nowrap;
+  width: auto;
 }
 
 /* Botão de tema: só o ícone, discreto, no mesmo padrão do sino. */
@@ -363,8 +388,7 @@
 }
 
 :root:root .bell-link:hover {
-  border-color: var(--lc-line-strong);
-  color: var(--lc-ink);
+  text-decoration: underline;
 }
 
 /* 4. Cartões e painéis --------------------------------------------------------------------- */
@@ -990,4 +1014,127 @@
 /* Halo do símbolo mais contido: o núcleo aparece sem "nuvem" atrás. */
 :root:root:root .hub-core-art--ana::before {
   opacity: 0.32;
+}
+
+/* 13. Popups, alertas e faixas que rolam para o lado -------------------------------------- */
+/* Atalhos da conversa no centro: quebram em linhas, todos à vista (nada cortado na borda). */
+:root:root:root .ana-widget.centro .ana-atalhos {
+  border-top: 1px solid var(--lc-line);
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  overflow: visible;
+  padding: 0.75rem 1rem;
+}
+
+:root:root:root .ana-atalhos button {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Texto longo (link, e-mail, número de processo) nunca estoura popup, alerta ou mensagem. */
+:root
+  :is(
+    .ana-message,
+    .ana-dialogo-corpo,
+    .ana-panel,
+    .bell-panel,
+    .op-modal-box,
+    .app-instalar,
+    .ui-alert,
+    .ui-empty,
+    [role='dialog'],
+    [role='alert']
+  ) {
+  overflow-wrap: anywhere;
+}
+
+/* Faixas roláveis: esmaecido do lado em que ainda há conteúdo (marcado em data-rolagem). */
+:root [data-rolagem='inicio'] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+}
+
+:root [data-rolagem='meio'] {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
+}
+
+:root [data-rolagem='fim'] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5rem);
+  mask-image: linear-gradient(90deg, transparent, #000 2.5rem);
+}
+
+/* Com mouse, a barra de rolagem fina aparece (no toque, o dedo já rola). */
+@media (hover: hover) and (pointer: fine) {
+  :root:root:root [data-rolagem] {
+    scrollbar-color: var(--lc-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  :root:root:root [data-rolagem]::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+
+  :root:root:root [data-rolagem]::-webkit-scrollbar-thumb {
+    background: var(--lc-line-strong);
+    border-radius: 3px;
+  }
+}
+
+/* 14. Celular (app): o Hexa abre como folha de baixo, largura toda, acima da barra --------- */
+@media (max-width: 42rem) {
+  :root:root:root .ana-widget.open:not(.centro) {
+    bottom: calc(var(--mc-barra, 3.6rem) + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+  }
+
+  :root:root:root .ana-widget.open:not(.centro) .ana-panel {
+    border-left: 0;
+    border-radius: var(--lc-r-md) var(--lc-r-md) 0 0;
+    border-right: 0;
+    box-shadow: 0 -12px 32px rgba(4, 7, 14, 0.22);
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    max-height: min(70dvh, 34rem);
+    width: 100%;
+  }
+
+  /* O cabeçalho já tem o botão de minimizar: o botão flutuante some com a folha aberta. */
+  :root:root:root .ana-widget.open:not(.centro) .ana-fab {
+    display: none;
+  }
+
+  :root:root:root .ana-widget.open:not(.centro) .ana-messages {
+    flex: 1 1 auto;
+    min-height: 6rem;
+    overflow-y: auto;
+  }
+
+  :root:root:root .ana-widget.open:not(.centro) .ana-resumo-dobra {
+    padding-inline: 1rem;
+  }
+
+  /* Atalhos alinhados com as mensagens (mesma margem dos lados). */
+  :root:root:root .ana-widget.open:not(.centro) .ana-atalhos {
+    flex: none;
+    padding-inline: 1rem;
+  }
 }
