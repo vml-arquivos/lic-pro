@@ -28,10 +28,11 @@ export default function ResourcesPage() {
           </p>
         </section>
         <section>
-          <h2>Hexa, a assistente</h2>
+          <h2>Hexa, o assistente de IA</h2>
           <p>
-            Pergunte em português sobre o edital, suas oportunidades e os dados da sua empresa. Ela
-            consulta, explica e aponta a fonte. Não faz nada nos portais por você.
+            Pergunte em português sobre o edital, suas oportunidades e os dados da sua empresa. Ele
+            consulta, explica, aponta a fonte e indica as melhores licitações para o seu perfil. Não
+            faz nada nos portais por você.
           </p>
         </section>
         <section>

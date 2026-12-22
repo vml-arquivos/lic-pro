@@ -242,7 +242,7 @@ export default async function HomePage() {
             <p>{c.ia.texto}</p>
             <p>{c.ia.texto_2}</p>
           </div>
-          <div className="lp-chat" aria-label="Exemplo de conversa com a assistente">
+          <div className="lp-chat" aria-label="Exemplo de conversa com o Hexa">
             <p className="lp-chat-q">Quais documentos de habilitação esse pregão pede?</p>
             <div className="lp-chat-a">
               <p>São quatro grupos de documentos:</p>

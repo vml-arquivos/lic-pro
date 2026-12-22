@@ -1138,3 +1138,24 @@
     padding-inline: 1rem;
   }
 }
+
+/* 15. Página não encontrada --------------------------------------------------------------- */
+:root .nao-encontrada {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  margin: 2rem auto;
+  max-width: 40rem;
+  padding: 1.6rem;
+}
+
+:root .nao-encontrada h1 {
+  font-size: 1.4rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+:root .nao-encontrada p {
+  color: var(--lc-muted-text);
+  margin: 0;
+}

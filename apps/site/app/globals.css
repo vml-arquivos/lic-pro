@@ -616,3 +616,89 @@ img {
     widows: 3;
   }
 }
+
+/* Celular: cabeçalho compacto em duas linhas (marca e botões; menu numa faixa que rola). */
+@media (max-width: 800px) {
+  .site-header {
+    gap: 0.55rem 0.75rem;
+    padding: 0.7rem 1rem 0.55rem;
+  }
+  .header-actions {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+  }
+  .header-actions .button {
+    font-size: 0.84rem;
+    padding: 0.5rem 0.8rem;
+    white-space: nowrap;
+  }
+  .site-header nav {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    font-size: 0.86rem;
+    gap: 1.15rem;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    overflow-x: auto;
+    padding: 0.15rem 2rem 0.2rem 0;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .site-header nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .wordmark > span:last-child {
+    font-size: 0.95rem;
+  }
+  .header-actions .button {
+    padding: 0.45rem 0.65rem;
+  }
+}
+
+/* Perguntas: sinal + / − à direita (o triângulo padrão ficava para fora da margem). */
+.faq-list summary,
+.faq-item summary {
+  align-items: baseline;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  list-style: none;
+}
+.faq-list summary::-webkit-details-marker,
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-list summary::after,
+.faq-item summary::after {
+  color: var(--teal);
+  content: '+';
+  flex: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.faq-list details[open] > summary::after,
+.faq-item[open] > summary::after {
+  content: '−';
+}
+.faq-list p {
+  margin-left: 0;
+}
+
+/* Página não encontrada */
+.nao-encontrada {
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: clamp(3rem, 10vw, 6rem) clamp(1rem, 4vw, 2rem);
+}
+.nao-encontrada h1 {
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.15;
+  margin: 0.4rem 0 0.8rem;
+}
+.nao-encontrada > p:not(.eyebrow) {
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}

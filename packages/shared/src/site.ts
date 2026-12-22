@@ -138,9 +138,9 @@ export const INICIO_PADRAO: ConteudoInicio = {
   ia: {
     titulo: 'Uma IA que mostra de onde tirou a resposta.',
     texto:
-      'A Hexa, assistente do LicitAI Pro, conhece os dados da sua empresa, suas oportunidades e os editais que você enviou. Pergunte em português, do jeito que você falaria com um colega.',
+      'O Hexa, assistente do LicitAI Pro, conhece os dados da sua empresa, suas oportunidades e os editais que você enviou. Pergunte em português, do jeito que você falaria com um colega.',
     texto_2:
-      'Toda resposta sobre um edital vem com a página e o trecho. Se a informação não está no documento, ela diz isso, em vez de inventar.',
+      'Toda resposta sobre um edital vem com a página e o trecho. Se a informação não está no documento, ele diz isso, em vez de inventar.',
   },
   publico: {
     titulo: 'Feito para quem vive de licitação.',

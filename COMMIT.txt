@@ -1,32 +1,27 @@
 Resumo:
-Popups, alertas e app no celular: nada cortado, rolagem visível e tipografia ajustada
+Site no celular mais limpo, perguntas com +/−, páginas 404 no padrão e o Hexa sempre no masculino
 
 Descrição:
-- Janela do Hexa no centro: os atalhos ("Relatório da operação", "Preços de um item"…) eram
-  cortados na borda direita, sem indicação de que havia mais. Agora quebram em linhas, todos à
-  vista, com a mesma margem das mensagens.
-- Todas as faixas que rolam para o lado (atalhos do Hexa, abas das telas e do edital, atalhos e
-  cartões do celular): esmaecido do lado em que ainda há conteúdo, barra de rolagem fina com
-  mouse e roda do mouse rolando para o lado. Feito por um componente único (RolagemLateral) que
-  só marca a faixa com data-rolagem; o conteúdo e a ordem não mudam.
-- Texto longo (link, e-mail, número de processo) não estoura mais popup, alerta, notificação,
-  mensagem do Hexa nem janela de decisão.
-- Notificações: "Marcar todas como lidas" estava estilizado como um quadrado de ícone (o texto
-  não cabia); voltou a ser link de texto. O sino ficou discreto, igual ao botão de tema.
-- Celular (app): o Hexa abre como folha de baixo, na largura toda, acima da barra, com o resumo,
-  os atalhos e as mensagens alinhados; o botão flutuante some com a folha aberta.
-- Indicações do Hexa:
-  - Celular: a página ficava 11 px mais larga que a tela (textos cortados na direita); agora uma
-    coluna que nunca passa da tela. Texto de abertura menor, focos em três colunas iguais,
-    títulos longos em até 3 linhas e botões de ação na largura toda.
-  - Menos poluição: a lista de documentos de cada licitação vem recolhida (o resumo "x em dia ·
-    y a conferir" fica à vista, com "Ver lista"); a explicação da nota fica em "Como o Hexa
-    calcula a nota e o lucro".
-- Só o painel: sem mudança de API, banco, site ou IA.
+- Site (licite-site), celular:
+  - Cabeçalho compacto: marca e botões numa linha só; o menu vira uma faixa que rola para o
+    lado (com esmaecido), em vez de duas linhas de links. Antes o cabeçalho ocupava ~200 px.
+  - Exemplo do edital no topo mais curto (texto menor, sem o parágrafo esmaecido, notas mais
+    compactas): menos rolagem antes do conteúdo.
+  - "Como funciona": passos com o número ao lado do título, sem espaços sobrando.
+- Perguntas frequentes (início e página de FAQ): o triângulo padrão ficava fora da margem no
+  celular; agora o sinal + / − fica à direita de cada pergunta.
+- Páginas não encontradas (404): antes aparecia a tela padrão do Next em fundo preto. Agora o
+  site e os painéis têm uma página no padrão visual, com caminhos de volta.
+- O Hexa é sempre "o Hexa" (como ele se apresenta no painel): corrigidos "A Hexa… ela diz"
+  no texto padrão da página inicial (site e pacote shared, que seguem iguais) e "Hexa, a
+  assistente" em Recursos, que agora cita também as indicações para o perfil.
+- Sem mudança de API, banco ou IA.
 
 Verificação:
-- Conferido no ar com uma prévia de celular (390 px) dentro do painel, aplicando o CSS novo:
-  Indicações sem nada passando da tela, atalhos do Hexa todos à vista, folha do Hexa alinhada.
-- Teste novo (rolagem-lateral.test.ts) passando; tipos e Prettier sem erros.
+- Conferido no ar com uma prévia de celular (390 px) no site, aplicando o CSS novo: cabeçalho,
+  topo, passos e perguntas; nenhuma página principal passa da largura da tela (início, planos,
+  blog, como funciona, recursos, para quem é, FAQ).
+- Testes do pacote shared passando (inclui a cópia do texto padrão igual no site); tipos e
+  Prettier sem erros.
 
-Para colocar no ar: redeploy do licite-web.
+Para colocar no ar: redeploy do licite-site e do licite-web (página 404 do painel).
