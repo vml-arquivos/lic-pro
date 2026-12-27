@@ -84,3 +84,97 @@ describe('leitura do edital', () => {
     expect(textos).toContain('Não aceita consórcio.');
   });
 });
+
+describe('regressões de leitura jurídica', () => {
+  function checar(...textos: string[]) {
+    const fatos = extrairFatos(
+      textos.map((texto, indice) => ({ documento: 'Edital', pagina: indice + 1, texto })),
+    );
+    return { fatos, valor: (id: string) => fatos.find((f) => f.id === id)?.valor };
+  }
+
+  it('não confunde tratamento favorecido, cota e exclusividade integral', () => {
+    const nao = checar(
+      'A presente licitação não é exclusiva para microempresas e empresas de pequeno porte.',
+    );
+    expect(nao.valor('exclusivo-mpe')).toBe('Não');
+    expect(alertasDosFatos(nao.fatos).map((a) => a.id)).not.toContain('exclusivo-mpe');
+    expect(
+      checar('Nos itens não exclusivos a microempresas, aplica-se o empate ficto.').valor(
+        'exclusivo-mpe',
+      ),
+    ).toBeUndefined();
+    expect(
+      checar('Cota reservada para microempresas de até 25% do total.').valor('exclusivo-mpe'),
+    ).toBe('Parte reservada para ME/EPP');
+    expect(
+      checar(
+        'O benefício de participação exclusiva para microempresas será analisado por item.',
+      ).valor('exclusivo-mpe'),
+    ).toBeUndefined();
+  });
+
+  it('separa a possibilidade de consórcio das regras de sua composição', () => {
+    const lido = checar(
+      'É vedada a participação da consorciada em mais de um consórcio ou isoladamente.',
+      'Poderão disputar a licitação empresas reunidas em consórcio.',
+    );
+    expect(lido.valor('consorcio')).toBe('Aceita');
+    expect(lido.fatos.find((f) => f.id === 'consorcio')?.pagina).toBe(2);
+    expect(alertasDosFatos(lido.fatos).map((a) => a.id)).not.toContain('consorcio');
+  });
+
+  it('distingue o limite de garantia adicional da garantia do contrato', () => {
+    const lido = checar(
+      'Será exigida garantia adicional do licitante vencedor cuja proposta for inferior a 85% do valor orçado.',
+      'Será exigida garantia contratual de 5% do valor do contrato.',
+    );
+    expect(lido.valor('garantia-contratual')).toBe('5% do valor do contrato');
+    expect(lido.valor('garantia-adicional')).toContain('Condicional');
+    expect(
+      checar(
+        'Será exigida garantia adicional do licitante cuja proposta for inferior a 85% do valor orçado.',
+      ).valor('garantia-contratual'),
+    ).toBeUndefined();
+  });
+
+  it('não transforma amostra de sanção ou solicitação facultativa em obrigação', () => {
+    expect(
+      checar('Comete infração administrativa o licitante que deixar de apresentar amostra.').valor(
+        'amostra',
+      ),
+    ).toBeUndefined();
+    expect(checar('O pregoeiro poderá solicitar amostra.').valor('amostra')).toBe(
+      'Condicional — se solicitada',
+    );
+  });
+
+  it('encontra a alternativa à vistoria em cláusula posterior', () => {
+    const lido = checar(
+      'A vistoria é obrigatória.',
+      'A vistoria poderá ser substituída por declaração formal assinada pelo responsável técnico.',
+    );
+    expect(lido.valor('visita-tecnica')).toBe('Alternativa por declaração');
+    expect(alertasDosFatos(lido.fatos).map((a) => a.id)).not.toContain('visita-tecnica');
+  });
+
+  it('não transforma a entrega de documentos fiscais em endereço de entrega de produtos', () => {
+    expect(
+      checar('As notas fiscais deverão ser entregues no setor de pagamento.').valor(
+        'local-entrega',
+      ),
+    ).toBeUndefined();
+    expect(
+      checar('Os materiais serão entregues no almoxarifado central.').valor('local-entrega'),
+    ).toContain('almoxarifado');
+  });
+
+  it('marca cláusulas divergentes em vez de escolher silenciosamente a primeira', () => {
+    const lido = checar(
+      'Não será exigida garantia contratual.',
+      'Será exigida garantia contratual de 5% do valor do contrato.',
+    );
+    expect(lido.valor('garantia-contratual')).toContain('Revisar');
+    expect(alertasDosFatos(lido.fatos).map((a) => a.id)).not.toContain('garantia-contratual');
+  });
+});

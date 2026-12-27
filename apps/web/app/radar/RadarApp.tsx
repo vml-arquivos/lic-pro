@@ -33,6 +33,8 @@ import {
   aplicarAtalho,
   atalhoAtivo,
   paramsParaRanking,
+  manterModoDaBusca,
+  filtrosParaSalvar,
   type ListResponse,
 } from './radar-lib';
 
@@ -226,13 +228,7 @@ export function RadarApp({
   async function saveSearch() {
     const name = saveName.trim();
     if (!name) return setNotice({ kind: 'error', text: 'Dê um nome para a busca.' });
-    const filtros: Record<string, unknown> = {};
-    efetivos.forEach((value, key) => {
-      if (['page', 'page_size', 'facetas'].includes(key)) return;
-      if (key === 'nicho')
-        filtros.nicho = [...((filtros.nicho as string[] | undefined) ?? []), value];
-      else filtros[key] = value;
-    });
+    const filtros = filtrosParaSalvar(efetivos);
     try {
       await send('POST', '/saved-searches', { nome: name, filtros });
       setSaveName('');
@@ -293,14 +289,15 @@ export function RadarApp({
           />
         ) : null}
         <RadarFilters
+          key={params.toString()}
           params={params}
           onApply={(next) => {
-            apply(next);
+            apply(manterModoDaBusca(params, next));
             setFiltrosAbertos(false);
           }}
           signedIn={signedIn}
           hasProfile={hasProfile}
-          meusNichos={perfilDados?.nichos ?? []}
+          meusNichos={usandoPerfil || nichosTravados ? (perfilDados?.nichos ?? []) : []}
         />
       </div>
 

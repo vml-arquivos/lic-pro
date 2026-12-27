@@ -312,10 +312,12 @@ export function analiseDaOportunidade(
   const modo = `${texto(edital.modalidade)} ${texto(edital.modo_disputa)}`.toLowerCase();
   const presencial = modo.includes('presencial');
   const criterio = texto(edital.criterio_julgamento);
-  const porItem = /item/i.test(criterio) || itens.length > 1;
+  const porItem = /\bpor item\b/i.test(criterio);
   const srp = edital.srp === true;
-  const exclusivos = itens.filter((item) =>
-    /exclusiv|me\/epp|cota/i.test(texto(item.beneficio)),
+  const exclusivos = itens.filter(
+    (item) =>
+      /exclusiv|me\/epp|cota/i.test(texto(item.beneficio)) &&
+      !/não|nao|sem benef[ií]cio|n[aã]o se aplica/i.test(texto(item.beneficio)),
   ).length;
   const local = [texto(edital.municipio_nome), texto(edital.uf)].filter(Boolean).join('/');
 
@@ -364,6 +366,10 @@ export function analiseDaOportunidade(
     fortes.push('Disputa eletrônica: dá para participar sem viajar.');
 
   const atencao: string[] = [];
+  if (leitura?.completa !== true)
+    atencao.push(
+      'Leitura documental parcial ou não confirmada: confira o edital oficial e os anexos. Ausência de informação não significa dispensa.',
+    );
   if (dias !== null && dias >= 0 && dias < 10)
     atencao.push(`Prazo curto: a abertura é em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`);
   if (dias !== null && dias < 0)
@@ -406,7 +412,11 @@ export function analiseDaOportunidade(
     necessario.push(`Proposta com validade de ${texto(validade.valor)}.`);
   if (presencial)
     necessario.push('Procuração ou carta de credenciamento do representante para a sessão.');
-  if (fato(/amostra/i)) necessario.push('Amostras prontas no prazo pedido pelo edital.');
+  const amostra = fato(/amostra/i);
+  if (/^Exigida/i.test(texto(amostra?.valor)))
+    necessario.push('Amostras prontas no prazo pedido pelo edital.');
+  else if (/^Condicional/i.test(texto(amostra?.valor)))
+    necessario.push('Verifique se a amostra será solicitada e em quais condições.');
 
   const agir: string[] = [];
   if (totais.some((t) => t.total > 0)) {
@@ -418,7 +428,7 @@ export function analiseDaOportunidade(
     agir.push('Separe e confira a validade das certidões e atestados exigidos.');
   if (dias !== null && dias > 3) {
     agir.push(
-      'Se algo estiver confuso ou restringir a disputa, peça esclarecimento até 3 dias úteis antes da abertura.',
+      'Se algo estiver confuso ou restringir a disputa, confira o prazo de esclarecimento ou impugnação no edital oficial.',
     );
   }
   if (presencial) agir.push('Defina quem vai à sessão e leve os documentos de credenciamento.');

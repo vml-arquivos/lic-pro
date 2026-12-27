@@ -113,12 +113,11 @@ export function perfilFiltra(perfil: Perfil | null | undefined): boolean {
 
 /**
  * Junta o perfil à busca quando o usuário não escolheu aquele filtro. Quem filtrou à mão manda;
- * o perfil só preenche o que faltou. Retorna uma cópia sem o parâmetro `sem_perfil`.
+ * o perfil só preenche o que faltou. Mantém `sem_perfil` para o servidor respeitar o modo da busca.
  */
 export function comPerfil(params: URLSearchParams, perfil: Perfil | null): URLSearchParams {
   const efetivos = new URLSearchParams(params);
   const desligado = efetivos.get(SEM_PERFIL) === '1';
-  efetivos.delete(SEM_PERFIL);
   if (!perfil || desligado) return efetivos;
   if (!efetivos.get('uf') && !efetivos.get('regiao') && perfil.ufs.length) {
     efetivos.set('uf', perfil.ufs.join(','));

@@ -57,7 +57,12 @@ export function applyNicheScope(
       throw new Error('niche_not_allowed');
     }
   }
-  const selected = explicit.length > 0 ? explicit : [...preferences];
+  const selected =
+    explicit.length > 0
+      ? explicit
+      : !restricted && filters.sem_perfil === '1'
+        ? []
+        : [...preferences];
   return selected.length
     ? { ...filters, nicho: selected, nicho_termos: nicheTerms(selected) }
     : filters;

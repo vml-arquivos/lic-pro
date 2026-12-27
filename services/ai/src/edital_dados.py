@@ -123,10 +123,30 @@ def coletar_dados_edital(
             if isinstance(doc, dict)
         ],
     }
+    cobertura: dict[str, Any] = {}
     for chave, sufixo in _FONTES_EXTRAS:
         resposta = ler(f"{base}/{sufixo}")
-        if isinstance(resposta, dict) and not resposta.get("error"):
+        if not isinstance(resposta, dict) or resposta.get("error"):
+            cobertura[chave] = "indisponível"
+            continue
+        if chave == "leitura_dos_documentos":
+            documentos = resposta.get("documentos")
+            estado = resposta.get("estado")
+            completa = (
+                estado == "pronta" and resposta.get("completa") is True
+                and isinstance(documentos, list) and bool(documentos)
+                and all(isinstance(doc, dict) and doc.get("estado") == "lido"
+                        and not doc.get("motivo") for doc in documentos)
+            )
+            cobertura[chave] = "completa" if completa else (
+                "em processamento" if estado == "lendo" else "parcial ou não confirmada"
+            )
+            # Os requisitos e suas referências têm prioridade; não truncar em apenas 10 fatos.
+            dados[chave] = enxugar(resposta, max(30, max_lista))
+        else:
+            cobertura[chave] = "amostra disponível; conferir abrangência"
             dados[chave] = enxugar(resposta, max_lista)
+    dados["cobertura_das_fontes"] = cobertura
     perfil = ler("/me/perfil-empresa")
     if isinstance(perfil, dict) and isinstance(perfil.get("perfil"), dict):
         dados["perfil_da_empresa"] = enxugar(perfil["perfil"], 8)

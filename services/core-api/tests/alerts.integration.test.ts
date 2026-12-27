@@ -146,6 +146,43 @@ suite('Alertas: motor, frequência, e-mail, preferências e sino (PostgreSQL rea
     await setup.end();
   });
 
+  it('ressalvar busca atualiza filtros dos alertas sem mudar seus canais ou horário', async () => {
+    const nome = `Regressão de filtros ${suffix}`;
+    const criar = (filtros: Record<string, unknown>) =>
+      app.inject({
+        method: 'POST',
+        url: '/saved-searches',
+        headers: as(adminA, 'admin'),
+        payload: { nome, filtros },
+      });
+    const primeira = await criar({ item: ['cadeira', 'mesa'], uf: 'DF' });
+    expect(primeira.statusCode).toBe(201);
+    const buscaId = primeira.json().id;
+    await setup.query(
+      "UPDATE alertas_regras SET frequencia = 'semanal', horario_diario = 12 WHERE busca_id = $1",
+      [buscaId],
+    );
+    const nova = await criar({ item: ['software', 'computador'], uf: 'GO' });
+    expect(nova.statusCode).toBe(201);
+    expect(nova.json().id).toBe(buscaId);
+    const regra = await setup.query(
+      'SELECT regra, frequencia, horario_diario, canais FROM alertas_regras WHERE busca_id = $1',
+      [buscaId],
+    );
+    expect(regra.rows).toHaveLength(1);
+    expect(regra.rows[0]).toMatchObject({
+      regra: { item: ['software', 'computador'], uf: 'GO' },
+      frequencia: 'semanal',
+      horario_diario: 12,
+      canais: ['in_app'],
+    });
+    await app.inject({
+      method: 'DELETE',
+      url: `/saved-searches/${buscaId}`,
+      headers: as(adminA, 'admin'),
+    });
+  });
+
   it('só Empresa e Administração criam buscas e alertas', async () => {
     for (const [sub, role] of [
       [alunoA, 'aluno'],

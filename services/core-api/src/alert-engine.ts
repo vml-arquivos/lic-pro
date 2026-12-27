@@ -8,6 +8,7 @@ import { panelBaseUrl, type RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
 import type { EmailMessage } from './email.js';
 import { applyNicheScope, readUserNiches } from './niche-scope.js';
+import { loadProfile } from './radar.js';
 import { buildEditalSearchQuery, editalSearchSchema, type SearchContext } from './search.js';
 
 /** Quantos editais cada regra processa por rodada; o resto fica para a próxima. */
@@ -165,6 +166,10 @@ async function candidates(
   if (!parsed.success) return [];
   const context: SearchContext = {
     userId: owner.id,
+    profileNiches: preferences,
+    ...(parsed.data.compat_min !== undefined || parsed.data.ordem === 'compat'
+      ? { profile: await loadProfile(client, rule.tenant_id, owner.id) }
+      : {}),
     extra: [{ sql: extraSql, params: extraParams }],
   };
   const query = buildEditalSearchQuery(parsed.data, context);

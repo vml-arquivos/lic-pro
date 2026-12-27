@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { PublicRateLimiter } from './auth-public.js';
-import { OPERATION_ROLES } from './auth.js';
+import { databaseRole, OPERATION_ROLES } from './auth.js';
 import { cacheLocal, metaDoDado, type CacheCompartilhado } from './cache-compartilhado.js';
 import type { RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
@@ -169,6 +169,21 @@ export async function lerContratosDoPncp(
   };
 }
 
+/** O índice público nem sempre encontra o CNPJ pelo texto. Tente o nome conhecido
+ * apenas se a consulta respondeu sem correspondência, mantendo o filtro exato de CNPJ. */
+export async function lerContratosDoFornecedor(
+  config: Pick<RuntimeConfig, 'pncpBaseUrl'>,
+  cnpj: string,
+  paginas: number,
+  nome?: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<LeituraDeContratos> {
+  const direto = await lerContratosDoPncp(config, { q: cnpj, paginas, cnpj }, fetchImpl);
+  if (direto.contratos.length || !nome || direto.parcial) return direto;
+  const porNome = await lerContratosDoPncp(config, { q: nome, paginas, cnpj }, fetchImpl);
+  return { ...porNome, parcial: true }; // busca por nome é apenas uma amostra, não cobertura completa
+}
+
 const soma = (valores: Array<number | null>) =>
   Math.round(valores.reduce<number>((acc, v) => acc + (v ?? 0), 0) * 100) / 100;
 
@@ -252,7 +267,10 @@ const cnpjSchema = z
   .transform((valor) => valor.replace(/\D/g, ''))
   .refine((valor) => valor.length === 14, 'Informe um CNPJ com 14 números.');
 
-const consultaFornecedor = z.object({ cnpj: cnpjSchema });
+const consultaFornecedor = z.object({
+  cnpj: cnpjSchema,
+  nome: z.string().trim().min(3).max(200).optional(),
+});
 const consultaMercado = z.object({
   q: z.string().trim().min(3, 'Digite ao menos 3 letras.').max(120),
   uf: z
@@ -280,16 +298,19 @@ export function registerConcorrenciaRoutes(
   const limiter = new PublicRateLimiter(40);
   const fetchPncp = comPoliticaDeFonte(fetchImpl ?? fetch, 'pncp');
 
-  const contratosDoFornecedor = (cnpj: string, paginas: number) =>
-    cache.obter<LeituraDeContratos>(`pncp:fornecedor:${cnpj}:${paginas}`, {
-      validadeMs: VALIDADE,
-      retencaoMs: RETENCAO,
-      servirVelhoEAtualizar: true,
-      buscar: async () => {
-        const valor = await lerContratosDoPncp(config, { q: cnpj, paginas, cnpj }, fetchPncp);
-        return { valor, parcial: valor.parcial };
+  const contratosDoFornecedor = (cnpj: string, paginas: number, nome?: string) =>
+    cache.obter<LeituraDeContratos>(
+      `pncp:fornecedor:${cnpj}:${paginas}${nome ? ':' + nome.toLowerCase() : ''}`,
+      {
+        validadeMs: VALIDADE,
+        retencaoMs: RETENCAO,
+        servirVelhoEAtualizar: true,
+        buscar: async () => {
+          const valor = await lerContratosDoFornecedor(config, cnpj, paginas, nome, fetchPncp);
+          return { valor, parcial: valor.parcial };
+        },
       },
-    });
+    );
 
   const tratarErro = (reply: Parameters<typeof sendDatabaseUnavailable>[0], erro: unknown) => {
     if (erro instanceof ConcorrenciaError) {
@@ -301,10 +322,10 @@ export function registerConcorrenciaRoutes(
   /** Tudo o que o PNCP mostra de um fornecedor: contratos, valores, órgãos e estados. */
   app.get('/concorrencia/fornecedor', async (request, reply) => {
     if (!requireRoles(reply, request, OPERATION_ROLES)) return reply;
-    const { cnpj } = consultaFornecedor.parse(request.query);
+    const { cnpj, nome } = consultaFornecedor.parse(request.query);
     limiter.check(`concorrencia:${request.user.sub}`);
     try {
-      const lido = await contratosDoFornecedor(cnpj, 4);
+      const lido = await contratosDoFornecedor(cnpj, 4, nome);
       return reply.send({
         cnpj,
         nome: lido.valor.contratos.find((c) => c.fornecedor)?.fornecedor ?? null,
@@ -562,10 +583,10 @@ export function registerConcorrenciaRoutes(
       }>(
         `SELECT id, nome, filtros, updated_at
            FROM buscas_salvas
-          WHERE tenant_id = $1 AND usuario_id = $2 AND ativa
+          WHERE tenant_id = $1 AND (usuario_id = $2 OR $3::text IN ('admin', 'operador')) AND ativa
           ORDER BY updated_at DESC
           LIMIT 30`,
-        [request.user.tenantId, request.user.sub],
+        [request.user.tenantId, request.user.sub, databaseRole(request.user.role)],
       );
       const contexto = await searchContext(client, request);
       const resultado = [];
@@ -585,24 +606,24 @@ export function registerConcorrenciaRoutes(
             consulta.countValues,
           );
           abertas = contagem.rows[0]?.total ?? 0;
-          const recentes = buildEditalSearchQuery(
-            await scopedFilters(client, request, {
-              ...busca.filtros,
-              status: 'recebendo',
-              periodo_tipo: 'publicacao',
-              periodo_de: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
-              page: 1,
-              page_size: 1,
-            }),
-            contexto,
-          );
+          const recentes = buildEditalSearchQuery(filtros, {
+            ...contexto,
+            extra: [
+              ...(contexto.extra ?? []),
+              {
+                sql: "data_publicacao >= now() - interval '24 hours'",
+                params: [],
+              },
+            ],
+          });
           const novas = await client.query<{ total: number }>(
             recentes.countText,
             recentes.countValues,
           );
           novas_24h = novas.rows[0]?.total ?? 0;
         } catch {
-          abertas = null;
+          // A falha da contagem recente não apaga uma contagem de abertas válida.
+          novas_24h = null;
         }
         resultado.push({
           id: busca.id,

@@ -3,6 +3,7 @@ import { portalDaLicitacao } from '@licitecomigo/shared';
 import type { Pool } from 'pg';
 import type { RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
+import { esperaPedida } from './fonte-http.js';
 
 /**
  * Coleta do PNCP (Portal Nacional de Contratações Públicas) dentro do core-api.
@@ -270,6 +271,7 @@ export type PncpSyncResult = {
   ignorados: number;
   erros: number;
   ultimo_erro: string | null;
+  tentar_apos_ms?: number;
 };
 
 export type PncpSyncDeps = {
@@ -321,13 +323,15 @@ class SourceError extends Error {
   }
 }
 
-async function getJson(
+export async function getJson(
   fetchImpl: typeof fetch,
   url: string,
   sleep: (ms: number) => Promise<void>,
+  controle?: { aguardar: () => Promise<void>; limitar: (ms: number) => void },
 ): Promise<Json> {
   const retries = 3;
   for (let attempt = 0; ; attempt += 1) {
+    await controle?.aguardar();
     try {
       const response = await fetchImpl(url, {
         headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0 (coleta PNCP)' },
@@ -335,11 +339,12 @@ async function getJson(
       });
       if (response.status === 204) return {};
       if (!response.ok) {
-        const retryAfter = Number(response.headers.get('retry-after'));
+        const retryAfter = esperaPedida(response.headers.get('retry-after'));
+        await response.body?.cancel().catch(() => undefined);
         throw new SourceError(
           `PNCP respondeu HTTP ${response.status}`,
           response.status,
-          Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : null,
+          retryAfter,
         );
       }
       const body: unknown = await response.json();
@@ -356,8 +361,14 @@ async function getJson(
             );
       const retryable =
         sourceError.status === null || [429, 500, 502, 503, 504].includes(sourceError.status);
-      if (!retryable || attempt >= retries) throw sourceError;
-      await sleep(sourceError.retryAfterMs ?? 1000 * 2 ** attempt);
+      const espera =
+        sourceError.status === 429
+          ? Math.max(sourceError.retryAfterMs ?? 0, 10_000 * 2 ** attempt)
+          : Math.max(sourceError.retryAfterMs ?? 0, 1000 * 2 ** attempt);
+      if (sourceError.status === 429) controle?.limitar(espera);
+      // Esperas excessivas ficam para a próxima rodada; não prender indefinidamente o coletor.
+      if (!retryable || attempt >= retries || espera > 120_000) throw sourceError;
+      await sleep(espera);
     }
   }
 }
@@ -436,9 +447,26 @@ export async function runPncpSync(
         `${scope}: ${error instanceof Error ? error.message : 'erro desconhecido'}`.slice(0, 500);
     };
 
+    // A limitação é compartilhada pelas tarefas da mesma rodada, para que os outros
+    // feeds não insistam enquanto uma requisição recebeu HTTP 429.
+    let limitarAte = 0;
+    let suspender = false;
+    const controle = {
+      aguardar: async () => {
+        if (suspender) throw new SourceError('PNCP temporariamente limitado (HTTP 429)', 429);
+        const restante = limitarAte - Date.now();
+        if (restante > 0) await sleep(restante);
+        if (suspender) throw new SourceError('PNCP temporariamente limitado (HTTP 429)', 429);
+      },
+      limitar: (ms: number) => {
+        limitarAte = Math.max(limitarAte, Date.now() + ms);
+        if (ms > 120_000) suspender = true;
+      },
+    };
     /** Uma modalidade em um dos feeds do PNCP, página por página. */
     const coletar = async (feed: 'publicacao' | 'atualizacao', modalidade: number) => {
       for (let pagina = 1; pagina <= maxPaginas; pagina += 1) {
+        if (suspender) return;
         const query = new URLSearchParams({
           dataInicial: inicio,
           dataFinal: fim,
@@ -452,8 +480,10 @@ export async function runPncpSync(
             fetchImpl,
             `${config.pncpBaseUrl}/v1/contratacoes/${feed}?${query}`,
             sleep,
+            controle,
           );
         } catch (error) {
+          if (error instanceof SourceError && error.status === 429) suspender = true;
           fail(error, `${feed} modalidade ${modalidade} página ${pagina}`);
           return;
         }
@@ -496,6 +526,13 @@ export async function runPncpSync(
         const totalPaginas = Number(body.totalPaginas ?? 0);
         const restantes = Number(body.paginasRestantes ?? 0);
         if (!rows.length || (restantes <= 0 && (!totalPaginas || pagina >= totalPaginas))) return;
+        if (pagina === maxPaginas) {
+          fail(
+            new Error('limite de páginas atingido; há registros restantes'),
+            `${feed} modalidade ${modalidade}`,
+          );
+          return;
+        }
         await sleep(pause);
       }
     };
@@ -515,7 +552,7 @@ export async function runPncpSync(
     let proxima = 0;
     await Promise.all(
       Array.from({ length: Math.min(trabalhadores, tarefas.length) }, async () => {
-        while (proxima < tarefas.length) {
+        while (!suspender && proxima < tarefas.length) {
           const tarefa = tarefas[proxima];
           proxima += 1;
           await tarefa?.();
@@ -523,6 +560,7 @@ export async function runPncpSync(
       }),
     );
 
+    if (suspender) result.tentar_apos_ms = Math.max(60_000, limitarAte - Date.now());
     result.status =
       result.erros === 0 ? 'ok' : result.paginas > 0 && result.lidos > 0 ? 'parcial' : 'erro';
     return result;
@@ -574,8 +612,9 @@ export function startPncpSync(deps: PncpSyncDeps, log: (message: string) => void
   const completaMs = config.pncpSyncIntervalMinutes * 60_000;
   let running = false;
   let ultimaCompleta = 0;
+  let tentarApos = 0;
   const tick = (): void => {
-    if (running) return;
+    if (running || Date.now() < tentarApos) return;
     const completa = rapidaMs === 0 || Date.now() - ultimaCompleta >= completaMs;
     running = true;
     if (completa) ultimaCompleta = Date.now();
@@ -584,6 +623,7 @@ export function startPncpSync(deps: PncpSyncDeps, log: (message: string) => void
       completa ? { origem: 'agendada' } : { origem: 'agendada', dias: 1, maxPaginas: 20 },
     )
       .then((result) => {
+        if (result.tentar_apos_ms) tentarApos = Date.now() + result.tentar_apos_ms;
         if (!result.skipped) {
           if (result.inseridos > 0 || result.atualizados > 0) deps.onRound?.(result);
           // Rodada rápida sem novidade não gera linha de log: só aparece quando há algo a contar.

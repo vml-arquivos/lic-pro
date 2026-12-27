@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   agruparFornecedores,
   lerContratosDoPncp,
+  lerContratosDoFornecedor,
   normalizarContratoPublico,
   resumirFornecedor,
   urlDaBuscaDeContratos,
@@ -58,6 +59,36 @@ describe('contratos públicos do PNCP: leitura', () => {
     expect(url).toContain('pagina=2');
     expect(url).toContain('ufs=RR');
     expect(url).toContain('q=papel+a4+%26+caneta');
+  });
+
+  it('usa nome conhecido como contingência sem misturar CNPJs', async () => {
+    const consultas: string[] = [];
+    const cnpj = '11222333000181';
+    const resultado = await lerContratosDoFornecedor(
+      { pncpBaseUrl: 'https://pncp.gov.br/api/consulta' },
+      cnpj,
+      2,
+      'Papelaria LTDA',
+      async (url) => {
+        const q = new URL(String(url)).searchParams.get('q')!;
+        consultas.push(q);
+        return Response.json(
+          q === cnpj
+            ? { total: 0, items: [] }
+            : {
+                total: 2,
+                items: [
+                  item(cnpj, 'Papelaria LTDA', 1000, 'RR', 1, 1),
+                  item('55666777000199', 'Papelaria LTDA', 500, 'RR', 2, 2),
+                ],
+              },
+        );
+      },
+    );
+    expect(consultas).toEqual([cnpj, 'Papelaria LTDA']);
+    expect(resultado.contratos).toHaveLength(1);
+    expect(resultado.contratos[0]!.cnpj).toBe(cnpj);
+    expect(resultado.parcial).toBe(true);
   });
 
   it('resume um fornecedor e agrupa fornecedores de um assunto', () => {

@@ -22,7 +22,7 @@ type Consulta = {
 };
 
 function hrefDaBusca(filtros: Record<string, unknown>): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ sem_perfil: '1' });
   for (const [chave, valor] of Object.entries(filtros)) {
     if (Array.isArray(valor)) valor.forEach((item) => params.append(chave, String(item)));
     else if (valor !== null && valor !== undefined && valor !== '')

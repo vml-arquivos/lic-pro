@@ -17,6 +17,9 @@ type DocumentoLido = {
 };
 type Dados = {
   gerado_em: string;
+  completa?: boolean;
+  documentos_publicados?: number | undefined;
+  documentos_selecionados?: number | undefined;
   documentos: DocumentoLido[];
   fatos: FatoDoEdital[];
   alertas: AlertaDoEdital[];
@@ -52,6 +55,9 @@ export function useLeitura(editalId: string, ativo: boolean, versao: string) {
             s: 'pronta',
             dados: {
               gerado_em: resposta.gerado_em ?? '',
+              completa: resposta.completa === true,
+              documentos_publicados: resposta.documentos_publicados,
+              documentos_selecionados: resposta.documentos_selecionados,
               documentos: resposta.documentos ?? [],
               fatos: resposta.fatos ?? [],
               alertas: resposta.alertas ?? [],
@@ -111,14 +117,30 @@ export function DadosDoEdital({
       </div>
     );
   }
-  const { fatos, alertas, documentos } = estado.dados;
+  const { fatos, alertas, documentos, completa, documentos_publicados, documentos_selecionados } =
+    estado.dados;
+  const parcial =
+    completa !== true || documentos.some((doc) => doc.estado !== 'lido' || doc.motivo);
+  const aviso = parcial ? (
+    <Alert kind="info">
+      Leitura parcial ou não confirmada.{' '}
+      {documentos_selecionados !== undefined && documentos_publicados !== undefined
+        ? `${documentos_selecionados} de ${documentos_publicados} documentos selecionados. `
+        : ''}
+      A ausência de uma exigência aqui não significa dispensa. Confira os documentos oficiais e
+      anexos antes de decidir.
+    </Alert>
+  ) : null;
   if (!fatos.length) {
     return (
-      <p className="lt-vazio">
-        {documentos.some((doc) => doc.estado === 'lido')
-          ? 'Não achei prazos nem exigências no texto dos documentos.'
-          : 'Nenhum documento do edital pôde ser lido.'}
-      </p>
+      <div className="lt">
+        {aviso}
+        <p className="lt-vazio">
+          {documentos.some((doc) => doc.estado === 'lido')
+            ? 'Nenhuma exigência foi identificada automaticamente no texto analisado.'
+            : 'Nenhum documento do edital pôde ser lido.'}
+        </p>
+      </div>
     );
   }
   const grupos = Object.entries(GRUPOS_FATO)
@@ -133,6 +155,7 @@ export function DadosDoEdital({
 
   return (
     <div className="lt">
+      {aviso}
       {alertas.length ? (
         <ul className="lt-atencao" aria-label="Atenção">
           {alertas.map((alerta) => (
@@ -276,9 +299,8 @@ export function DocumentosDoEdital({
             {doc.tipo ?? 'Documento'}
             {doc.estado === 'lido'
               ? ` · ${doc.paginas} ${doc.paginas === 1 ? 'página' : 'páginas'}`
-              : doc.motivo
-                ? ` · ${doc.motivo}`
-                : ''}
+              : ''}
+            {doc.motivo ? ` · ${doc.motivo}` : ''}
           </small>
           {aberto === doc.chave ? <TextoDoDocumento editalId={editalId} chave={doc.chave} /> : null}
         </li>
@@ -293,7 +315,7 @@ export function DocumentosDoEdital({
           <div className="lt-doc-topo">
             <strong>{doc.nome_arquivo ?? doc.tipo ?? 'Documento'}</strong>
           </div>
-          <small>{doc.tipo ?? 'Anexo'}</small>
+          <small>{doc.tipo ?? 'Anexo'} · Não selecionado para leitura automática</small>
         </li>
       ))}
     </ul>

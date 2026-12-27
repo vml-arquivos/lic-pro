@@ -86,6 +86,7 @@ import { registerLookupRoutes, type LookupOptions } from './lookup.js';
 import { registerActivityTracking } from './atividade.js';
 import {
   ESTADO_USUARIO,
+  editalSearchSchema,
   ORDEM,
   PERIODO_TIPO,
   SITUACAO_PRAZO,
@@ -1625,6 +1626,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     const result = await withTenant(pool, authContext(request), async (client) => {
       const preferences = await readUserNiches(client, request.user.tenantId, request.user.sub);
       const scopedFilters = applyNicheScope(body.filtros, preferences, request.user.role);
+      // Não guardar filtros conhecidos inválidos que o motor de alertas descartaria em silêncio.
+      editalSearchSchema.parse(scopedFilters);
       const existing = await client.query(
         'SELECT 1 FROM buscas_salvas WHERE tenant_id = $1 AND usuario_id = $2 AND nome = $3',
         [request.user.tenantId, request.user.sub, body.nome],
@@ -1658,6 +1661,14 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
         ],
       );
       const saved = inserted.rows[0];
+      // Ao salvar de novo uma busca existente, os alertas precisam acompanhar os
+      // filtros novos, mantendo frequência, canais, destinatários e preferências.
+      await client.query(
+        `UPDATE alertas_regras
+            SET regra = $3::jsonb, nome = $4, updated_at = now()
+          WHERE tenant_id = $1 AND busca_id = $2`,
+        [request.user.tenantId, saved.id, JSON.stringify(scopedFilters), body.nome],
+      );
       await client.query(
         `INSERT INTO alertas_regras (tenant_id, busca_id, usuario_id, empresa_id, nome, regra, ativa,
                                      canais, frequencia, tipos)
@@ -1696,6 +1707,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
             request.user.role,
           )
         : null;
+      if (scopedFilters) editalSearchSchema.parse(scopedFilters);
       const updated = await client.query(
         `UPDATE buscas_salvas
             SET nome = COALESCE($3, nome), filtros = COALESCE($4::jsonb, filtros),

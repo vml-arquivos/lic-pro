@@ -47,7 +47,7 @@ const TIPOS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function radarHref(filtros: Record<string, unknown>): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ sem_perfil: '1' });
   for (const [key, value] of Object.entries(filtros)) {
     if (Array.isArray(value)) value.forEach((item) => params.append(key, String(item)));
     else if (value !== null && value !== undefined && value !== '') params.set(key, String(value));

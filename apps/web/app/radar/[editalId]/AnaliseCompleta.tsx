@@ -11,7 +11,7 @@ const ERROS: Record<number, string> = {
 
 type Guardada = { texto: string; gerada_em: string };
 
-const chave = (editalId: string) => `lc-analise-ia:${editalId}`;
+const chave = (editalId: string) => `lc-analise-ia-v2:${editalId}`;
 
 function lerGuardada(editalId: string): Guardada | null {
   try {
@@ -73,19 +73,19 @@ export function AnaliseCompleta({ editalId }: Readonly<{ editalId: string }>) {
     <section id="analise-ia" className="detail-card ai-analise">
       <div className="ai-analise-topo">
         <div>
-          <h2>Análise completa com IA</h2>
+          <h2>Análise do edital com IA</h2>
           <p>
             O Hexa cruza a ficha, os itens, os documentos lidos, os preços pagos e os concorrentes e
-            diz se vale a pena, o que vão exigir e onde estão os riscos.
+            aponta oportunidades, exigências identificadas, lacunas e riscos.
           </p>
         </div>
         <button type="button" className="ui-btn" disabled={ocupado} onClick={() => void gerar()}>
-          {ocupado ? 'Analisando…' : analise ? 'Gerar de novo' : 'Gerar análise completa'}
+          {ocupado ? 'Analisando…' : analise ? 'Gerar de novo' : 'Gerar análise'}
         </button>
       </div>
       {ocupado ? (
         <p className="ai-analise-espera" role="status">
-          Lendo tudo o que temos deste edital. Isso leva de 20 a 60 segundos.
+          Consultando os dados disponíveis deste edital. Isso pode levar alguns instantes.
         </p>
       ) : null}
       {erro ? (
@@ -113,8 +113,8 @@ export function AnaliseCompleta({ editalId }: Readonly<{ editalId: string }>) {
           </button>
           {aberta ? <div className="ai-analise-texto">{analise.texto}</div> : null}
           <p className="ai-analise-nota">
-            Gerada por IA a partir dos dados públicos deste edital. Confira no edital oficial antes
-            de decidir. Não é parecer jurídico.
+            Gerada por IA a partir dos dados disponíveis, que podem estar incompletos. Confira no
+            edital oficial antes de decidir. Não é parecer jurídico.
           </p>
         </>
       ) : null}

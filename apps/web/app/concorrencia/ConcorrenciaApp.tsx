@@ -67,7 +67,7 @@ export function ConcorrenciaApp({
   const [mercado, setMercado] = useState<Mercado | null>(null);
   const [fornecedor, setFornecedor] = useState<Fornecedor | null>(null);
 
-  async function consultarCnpj(valor: string) {
+  async function consultarCnpj(valor: string, nome?: string | null) {
     const digitos = soNumeros(valor);
     if (digitos.length !== 14) {
       setErro('Informe um CNPJ com 14 números.');
@@ -77,7 +77,9 @@ export function ConcorrenciaApp({
     setErro('');
     setAviso('');
     try {
-      setFornecedor(await api<Fornecedor>(`/concorrencia/fornecedor?cnpj=${digitos}`));
+      const consulta = new URLSearchParams({ cnpj: digitos });
+      if (nome && nome.trim().length >= 3) consulta.set('nome', nome.trim().slice(0, 200));
+      setFornecedor(await api<Fornecedor>(`/concorrencia/fornecedor?${consulta.toString()}`));
     } catch (causa) {
       setFornecedor(null);
       setErro(errorText(causa));
@@ -126,10 +128,10 @@ export function ConcorrenciaApp({
     // só na abertura da página (de propósito, sem dependências)
   }, []);
 
-  function verFornecedor(documento: string) {
+  function verFornecedor(documento: string, nome?: string | null) {
     setModo('cnpj');
     setCnpj(formatarCpfOuCnpj(documento));
-    void consultarCnpj(documento);
+    void consultarCnpj(documento, nome);
   }
 
   return (
@@ -253,12 +255,12 @@ export function ConcorrenciaApp({
                   <td>{item.ufs.join(', ') || '—'}</td>
                   <td>{formatDate(item.ultimo_contrato)}</td>
                   <td>
-                    {item.cnpj ? (
+                    {item.cnpj?.length === 14 ? (
                       <span className="conc-linha-acoes">
                         <button
                           type="button"
                           className="ui-btn ui-btn-ghost"
-                          onClick={() => verFornecedor(item.cnpj!)}
+                          onClick={() => verFornecedor(item.cnpj!, item.nome)}
                         >
                           Ver contratos
                         </button>
@@ -270,7 +272,9 @@ export function ConcorrenciaApp({
                           Acompanhar
                         </button>
                       </span>
-                    ) : null}
+                    ) : (
+                      <small>Consulta disponível para CNPJ</small>
+                    )}
                   </td>
                 </tr>
               ))}

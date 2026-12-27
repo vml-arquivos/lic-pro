@@ -248,3 +248,23 @@ def test_analise_edital_inexistente_ou_sem_sessao() -> None:
     ana, _ = service(FakeCore({}), ChatProvider())
     assert ana.analise_edital(AnaSession(role="admin", token="tok"), EDITAL_ID) is None
     assert ana.analise_edital(AnaSession(role="admin"), EDITAL_ID) is None
+
+
+def test_analise_preserva_cobertura_e_requisitos_alem_dos_dez_primeiros() -> None:
+    from src.edital_dados import coletar_dados_edital
+
+    base = f"/editais/{EDITAL_ID}"
+    fontes = {
+        base: {"edital": {"titulo": "Teste"}, "documentos": [{"titulo": "Anexo"}]},
+        f"{base}/leitura": {
+            "estado": "pronta",
+            "completa": False,
+            "documentos": [{"nome": "Anexo", "estado": "formato", "motivo": "ZIP não lido"}],
+            "fatos": [{"id": f"fato-{i}", "valor": "exigência", "pagina": i} for i in range(15)],
+        },
+    }
+    dados = coletar_dados_edital(fontes.get, EDITAL_ID)
+    assert dados is not None
+    assert dados["cobertura_das_fontes"]["leitura_dos_documentos"] == "parcial ou não confirmada"
+    assert dados["cobertura_das_fontes"]["precos_pagos"] == "indisponível"
+    assert len(dados["leitura_dos_documentos"]["fatos"]) == 15

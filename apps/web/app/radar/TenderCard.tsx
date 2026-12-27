@@ -48,6 +48,7 @@ function CompatBadge({ item }: Readonly<{ item: Tender }>) {
           </li>
         ))}
       </ul>
+      <small>Estimativa de aderência ao perfil, não probabilidade de vitória.</small>
     </details>
   );
 }

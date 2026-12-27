@@ -61,6 +61,7 @@ export const ORDEM = ['recentes', 'encerram', 'valor', 'compat', 'proximas'] as 
 /** Search contract. Legacy aliases remain accepted while new fields are additive. */
 export const editalSearchSchema = z.object({
   q: z.string().trim().min(1).max(200).optional(),
+  sem_perfil: z.literal('1').optional(),
   excluir: listish(stringOrStrings).optional(),
   nicho: stringOrStrings.optional(),
   /** Segmentos do catálogo (`nicho/segmento`): trocam o filtro de nicho por algo mais específico. */
@@ -166,6 +167,8 @@ export type SearchContext = {
   extra?: { sql: string; params: SearchValue[] }[];
   userId?: string;
   profile?: RadarProfile | null;
+  /** Nichos da conta, independentes dos filtros temporários da busca. */
+  profileNiches?: string[];
   grandeVultoMin?: number;
 };
 
@@ -255,14 +258,11 @@ type ScoreComponent = {
   params: SearchValue[];
 };
 
-function scoreComponents(filters: EditalSearchFilters, ctx: SearchContext): ScoreComponent[] {
+function scoreComponents(ctx: SearchContext): ScoreComponent[] {
   const components: ScoreComponent[] = [];
-  const niches = asList(filters.nicho as string | string[] | undefined);
-  const segmentCodes = asList(filters.segmento as string | string[] | undefined);
+  const niches = ctx.profileNiches ?? [];
   const profileSegments = ctx.profile?.segmentos ?? [];
-  const segmentExpression = segmentSearchExpression(
-    segmentCodes.length ? segmentCodes : profileSegments,
-  );
+  const segmentExpression = segmentSearchExpression(profileSegments);
   const nicheExpression = segmentExpression || (niches.length ? nicheSearchExpression(niches) : '');
   if (nicheExpression) {
     components.push({
@@ -296,10 +296,7 @@ function scoreComponents(filters: EditalSearchFilters, ctx: SearchContext): Scor
       params: [profile.valorMin as unknown as string, profile.valorMax as unknown as string],
     });
   }
-  const itemValues = asList(filters.item as string | string[] | undefined);
-  const itemExpression = itemSearchExpression(
-    itemValues.length ? itemValues : (profile?.itens ?? []),
-  );
+  const itemExpression = itemSearchExpression(profile?.itens ?? []);
   if (itemExpression) {
     components.push({
       chave: 'itens',
@@ -327,7 +324,10 @@ function scoreComponents(filters: EditalSearchFilters, ctx: SearchContext): Scor
       params: [profile.modalidades],
     });
   }
-  return components;
+  // Sem sinal sobre o objeto, UF/valor/modalidade não demonstram aderência ao negócio.
+  return components.some((component) => ['segmento', 'itens', 'palavras'].includes(component.chave))
+    ? components
+    : [];
 }
 
 export function buildEditalSearchQuery(
@@ -605,7 +605,7 @@ export function buildEditalSearchQuery(
   }
 
   // Nota de compatibilidade (determinística e explicável)
-  const components = scoreComponents(filters, ctx);
+  const components = scoreComponents(ctx);
   const possible = components.reduce((sum, component) => sum + component.maximo, 0);
   const scoreSql = (): { sql: string; params: SearchValue[] } => {
     const params: SearchValue[] = [];
@@ -619,6 +619,8 @@ export function buildEditalSearchQuery(
   if (possible > 0 && filters.compat_min !== undefined) {
     const score = scoreSql();
     add(`${score.sql} >= {${score.params.length}}`, [...score.params, filters.compat_min]);
+  } else if (filters.compat_min !== undefined) {
+    add('FALSE', []);
   }
 
   const needsMunicipio = hasReference;

@@ -14,6 +14,7 @@ import type { CacheCompartilhado } from './cache-compartilhado.js';
 import { withTenant } from './db.js';
 import { authContext, sendDatabaseUnavailable } from './request-context.js';
 import { limparPagina, semMarcas } from './texto-legivel.js';
+import { ehZip, pdfsDoZip } from './zip-leitura.js';
 
 /**
  * Leitura dos documentos do edital (PDF publicado no PNCP).
@@ -53,8 +54,10 @@ export type Leitura = {
 type Guardado = Leitura & {
   textos: Map<string, string[]>;
   assinatura: string;
-  /** Nenhum documento deixou de ser lido por falha de download. Incompleta vale por pouco tempo. */
+  /** Toda a seleção pôde ser lida, sem páginas omitidas. */
   completa: boolean;
+  /** Só falhas transitórias merecem nova tentativa em poucos minutos. */
+  falha_transitoria?: boolean;
 };
 
 export type LeitorDePdf = (bytes: Uint8Array) => Promise<string[]>;
@@ -74,7 +77,7 @@ export const chaveDoDocumento = (url: string): string =>
   createHash('sha256').update(url).digest('hex').slice(0, 12);
 
 /** Sobe quando a forma de ler muda, para as leituras guardadas antes serem refeitas. */
-const VERSAO_DA_LEITURA = 'v2-texto-legivel';
+const VERSAO_DA_LEITURA = 'v3-evidencias-zip';
 
 const assinaturaDe = (documentos: readonly DocumentoParaLer[]): string =>
   createHash('sha256')
@@ -150,10 +153,22 @@ async function baixar(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
-    const resposta = await fetchImpl(enderecoParaBaixar(url), {
-      headers: { accept: 'application/pdf,*/*', 'user-agent': 'LicitAIPro/1.0' },
-      signal: controller.signal,
-    });
+    let destino = enderecoParaBaixar(url);
+    let resposta: Response | undefined;
+    for (let saltos = 0; saltos <= 3; saltos++) {
+      if (!urlDoPncp(destino)) return { erro: 'falhou' };
+      resposta = await fetchImpl(destino, {
+        headers: { accept: 'application/pdf,application/zip,*/*', 'user-agent': 'LicitAIPro/1.0' },
+        signal: controller.signal,
+        redirect: 'manual',
+      });
+      if (![301, 302, 303, 307, 308].includes(resposta.status)) break;
+      const location = resposta.headers.get('location');
+      await resposta.body?.cancel();
+      if (!location || saltos === 3) return { erro: 'falhou' };
+      destino = enderecoParaBaixar(new URL(location, destino).toString());
+    }
+    if (!resposta) return { erro: 'falhou' };
     if (!resposta.ok || !resposta.body) return { erro: 'falhou' };
     const declarado = Number(resposta.headers.get('content-length') ?? 0);
     if (declarado > MAX_BYTES) return { erro: 'grande' };
@@ -217,6 +232,50 @@ export async function lerDocumentos(
   const textos = new Map<string, string[]>();
   const paginasParaFatos: PaginaLida[] = [];
 
+  const lerUmPdf = async (
+    base: Pick<DocumentoLido, 'chave' | 'nome' | 'tipo' | 'url'>,
+    bytes: Uint8Array,
+  ) => {
+    try {
+      const originais = await lerPdf(bytes);
+      const limpas = limitar(originais).map(limparPagina);
+      const paginas = limpas.map((pagina) => pagina.texto);
+      if (!limpas.some((pagina) => semMarcas(pagina.texto).trim().length > 20)) {
+        lidos.push({ ...base, estado: 'sem_texto', paginas: 0, motivo: 'PDF sem texto (imagem).' });
+        return;
+      }
+      textos.set(base.chave, paginas);
+      limpas.forEach((pagina, indice) => {
+        if (pagina.ilegivel) return;
+        paginasParaFatos.push({
+          documento: base.nome,
+          pagina: indice + 1,
+          texto: semMarcas(pagina.texto),
+        });
+      });
+      const parcial =
+        originais.reduce((total, pagina) => total + pagina.length, 0) >
+          MAX_CARACTERES_POR_DOCUMENTO || limpas.some((pagina) => pagina.ilegivel);
+      lidos.push({
+        ...base,
+        estado: 'lido',
+        paginas: paginas.length,
+        motivo: parcial
+          ? 'Leitura parcial: há páginas ilegíveis ou limite de texto atingido.'
+          : null,
+      });
+    } catch (error) {
+      lidos.push({
+        ...base,
+        estado: error instanceof Error && error.message === 'muitas_paginas' ? 'grande' : 'falhou',
+        paginas: 0,
+        motivo:
+          error instanceof Error && error.message === 'muitas_paginas'
+            ? 'Documento muito longo.'
+            : 'Não foi possível ler.',
+      });
+    }
+  };
   for (const doc of documentos) {
     const chave = chaveDoDocumento(doc.url);
     const base = { chave, nome: nomeDe(doc), tipo: doc.tipo, url: doc.url };
@@ -230,36 +289,45 @@ export async function lerDocumentos(
       });
       continue;
     }
-    if (!ehPdf(baixado.bytes)) {
-      lidos.push({ ...base, estado: 'formato', paginas: 0, motivo: 'Não é PDF.' });
-      continue;
-    }
-    try {
-      const limpas = limitar(await lerPdf(baixado.bytes)).map(limparPagina);
-      const paginas = limpas.map((pagina) => pagina.texto);
-      if (!limpas.some((pagina) => semMarcas(pagina.texto).trim().length > 20)) {
-        lidos.push({ ...base, estado: 'sem_texto', paginas: 0, motivo: 'PDF sem texto (imagem).' });
-        continue;
-      }
-      textos.set(chave, paginas);
-      limpas.forEach((pagina, indice) => {
-        if (pagina.ilegivel) return;
-        paginasParaFatos.push({
-          documento: base.nome,
-          pagina: indice + 1,
-          texto: semMarcas(pagina.texto),
+    if (ehPdf(baixado.bytes)) {
+      await lerUmPdf(base, baixado.bytes);
+    } else if (ehZip(baixado.bytes)) {
+      try {
+        const zip = pdfsDoZip(baixado.bytes);
+        for (const pdf of zip.pdfs) {
+          await lerUmPdf(
+            {
+              ...base,
+              chave: chaveDoDocumento(`${doc.url}#zip-${pdf.indice}`),
+              nome: `${base.nome} / ${pdf.nome}`,
+            },
+            pdf.bytes,
+          );
+        }
+        if (!zip.pdfs.length || zip.omitidos) {
+          lidos.push({
+            ...base,
+            estado: 'formato',
+            paginas: 0,
+            motivo: zip.pdfs.length
+              ? `ZIP: ${zip.omitidos} arquivo(s) não processado(s) por formato ou limite de segurança.`
+              : 'ZIP sem PDF legível dentro dos limites de segurança.',
+          });
+        }
+      } catch {
+        lidos.push({
+          ...base,
+          estado: 'formato',
+          paginas: 0,
+          motivo: 'ZIP inválido ou fora dos limites de segurança.',
         });
-      });
-      lidos.push({ ...base, estado: 'lido', paginas: paginas.length, motivo: null });
-    } catch (error) {
+      }
+    } else {
       lidos.push({
         ...base,
-        estado: error instanceof Error && error.message === 'muitas_paginas' ? 'grande' : 'falhou',
+        estado: 'formato',
         paginas: 0,
-        motivo:
-          error instanceof Error && error.message === 'muitas_paginas'
-            ? 'Documento muito longo.'
-            : 'Não foi possível ler.',
+        motivo: 'Formato não suportado (PDF ou ZIP com PDF).',
       });
     }
   }
@@ -272,7 +340,8 @@ export async function lerDocumentos(
     alertas: alertasDosFatos(fatos),
     textos,
     assinatura: assinaturaDe(documentos),
-    completa: !lidos.some((doc) => doc.estado === 'falhou'),
+    completa: lidos.length > 0 && lidos.every((doc) => doc.estado === 'lido' && !doc.motivo),
+    falha_transitoria: lidos.some((doc) => doc.estado === 'falhou'),
   };
 }
 
@@ -331,7 +400,10 @@ export class CacheDeLeitura {
     const atual = this.entradas.get(editalId);
     if (atual && atual.assinatura === assinatura) {
       if (atual.estado === 'pronta') {
-        const validade = atual.leitura.completa ? VALIDADE_MS : VALIDADE_INCOMPLETA_MS;
+        const validade =
+          (atual.leitura.falha_transitoria ?? !atual.leitura.completa)
+            ? VALIDADE_INCOMPLETA_MS
+            : VALIDADE_MS;
         if (
           atual.atualizando ||
           this.agora() - atual.em < validade ||
@@ -393,12 +465,16 @@ export class CacheDeLeitura {
     const chave = `leitura:${editalId}:${assinatura}`;
     if (this.compartilhado && !anterior) {
       const salva = await this.compartilhado.ler<Serializado>(chave);
-      if (salva && salva.valor.completa && this.agora() - salva.em < VALIDADE_MS) {
+      if (
+        salva &&
+        !(salva.valor.falha_transitoria ?? !salva.valor.completa) &&
+        this.agora() - salva.em < VALIDADE_MS
+      ) {
         return { ...salva.valor, textos: new Map(Object.entries(salva.valor.textos)) };
       }
     }
     const leitura = await this.ler(documentos);
-    if (this.compartilhado && leitura.completa) {
+    if (this.compartilhado && !(leitura.falha_transitoria ?? !leitura.completa)) {
       const { textos, ...resto } = leitura;
       await this.compartilhado
         .gravar<Serializado>(
@@ -406,7 +482,7 @@ export class CacheDeLeitura {
           {
             valor: { ...resto, textos: Object.fromEntries(textos) },
             em: this.agora(),
-            parcial: false,
+            parcial: !leitura.completa,
             tentarDepoisDe: 0,
           },
           RETENCAO_COMPARTILHADA_MS,
@@ -495,18 +571,27 @@ export function registerLeituraRoutes(
   async function documentosDoEdital(
     request: Parameters<typeof authContext>[0],
     id: string,
-  ): Promise<{ fonte: string; documentos: DocumentoParaLer[] } | null> {
+  ): Promise<{ fonte: string; documentos: DocumentoParaLer[]; total: number } | null> {
     return withTenant(pool!, authContext(request), async (client) => {
       const edital = (
         await client.query<{ fonte: string }>('SELECT fonte FROM editais WHERE id = $1', [id])
       ).rows[0];
       if (!edital) return null;
-      const docs = await client.query<DocumentoParaLer>(
-        `SELECT tipo, nome_arquivo AS nome, url, estado AS versao FROM edital_documentos
-          WHERE edital_id = $1 AND url IS NOT NULL ORDER BY created_at LIMIT 100`,
+      const docs = await client.query<
+        Omit<DocumentoParaLer, 'url'> & { url: string | null; total: number }
+      >(
+        `SELECT tipo, nome_arquivo AS nome, url, estado AS versao, count(*) OVER()::int AS total
+           FROM edital_documentos WHERE edital_id = $1
+          ORDER BY (url IS NULL), created_at LIMIT 100`,
         [id],
       );
-      return { fonte: edital.fonte, documentos: docs.rows };
+      return {
+        fonte: edital.fonte,
+        total: docs.rows[0]?.total ?? 0,
+        documentos: docs.rows.flatMap(({ total: _total, url, ...doc }) =>
+          typeof url === 'string' && url ? [{ ...doc, url }] : [],
+        ),
+      };
     });
   }
 
@@ -525,16 +610,31 @@ export function registerLeituraRoutes(
         documentos: [],
         fatos: [],
         alertas: [],
+        completa: false,
+        documentos_publicados: carregado.total,
+        documentos_selecionados: 0,
         gerado_em: new Date().toISOString(),
       });
     }
     const consulta = cache.consultar(id, escolhidos);
     if (consulta.estado === 'lendo') return reply.send({ estado: 'lendo' });
     if (consulta.estado === 'erro') return reply.send({ estado: 'erro' });
-    const { textos: _textos, assinatura: _assinatura, ...leitura } = consulta.leitura;
+    const {
+      textos: _textos,
+      assinatura: _assinatura,
+      falha_transitoria: _falha,
+      ...leitura
+    } = consulta.leitura;
     void _textos;
     void _assinatura;
-    return reply.send({ estado: 'pronta', ...leitura });
+    void _falha;
+    return reply.send({
+      estado: 'pronta',
+      ...leitura,
+      completa: leitura.completa && escolhidos.length === carregado.total,
+      documentos_publicados: carregado.total,
+      documentos_selecionados: escolhidos.length,
+    });
   });
 
   /** Texto de um documento já lido, página por página. */

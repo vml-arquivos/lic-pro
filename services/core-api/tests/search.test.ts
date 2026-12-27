@@ -127,6 +127,7 @@ describe('edital search query', () => {
     const filters = editalSearchSchema.parse({ nicho: 'tecnologia-comunicacao', ordem: 'compat' });
     const query = buildEditalSearchQuery(filters, {
       userId: 'u-1',
+      profileNiches: ['tecnologia-comunicacao'],
       profile: {
         ufs: ['DF'],
         palavras: ['software'],
@@ -142,6 +143,20 @@ describe('edital search query', () => {
     }
     expect(query.countValues.length).toBeLessThan(query.values.length);
     expect(query.countText).not.toContain('compat');
+  });
+
+  it('does not turn temporary search terms or only geographic preferences into 100% compatibility', () => {
+    const filters = editalSearchSchema.parse({ item: 'cadeira', nicho: 'tecnologia-comunicacao' });
+    const withoutTopic = buildEditalSearchQuery(filters, {
+      profile: { ufs: ['DF'], palavras: [], valorMin: null, valorMax: null, modalidades: [] },
+    });
+    expect(withoutTopic.text).not.toContain('AS compat');
+    const withTopic = buildEditalSearchQuery(filters, {
+      profile: { ufs: [], palavras: ['software'], valorMin: null, valorMax: null, modalidades: [] },
+    });
+    expect(withTopic.text).toContain('AS compat');
+    expect(withTopic.text).not.toContain("'criterio', 'itens'");
+    expect(withTopic.text).not.toContain("'criterio', 'segmento'");
   });
 
   it('measures proximity from a municipality or from coordinates', () => {

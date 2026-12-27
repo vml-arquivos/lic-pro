@@ -23,6 +23,7 @@ import {
 import { deadlineInfo, portalDoEdital } from '../radar-lib';
 
 type Leitura = {
+  completa?: boolean;
   documentos: Array<{ estado: string }>;
   fatos: FatoDoEdital[];
   alertas: Array<{ id: string; texto: string }>;
@@ -91,6 +92,7 @@ async function lerDocumentos(id: string): Promise<Leitura | 'falhou'> {
     if (!resposta || resposta.estado === 'erro') return 'falhou';
     if (resposta.estado === 'pronta') {
       return {
+        completa: resposta.completa === true,
         documentos: resposta.documentos ?? [],
         fatos: resposta.fatos ?? [],
         alertas: resposta.alertas ?? [],
@@ -256,6 +258,11 @@ function Cartao({
       <div className="qd-analise">
         <section>
           <h4>O que o edital pede</h4>
+          {leitura && leitura !== 'falhou' && leitura.completa !== true ? (
+            <p className="qd-espera">
+              Leitura parcial ou não confirmada. Confira o edital e os anexos oficiais.
+            </p>
+          ) : null}
           {!leitura ? (
             <p className="qd-espera">{carregando ? 'Lendo os documentos…' : '—'}</p>
           ) : leitura === 'falhou' ? (
@@ -283,7 +290,7 @@ function Cartao({
           ) : (
             <p className="qd-espera">
               {leitura.documentos.length === 0
-                ? 'Sem documentos publicados.'
+                ? 'Nenhum documento foi selecionado para leitura automática.'
                 : leitura.documentos.some((doc) => doc.estado === 'lido')
                   ? 'Nada encontrado no texto dos documentos.'
                   : 'Os documentos não puderam ser lidos.'}
@@ -476,7 +483,16 @@ export function Quadro() {
         fato(l, 'amostra'),
         fato(l, 'visita-tecnica'),
         fato(l, 'atestado'),
-        l && l !== 'falhou' ? l.alertas.map((alerta) => alerta.texto).join(' ') || null : null,
+        l && l !== 'falhou'
+          ? [
+              l.completa !== true
+                ? 'Leitura parcial ou não confirmada: confira o edital oficial.'
+                : '',
+              ...l.alertas.map((alerta) => alerta.texto),
+            ]
+              .filter(Boolean)
+              .join(' ') || null
+          : null,
         a?.precos ? textoDePrecos(a.precos) : null,
         conc?.lista.length
           ? `${conc.titulo}: ${conc.lista.map((empresa) => `${empresa.nome} (${empresa.vitorias})`).join('; ')}`

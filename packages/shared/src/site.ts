@@ -258,21 +258,13 @@ const registro = (valor: unknown): Registro =>
 /** Texto limpo e cortado no limite; vazio volta para o padrão quando `padrao` é informado. */
 function texto(valor: unknown, max: number, padrao = ''): string {
   if (typeof valor !== 'string') return padrao;
-  const limpo = valor
-    .replace(/\u0000/g, '')
-    .trim()
-    .slice(0, max);
+  const limpo = valor.replaceAll('\u0000', '').trim().slice(0, max);
   return limpo || padrao;
 }
 
 /** Texto opcional: aceita vazio (o campo pode ser apagado de propósito). */
 function textoLivre(valor: unknown, max: number): string {
-  return typeof valor === 'string'
-    ? valor
-        .replace(/\u0000/g, '')
-        .trim()
-        .slice(0, max)
-    : '';
+  return typeof valor === 'string' ? valor.replaceAll('\u0000', '').trim().slice(0, max) : '';
 }
 
 function booleano(valor: unknown, padrao: boolean): boolean {

@@ -69,9 +69,10 @@ const municipiosQuery = z.object({
   uf: z.string().trim().length(2).toUpperCase().optional(),
 });
 
-async function loadProfile(
+export async function loadProfile(
   client: PoolClient,
-  request: FastifyRequest,
+  tenantId: string,
+  userId: string,
 ): Promise<RadarProfile | null> {
   const result = await client.query<{
     ufs: string[];
@@ -83,8 +84,8 @@ async function loadProfile(
     itens: string[] | null;
   }>(
     `SELECT ufs, palavras_interesse, valor_min, valor_max, modalidades, segmentos, itens
-       FROM perfis_radar WHERE usuario_id = $1`,
-    [request.user.sub],
+       FROM perfis_radar WHERE tenant_id = $1 AND usuario_id = $2`,
+    [tenantId, userId],
   );
   const row = result.rows[0];
   if (!row) return null;
@@ -103,7 +104,11 @@ export async function searchContext(
   client: PoolClient,
   request: FastifyRequest,
 ): Promise<SearchContext> {
-  return { userId: request.user.sub, profile: await loadProfile(client, request) };
+  return {
+    userId: request.user.sub,
+    profile: await loadProfile(client, request.user.tenantId, request.user.sub),
+    profileNiches: await readUserNiches(client, request.user.tenantId, request.user.sub),
+  };
 }
 
 export async function scopedFilters(
@@ -314,7 +319,7 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
   app.get('/radar/perfil', async (request, reply) => {
     if (!pool) return sendDatabaseUnavailable(reply);
     const result = await withTenant(pool, authContext(request), async (client) =>
-      loadProfile(client, request),
+      loadProfile(client, request.user.tenantId, request.user.sub),
     );
     return reply.send({
       perfil: result

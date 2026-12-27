@@ -201,6 +201,28 @@ export function isFacetActive(params: URLSearchParams, campo: string, valor: str
   return CSV_FACETS.has(campo) ? current.split(',').includes(valor) : current === valor;
 }
 
+/** A busca manual e sua limpeza não devem religar o perfil escolhido pelo usuário. */
+export function manterModoDaBusca(
+  atual: URLSearchParams,
+  proximo: URLSearchParams,
+): URLSearchParams {
+  const next = new URLSearchParams(proximo);
+  if (atual.get('sem_perfil') === '1') next.set('sem_perfil', '1');
+  return next;
+}
+
+/** Captura os filtros efetivamente usados, preservando todas as escolhas repetidas. */
+export function filtrosParaSalvar(params: URLSearchParams): Record<string, string | string[]> {
+  const filtros: Record<string, string | string[]> = {};
+  const multi = new Set(['nicho', 'segmento', 'item', 'portal', 'situacao_tipo', 'excluir']);
+  for (const chave of new Set(params.keys())) {
+    if (['page', 'page_size', 'facetas'].includes(chave)) continue;
+    const valores = params.getAll(chave);
+    filtros[chave] = multi.has(chave) || valores.length > 1 ? valores : valores[0]!;
+  }
+  return filtros;
+}
+
 /** Transforma o formulário em parâmetros de URL, descartando campos vazios. */
 export function paramsFromForm(form: FormData): URLSearchParams {
   const params = new URLSearchParams();
@@ -259,7 +281,7 @@ export function formatDate(iso: string | null | undefined): string {
 
 /** Chaves de filtro que contam como "filtro ativo" (ordem e página não contam). */
 export function activeFilterCount(params: URLSearchParams): number {
-  const ignored = new Set(['page', 'page_size', 'ordem', 'raio_km', 'facetas']);
+  const ignored = new Set(['page', 'page_size', 'ordem', 'raio_km', 'facetas', 'sem_perfil']);
   const keys = new Set<string>();
   params.forEach((_value, key) => {
     if (!ignored.has(key)) keys.add(key);

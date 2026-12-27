@@ -31,6 +31,7 @@ export function PregoesResults({
       page_size: String(POR_PAGINA),
       page: String(pagina),
     });
+    if (!usandoPerfil) base.set('sem_perfil', '1');
     return comPerfil(base, usandoPerfil && perfilDados ? perfilDados.perfil : null).toString();
   }, [pagina, usandoPerfil, perfilDados]);
 

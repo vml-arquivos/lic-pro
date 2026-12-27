@@ -157,12 +157,28 @@ const REGRAS: Regra[] = [
     id: 'exclusivo-mpe',
     grupo: 'participacao',
     rotulo: 'Exclusivo para ME/EPP',
-    candidata:
-      /(exclusiv[oa]s?[^.]{0,80}(microempresa|epp|me\b|pequeno porte)|participacao exclusiva|cota reservada|cota de ate 25)/,
-    valor: (frase, simples) => {
-      if (/nao\b[^.]{0,40}exclusiv/.test(simples)) return null;
-      if (/cota reservada|cota de ate 25/.test(simples)) return 'Parte reservada para ME/EPP';
-      return 'Sim';
+    candidata: /exclusiv|cota reservada|cota de ate 25/,
+    valor: (_frase, s) => {
+      if (!/(microempresa|pequeno porte|\bepp\b|\bme\/epp\b)/.test(s)) return null;
+      if (/(itens?|lotes?)\s+nao exclusiv|beneficio de participacao exclusiva|empate ficto/.test(s))
+        return null;
+      if (
+        /(nao\b[^.;]{0,70}exclusiv|sem exclusiv|nao se aplica[^.;]{0,90}exclusiv|exclusiv[^.;]{0,80}nao se aplica)/.test(
+          s,
+        )
+      )
+        return 'Não';
+      if (/cota reservada|cota de ate 25/.test(s)) return 'Parte reservada para ME/EPP';
+      // Não confundir referência a um benefício, empate ficto ou regra genérica com exclusividade.
+      if (
+        /(?:participacao|licitacao|certame|disputa)\s+(?:(?:e|sera)\s+)?exclusiv[oa]\s+(?:para|a|as|de)\s+/.test(
+          s,
+        )
+      )
+        return 'Sim';
+      if (/(?:itens?|lotes?)\s+exclusiv[oa]s?\s+(?:para|a|as|de)\s+/.test(s))
+        return 'Parte reservada para ME/EPP';
+      return null;
     },
   },
   {
@@ -176,15 +192,32 @@ const REGRAS: Regra[] = [
     id: 'consorcio',
     grupo: 'participacao',
     rotulo: 'Consórcio',
-    candidata: /consorcio/,
-    valor: (_frase, simples) => {
+    candidata: /consorci/,
+    valor: (_frase, s) => {
+      // Vedações de integrar mais de um consórcio ou concorrer isoladamente não vedam consórcio.
       if (
-        /(vedad|nao sera permitid|nao sera admitid|nao podera|nao e permitid|nao se admit)/.test(
-          simples,
+        /(mais de um|outro consorcio|isolad[ao]|simultane|consorcio concorrente|participar de dois)/.test(
+          s,
+        )
+      )
+        return null;
+      if (
+        /(?:vedad[ao]|proibid[ao]|nao (?:sera |e )?(?:permitid[ao]|admitid[ao])|nao poderao?)\s+(?:a\s+)?(?:participacao|participar)[^.;]{0,90}consorci/.test(
+          s,
+        ) ||
+        /consorci[oa]s?\s+(?:nao (?:poderao|podem) (?:participar|disputar)|nao (?:serao|sao) admitidos)/.test(
+          s,
         )
       )
         return 'Não aceita';
-      if (/(sera permitid|e permitid|sera admitid|admite-se|podem participar)/.test(simples))
+      if (
+        /(?:sera |e )?(?:permitid[ao]|admitid[ao])\s+(?:a\s+)?participacao[^.;]{0,90}consorci/.test(
+          s,
+        ) ||
+        /(?:poderao?|podem)\s+(?:participar|disputar|concorrer)[^.;]{0,100}consorci/.test(s) ||
+        /consorci[^.;]{0,60}(?:poderao|podem)\s+(?:disputar|participar|concorrer)/.test(s) ||
+        /admite-se\s+(?:a\s+)?participacao[^.;]{0,90}consorci/.test(s)
+      )
         return 'Aceita';
       return null;
     },
@@ -228,7 +261,18 @@ const REGRAS: Regra[] = [
     grupo: 'entrega',
     rotulo: 'Local de entrega',
     candidata: /(local de entrega|local da entrega|entregues? (no|na|nos|nas|em) )/,
-    valor: (frase) => {
+    valor: (frase, s) => {
+      if (
+        /(nota fiscal|fatur[aa]|documentos? (fiscais?|de cobranca)|comprovante|pagamento|propostas?|amostras?|habilitacao)/.test(
+          s,
+        )
+      )
+        return null;
+      if (
+        !/local (?:de|da) entrega/.test(s) &&
+        !/(bens|mercadorias|materiais|produtos|equipamentos|objeto)\b[^.;]{0,65}entregues?/.test(s)
+      )
+        return null;
       const depois = /(?:local (?:de|da) entrega|entregues?)[^:]{0,40}[:]\s*(.+)$/i.exec(frase);
       const valor = limpar(depois?.[1] ?? frase);
       return valor.length >= 8 ? aparar(valor).slice(0, 140) : null;
@@ -266,13 +310,42 @@ const REGRAS: Regra[] = [
     id: 'garantia-contratual',
     grupo: 'garantia',
     rotulo: 'Garantia do contrato',
-    candidata: /garantia[^.]{0,80}(contratual|execucao|contrato|adicional)/,
-    valor: (frase, simples) => {
-      if (/nao (sera|serao) exigid|dispensad|nao (ha|havera) exigencia/.test(simples))
+    candidata:
+      /garantia (?:contratual|de execucao|do contrato)|garantia[^.;]{0,70}valor (?:do contrato|contratual)/,
+    valor: (_frase, s) => {
+      if (
+        /garantia adicional|inexequ|valor (?:da proposta|orcado|estimado)|garantia de proposta/.test(
+          s,
+        ) &&
+        !/garantia (?:contratual|de execucao|do contrato)\s+(?:de|correspondente a)\s+\d/.test(s)
+      )
+        return null;
+      if (/nao (?:sera|serao) exigid|dispensad|nao (?:ha|havera) exigencia/.test(s))
         return 'Não exigida';
-      const lista = percentuais(frase);
-      if (lista.length) return `${pct(Math.max(...lista))} do valor do contrato`;
-      return /(exigid|prestar|apresentar|devera)/.test(simples) ? 'Exigida' : null;
+      // Só um percentual ligado expressamente à base contratual, não o maior número da frase.
+      const achou =
+        /garantia (?:contratual|de execucao|do contrato)\s+(?:de\s+|correspondente a\s+|no percentual de\s+)?(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:\([^)]{1,35}\)\s*)?%[^.;]{0,35}(?:valor (?:do contrato|contratual))/.exec(
+          s,
+        ) ??
+        /garantia[^.;]{0,50}(?:correspondente a|equivalente a|percentual de)\s+(\d{1,2}(?:[.,]\d{1,2})?)\s*%[^.;]{0,35}valor (?:do contrato|contratual)/.exec(
+          s,
+        );
+      if (achou) return `${pct(Number(achou[1]!.replace(',', '.')))} do valor do contrato`;
+      return /(?:sera exigida|devera prestar|devera apresentar|exige-se|prestara)\b/.test(s)
+        ? 'Exigida — percentual a confirmar'
+        : null;
+    },
+  },
+  {
+    id: 'garantia-adicional',
+    grupo: 'garantia',
+    rotulo: 'Garantia adicional',
+    candidata: /garantia adicional/,
+    valor: (_frase, s) => {
+      if (/nao (?:sera|e) exigid|dispensad/.test(s)) return 'Não exigida';
+      if (/proposta[^.;]{0,100}(?:inferior|abaixo)[^.;]{0,40}\d{1,3}\s*%|diferenca entre/.test(s))
+        return 'Condicional — confira o limite e a fórmula na cláusula';
+      return null;
     },
   },
   {
@@ -291,16 +364,27 @@ const REGRAS: Regra[] = [
     grupo: 'garantia',
     rotulo: 'Amostra',
     candidata: /amostra/,
-    valor: (frase, simples) => {
-      if (/(nao sera exigid|nao sera necessari|dispensad|nao havera|nao se exige)/.test(simples))
+    valor: (frase, s) => {
+      if (/(nao sera exigid|nao sera necessari|dispensad|nao havera|nao se exige)/.test(s))
         return 'Não exigida';
+      // Menção em uma lista de infrações não estabelece a exigência.
       if (
-        /(devera|devera[o]?|sera exigid|exigida|exigir|solicitad|apresentar|apresentacao|poder[ao])/.test(
-          simples,
+        /(sanc|penalidade|infracao|multa|deixar de apresentar|nao apresentar|recusar|descumpr)/.test(
+          s,
+        )
+      )
+        return null;
+      if (/(podera[o]?|a criterio|se solicitad|quando solicitad|se exigid|quando exigid)/.test(s))
+        return 'Condicional — se solicitada';
+      if (
+        /(devera[o]?\s+apresentar[^.;]{0,40}amostra|sera exigid[ao]\s+(?:a\s+)?(?:apresentacao de\s+)?amostra|amostra[^.;]{0,50}(?:devera ser apresentad|sera exigid))/.test(
+          s,
         )
       ) {
         const prazo = prazoEm(frase);
-        return prazo ? `Exigida, em até ${textoDoPrazo(prazo)}` : 'Exigida do primeiro colocado';
+        return prazo
+          ? `Exigida, em até ${textoDoPrazo(prazo)}`
+          : 'Exigida — confira quem deve apresentar';
       }
       return null;
     },
@@ -310,11 +394,20 @@ const REGRAS: Regra[] = [
     grupo: 'garantia',
     rotulo: 'Visita técnica',
     candidata: /(visita tecnica|vistoria)/,
-    valor: (_frase, simples) => {
-      if (/(nao (sera|e) (exigid|obrigatori)|dispensad|nao havera|nao se exige)/.test(simples))
+    valor: (_frase, s) => {
+      if (
+        /(substitui|substituida|em vez|nao realizar|optar por nao)[^.;]{0,150}declaracao|declaracao[^.;]{0,130}(substitui|dispensa|nao realizar)/.test(
+          s,
+        )
+      )
+        return 'Alternativa por declaração';
+      if (/(nao (?:sera|e) (?:exigid|obrigatori)|dispensad|nao havera|nao se exige)/.test(s))
         return 'Não exigida';
-      if (/(facultativ|opcional|poder[ao] realizar)/.test(simples)) return 'Facultativa';
-      if (/(obrigatori|devera realizar|devera ser realizad|exigid)/.test(simples))
+      if (/(facultativ|opcional|podera[o]? realizar)/.test(s)) return 'Facultativa';
+      if (
+        /(obrigatori|devera realizar|devera ser realizad|exigid)/.test(s) &&
+        !/declaracao|facultad/.test(s)
+      )
         return 'Obrigatória';
       return null;
     },
@@ -414,11 +507,12 @@ export function extrairFatos(paginas: readonly PaginaLida[]): FatoDoEdital[] {
   const prontas = frases.map((frase) => ({ frase, simples: simples(frase.texto) }));
   const fatos: FatoDoEdital[] = [];
   for (const regra of REGRAS) {
+    const achados: FatoDoEdital[] = [];
     for (const { frase, simples: s } of prontas) {
       if (!regra.candidata.test(s)) continue;
       const valor = regra.valor(frase.texto, s);
       if (!valor) continue;
-      fatos.push({
+      achados.push({
         id: regra.id,
         grupo: regra.grupo,
         rotulo: regra.rotulo,
@@ -427,8 +521,39 @@ export function extrairFatos(paginas: readonly PaginaLida[]): FatoDoEdital[] {
         pagina: frase.pagina,
         documento: frase.documento,
       });
-      break;
+      if (
+        ![
+          'exclusivo-mpe',
+          'consorcio',
+          'visita-tecnica',
+          'amostra',
+          'garantia-contratual',
+        ].includes(regra.id)
+      )
+        break;
     }
+    const primeiro = achados[0];
+    if (!primeiro) continue;
+    if (regra.id === 'visita-tecnica') {
+      const alternativa = achados.find((fato) => fato.valor === 'Alternativa por declaração');
+      if (alternativa) {
+        fatos.push(alternativa);
+        continue;
+      }
+    }
+    if (regra.id === 'garantia-contratual') {
+      // A redação genérica de exigência não contradiz o percentual expresso.
+      const especificos = achados.filter(
+        (fato) => fato.valor !== 'Exigida — percentual a confirmar',
+      );
+      if (especificos.length && especificos.every((fato) => fato.valor === especificos[0]!.valor)) {
+        fatos.push(especificos[0]!);
+        continue;
+      }
+    }
+    if (achados.some((fato) => fato.valor !== primeiro.valor)) {
+      fatos.push({ ...primeiro, valor: 'Revisar — cláusulas distintas ou divergentes' });
+    } else fatos.push(primeiro);
   }
   return fatos.sort((a, b) => GRUPOS_FATO[a.grupo].ordem - GRUPOS_FATO[b.grupo].ordem);
 }
@@ -463,8 +588,14 @@ export function alertasDosFatos(fatos: readonly FatoDoEdital[]): AlertaDoEdital[
     adicionar('visita-tecnica', 'Visita técnica obrigatória. Marque antes da sessão.');
 
   const garantia = por.get('garantia-contratual');
-  if (garantia && garantia.valor !== 'Não exigida')
+  if (garantia && /^(Exigida|\d)/.test(garantia.valor))
     adicionar('garantia-contratual', `Garantia do contrato: ${garantia.valor.toLowerCase()}.`);
+
+  if (por.get('garantia-adicional')?.valor.startsWith('Condicional'))
+    adicionar(
+      'garantia-adicional',
+      'Confira a condição e a fórmula da garantia adicional na cláusula.',
+    );
 
   const pagamento = por.get('pagamento');
   const diasPagamento = pagamento ? diasDoValor(pagamento.valor) : null;
