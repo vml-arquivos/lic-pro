@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import {
   alertasDosFatos,
@@ -146,43 +146,82 @@ export const lerPdfComUnpdf: LeitorDePdf = async (bytes) => {
   return Array.isArray(text) ? text : [text];
 };
 
-async function baixar(
+type FalhaDownload = {
+  erro: 'grande' | 'falhou';
+  motivo: string;
+  transitoria: boolean;
+  repetir?: boolean;
+};
+type Download = { bytes: Uint8Array } | FalhaDownload;
+
+async function baixarUmaVez(
   fetchImpl: typeof fetch,
   url: string,
-): Promise<{ bytes: Uint8Array } | { erro: 'grande' | 'falhou' }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45_000);
+  signal: AbortSignal,
+): Promise<Download> {
+  const falha = (motivo: string, transitoria = false, repetir = false): FalhaDownload => ({
+    erro: 'falhou',
+    motivo,
+    transitoria,
+    repetir,
+  });
+  const grande: FalhaDownload = {
+    erro: 'grande',
+    motivo: 'Arquivo superior ao limite de 15 MB.',
+    transitoria: false,
+  };
   try {
     let destino = enderecoParaBaixar(url);
     let resposta: Response | undefined;
     for (let saltos = 0; saltos <= 3; saltos++) {
-      if (!urlDoPncp(destino)) return { erro: 'falhou' };
+      if (!urlDoPncp(destino)) return falha('Redirecionamento para endereço não autorizado.');
       resposta = await fetchImpl(destino, {
         headers: { accept: 'application/pdf,application/zip,*/*', 'user-agent': 'LicitAIPro/1.0' },
-        signal: controller.signal,
+        signal,
         redirect: 'manual',
       });
       if (![301, 302, 303, 307, 308].includes(resposta.status)) break;
       const location = resposta.headers.get('location');
-      await resposta.body?.cancel();
-      if (!location || saltos === 3) return { erro: 'falhou' };
+      await resposta.body?.cancel().catch(() => undefined);
+      if (!location || saltos === 3) return falha('Redirecionamento inválido no PNCP.');
       destino = enderecoParaBaixar(new URL(location, destino).toString());
     }
-    if (!resposta) return { erro: 'falhou' };
-    if (!resposta.ok || !resposta.body) return { erro: 'falhou' };
+    if (!resposta) return falha('O PNCP não respondeu.', true, true);
+    if (!resposta.ok) {
+      const status = resposta.status;
+      await resposta.body?.cancel().catch(() => undefined);
+      if (status === 404 || status === 410)
+        return falha(`Arquivo indisponível na origem (HTTP ${status}).`);
+      if (status === 401 || status === 403)
+        return falha(`Acesso ao arquivo recusado pela origem (HTTP ${status}).`);
+      if (status === 429)
+        return falha('O PNCP limitou as consultas (HTTP 429). Tente mais tarde.', true);
+      if (status === 408 || status >= 500)
+        return falha(
+          `Falha temporária no PNCP (HTTP ${status}).`,
+          true,
+          !resposta.headers.has('retry-after'),
+        );
+      return falha(`Não foi possível baixar da origem (HTTP ${status}).`);
+    }
+    if (!resposta.body) return falha('O PNCP retornou um arquivo vazio.', true, true);
     const declarado = Number(resposta.headers.get('content-length') ?? 0);
-    if (declarado > MAX_BYTES) return { erro: 'grande' };
+    if (declarado > MAX_BYTES) {
+      await resposta.body.cancel().catch(() => undefined);
+      return grande;
+    }
     const partes: Uint8Array[] = [];
     let total = 0;
     const leitor = resposta.body.getReader();
     for (let lido = await leitor.read(); !lido.done; lido = await leitor.read()) {
       total += lido.value.byteLength;
       if (total > MAX_BYTES) {
-        await leitor.cancel();
-        return { erro: 'grande' };
+        await leitor.cancel().catch(() => undefined);
+        return grande;
       }
       partes.push(lido.value);
     }
+    if (total === 0) return falha('O PNCP retornou um arquivo vazio.', true, true);
     const bytes = new Uint8Array(total);
     let posicao = 0;
     for (const parte of partes) {
@@ -191,7 +230,29 @@ async function baixar(
     }
     return { bytes };
   } catch {
-    return { erro: 'falhou' };
+    return signal.aborted
+      ? falha('Tempo limite excedido ao baixar do PNCP.', true)
+      : falha('Falha de conexão com o PNCP.', true, true);
+  }
+}
+
+/** No máximo duas tentativas dentro do mesmo orçamento de 45 segundos; nunca repete 429. */
+async function baixar(fetchImpl: typeof fetch, url: string): Promise<Download> {
+  const controller = new AbortController();
+  const inicio = Date.now();
+  const timer = setTimeout(() => controller.abort(), 45_000);
+  try {
+    const primeira = await baixarUmaVez(fetchImpl, url, controller.signal);
+    if (
+      'erro' in primeira &&
+      primeira.repetir &&
+      Date.now() - inicio < 40_000 &&
+      !controller.signal.aborted
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      if (!controller.signal.aborted) return await baixarUmaVez(fetchImpl, url, controller.signal);
+    }
+    return primeira;
   } finally {
     clearTimeout(timer);
   }
@@ -231,6 +292,7 @@ export async function lerDocumentos(
   const lidos: DocumentoLido[] = [];
   const textos = new Map<string, string[]>();
   const paginasParaFatos: PaginaLida[] = [];
+  let falhaTransitoria = false;
 
   const lerUmPdf = async (
     base: Pick<DocumentoLido, 'chave' | 'nome' | 'tipo' | 'url'>,
@@ -265,6 +327,7 @@ export async function lerDocumentos(
           : null,
       });
     } catch (error) {
+      if (!(error instanceof Error && error.message === 'muitas_paginas')) falhaTransitoria = true;
       lidos.push({
         ...base,
         estado: error instanceof Error && error.message === 'muitas_paginas' ? 'grande' : 'falhou',
@@ -281,11 +344,12 @@ export async function lerDocumentos(
     const base = { chave, nome: nomeDe(doc), tipo: doc.tipo, url: doc.url };
     const baixado = await baixar(fetchImpl, doc.url);
     if ('erro' in baixado) {
+      falhaTransitoria ||= baixado.transitoria;
       lidos.push({
         ...base,
         estado: baixado.erro === 'grande' ? 'grande' : 'falhou',
         paginas: 0,
-        motivo: baixado.erro === 'grande' ? 'Arquivo muito grande.' : 'Não foi possível baixar.',
+        motivo: baixado.motivo,
       });
       continue;
     }
@@ -341,7 +405,7 @@ export async function lerDocumentos(
     textos,
     assinatura: assinaturaDe(documentos),
     completa: lidos.length > 0 && lidos.every((doc) => doc.estado === 'lido' && !doc.motivo),
-    falha_transitoria: lidos.some((doc) => doc.estado === 'falhou'),
+    falha_transitoria: falhaTransitoria,
   };
 }
 
@@ -562,45 +626,46 @@ type Deps = {
   cache?: CacheDeLeitura;
 };
 
+/** Documentos visíveis ao cliente já submetido ao contexto RLS. */
+export async function documentosDoEdital(
+  client: PoolClient,
+  id: string,
+): Promise<{ fonte: string; documentos: DocumentoParaLer[]; total: number } | null> {
+  const edital = (
+    await client.query<{ fonte: string }>('SELECT fonte FROM editais WHERE id = $1', [id])
+  ).rows[0];
+  if (!edital) return null;
+  const docs = await client.query<
+    Omit<DocumentoParaLer, 'url'> & { url: string | null; total: number }
+  >(
+    `SELECT tipo, nome_arquivo AS nome, url, estado AS versao, count(*) OVER()::int AS total
+       FROM edital_documentos WHERE edital_id = $1
+      ORDER BY (url IS NULL), created_at LIMIT 100`,
+    [id],
+  );
+  return {
+    fonte: edital.fonte,
+    total: docs.rows[0]?.total ?? 0,
+    documentos: docs.rows.flatMap(({ tipo, nome, versao, url }) =>
+      typeof url === 'string' && url ? [{ tipo, nome, versao: versao ?? null, url }] : [],
+    ),
+  };
+}
+
 export function registerLeituraRoutes(
   app: FastifyInstance,
   { pool, cache = leituras }: Deps,
 ): void {
   const limiter = new PublicRateLimiter(60);
 
-  async function documentosDoEdital(
-    request: Parameters<typeof authContext>[0],
-    id: string,
-  ): Promise<{ fonte: string; documentos: DocumentoParaLer[]; total: number } | null> {
-    return withTenant(pool!, authContext(request), async (client) => {
-      const edital = (
-        await client.query<{ fonte: string }>('SELECT fonte FROM editais WHERE id = $1', [id])
-      ).rows[0];
-      if (!edital) return null;
-      const docs = await client.query<
-        Omit<DocumentoParaLer, 'url'> & { url: string | null; total: number }
-      >(
-        `SELECT tipo, nome_arquivo AS nome, url, estado AS versao, count(*) OVER()::int AS total
-           FROM edital_documentos WHERE edital_id = $1
-          ORDER BY (url IS NULL), created_at LIMIT 100`,
-        [id],
-      );
-      return {
-        fonte: edital.fonte,
-        total: docs.rows[0]?.total ?? 0,
-        documentos: docs.rows.flatMap(({ total: _total, url, ...doc }) =>
-          typeof url === 'string' && url ? [{ ...doc, url }] : [],
-        ),
-      };
-    });
-  }
-
   /** Leitura pronta (ou em andamento) dos documentos do edital. */
   app.get('/editais/:id/leitura', async (request, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     limiter.check(`leitura:${request.user.sub}`);
     if (!pool) return sendDatabaseUnavailable(reply);
-    const carregado = await documentosDoEdital(request, id);
+    const carregado = await withTenant(pool, authContext(request), (client) =>
+      documentosDoEdital(client, id),
+    );
     if (!carregado) return reply.code(404).send({ error: 'edital_not_found' });
 
     const escolhidos = escolherParaLer(carregado.documentos);
@@ -644,7 +709,9 @@ export function registerLeituraRoutes(
       .parse(request.params);
     limiter.check(`leitura:${request.user.sub}`);
     if (!pool) return sendDatabaseUnavailable(reply);
-    const carregado = await documentosDoEdital(request, id);
+    const carregado = await withTenant(pool, authContext(request), (client) =>
+      documentosDoEdital(client, id),
+    );
     if (!carregado) return reply.code(404).send({ error: 'edital_not_found' });
     const paginas = cache.paginas(id, chave);
     if (!paginas) return reply.code(404).send({ error: 'texto_indisponivel' });

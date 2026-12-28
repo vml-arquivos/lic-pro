@@ -188,6 +188,8 @@ export type SearchQuery = {
   countText: string;
   countValues: SearchValue[];
   facets: { campo: FacetKey; text: string; values: SearchValue[] }[];
+  /** Agrupa facetas que usam exatamente o mesmo conjunto de filtros. */
+  facetBatches: { campos: FacetKey[]; text: string; values: SearchValue[] }[];
   /** Uma linha por portal (portal_slug): total, abertos, que encerram em 3 dias e valor dos abertos. */
   portais: { text: string; values: SearchValue[] };
 };
@@ -751,6 +753,49 @@ export function buildEditalSearchQuery(
     };
   });
 
+  // Facetas sem seleção própria compartilham a mesma condição. GROUPING SETS permite
+  // calculá-las numa única leitura, preservando a exclusão da própria seleção e os limites.
+  const comuns = facets.filter(({ campo }) => !frags.some((frag) => frag.facet === campo));
+  const individuais = facets.filter(({ campo }) => frags.some((frag) => frag.facet === campo));
+  const facetBatches: SearchQuery['facetBatches'] = individuais.map((facet) => ({
+    campos: [facet.campo],
+    text: facet.text,
+    values: facet.values,
+  }));
+  if (comuns.length === 1) {
+    const facet = comuns[0]!;
+    facetBatches.push({ campos: [facet.campo], text: facet.text, values: facet.values });
+  } else if (comuns.length > 1) {
+    const campos = comuns.map((facet) => facet.campo);
+    const columns = campos.map((campo) => FACET_COLUMNS[campo]);
+    const campoSql = campos
+      .map((campo) => `WHEN GROUPING(${FACET_COLUMNS[campo]}) = 0 THEN '${campo}'`)
+      .join(' ');
+    const valorSql = columns
+      .map((column) => `WHEN GROUPING(${column}) = 0 THEN ${column}::text`)
+      .join(' ');
+    const batchValues: SearchValue[] = [];
+    const batchWhere = sqlWhere(frags, batchValues);
+    facetBatches.push({
+      campos,
+      text: `SELECT campo, valor, total
+               FROM (
+                 SELECT campo, valor, total,
+                        row_number() OVER (PARTITION BY campo ORDER BY total DESC, valor) AS ordem
+                   FROM (
+                     SELECT CASE ${campoSql} END AS campo, CASE ${valorSql} END AS valor,
+                            count(*)::int AS total
+                       FROM editais${joins}
+                      WHERE ${batchWhere}
+                      GROUP BY GROUPING SETS (${columns.map((column) => `(${column})`).join(', ')})
+                   ) grupos
+                  WHERE valor IS NOT NULL
+               ) ranqueados
+              WHERE ordem <= 40 ORDER BY campo, ordem`,
+      values: batchValues,
+    });
+  }
+
   const portaisValues: SearchValue[] = [];
   const portaisWhere = sqlWhere(frags, portaisValues);
   const portais = {
@@ -778,6 +823,7 @@ export function buildEditalSearchQuery(
     countText: `SELECT count(*)::integer AS total FROM editais${joins} WHERE ${where}`,
     countValues: hasExtras ? whereValues : values,
     facets,
+    facetBatches,
     portais,
   };
 }

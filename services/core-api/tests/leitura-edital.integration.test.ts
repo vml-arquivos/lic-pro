@@ -111,6 +111,31 @@ describe('leitura dos documentos do edital', () => {
     expect(leitura.alertas).toEqual([]);
   });
 
+  it('recupera erro transitório sem repetir indefinidamente', async () => {
+    let chamadas = 0;
+    const leitura = await lerDocumentos([{ tipo: 'Edital', nome: 'EDITAL', url: URL_EDITAL }], {
+      fetchImpl: async () => (++chamadas === 1 ? resposta('indisponível', 503) : resposta(pdf())),
+    });
+    expect(chamadas).toBe(2);
+    expect(leitura.documentos[0]?.estado).toBe('lido');
+    expect(leitura.falha_transitoria).toBe(false);
+  });
+
+  it('distingue arquivo removido de limitação temporária, sem repetir na mesma leitura', async () => {
+    for (const status of [404, 429]) {
+      let chamadas = 0;
+      const leitura = await lerDocumentos([{ tipo: 'Edital', nome: 'EDITAL', url: URL_EDITAL }], {
+        fetchImpl: async () => {
+          chamadas++;
+          return resposta('falha', status);
+        },
+      });
+      expect(chamadas).toBe(1);
+      expect(leitura.documentos[0]?.motivo).toContain(String(status));
+      expect(leitura.falha_transitoria).toBe(status === 429);
+    }
+  });
+
   it('guarda a leitura, não repete enquanto lê e tenta de novo depois de erro', async () => {
     let chamadas = 0;
     let falhar = true;

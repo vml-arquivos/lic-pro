@@ -1,13 +1,13 @@
-feat: evidências navegáveis e prazo final correto no dossiê
+feat: radar progressivo, conferência de edital por evidências e inteligência de mercado
 
-- abre a página de origem de fatos com referência inequívoca
-- adiciona navegação por página, busca e tentativa de recuperação do leitor
-- disponibiliza originais publicados, inclusive quando não lidos
-- distingue leitura em curso, parcial e erro
-- corrige a análise do PDF/Excel pelo prazo final das propostas; trata encerramento, suspensão, datas ausentes e inconsistentes
-- executa todos os testes web por descoberta, sem lista fixa
+- separar lista e contagem das facetas, manter a API de busca integral
+- agrupar facetas com a mesma seleção, com fallback transacional para as consultas anteriores
+- reduzir chamadas repetidas de catálogos e sincronização, controlar respostas obsoletas
+- diagnosticar downloads PNCP e repetir somente falhas transitórias elegíveis
+- criar checklist operacional compartilhado com evidências, prévia e proteção contra duplicação
+- distinguir cobertura parcial e fonte indisponível em consultas de mercado
 - sem alterações de esquema, migrations, dependências ou permissões
 
-Base: commit 34de02f observado em produção (pacote de estabilização).
-Roteiro: docs/ATUALIZACAO-EVIDENCIAS-2026-12-27.md
-Redeploy: licite-core-api e licite-web.
+Base: pacote Evidências e Prazos, commit 6064dd6 confirmado pelo Coolify.
+Roteiro: docs/ATUALIZACAO-RADAR-CONFERENCIA-2026-12-27.md
+Redeploy: licite-core-api, depois licite-web.

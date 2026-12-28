@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hashPassword } from '../src/password.js';
 import { modelByCode } from '../src/checklist-models.js';
 import { runReminderCycle } from '../src/reminders.js';
 import { buildApp } from '../src/server.js';
+import { leituras } from '../src/leitura-edital.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const setupConnectionString = process.env.TEST_ADMIN_DATABASE_URL;
@@ -220,6 +221,79 @@ suite(
         .data.find((o: { id: string }) => o.id === oppId);
       expect(board.checklist_itens).toBe(created.json().itens);
       expect(board.checklist_concluidos).toBe(1);
+    });
+
+    it('conferência exige acesso à oportunidade e evidências antes de gravar', async () => {
+      const path = `/opportunities/${oppId}/checklist-evidencias`;
+      expect((await call('GET', path, B)).statusCode).toBe(404);
+      expect((await call('GET', path, ALUNO)).statusCode).toBe(403);
+      const previa = await call('GET', path, A);
+      expect(previa.statusCode, previa.body).toBe(200);
+      expect(previa.json().estado).toBe('sem_documentos');
+      expect((await call('POST', path, A, { versao: 'a'.repeat(64) })).statusCode).toBe(409);
+    });
+
+    it('salva conferência a partir de leitura e impede duplicação simultânea', async () => {
+      const path = `/opportunities/${oppId}/checklist-evidencias`;
+      await setup.query(
+        `INSERT INTO edital_documentos (tenant_id, edital_id, tipo, nome_arquivo, url, hash_conteudo)
+         VALUES ($1, $2, 'Edital', 'EDITAL', 'https://www.pncp.gov.br/edital-teste.pdf', $3)`,
+        [platformTenant, editalId, `doc-emp-${suffix}`],
+      );
+      const leitura = vi.spyOn(leituras, 'consultar').mockReturnValue({
+        estado: 'pronta',
+        leitura: {
+          gerado_em: new Date().toISOString(),
+          documentos: [],
+          alertas: [],
+          textos: new Map(),
+          assinatura: 'teste',
+          completa: false,
+          fatos: [
+            {
+              id: 'amostra',
+              grupo: 'garantia',
+              rotulo: 'Amostra',
+              valor: 'Solicitada',
+              documento: 'EDITAL',
+              pagina: 7,
+              trecho: 'A amostra pode ser solicitada.',
+            },
+          ],
+        },
+      });
+      try {
+        const preview = await call('GET', path, A);
+        expect(preview.statusCode, preview.body).toBe(200);
+        expect(preview.json()).toMatchObject({ estado: 'pronta', completa: false });
+        expect((await call('POST', path, A, { versao: 'b'.repeat(64) })).statusCode).toBe(409);
+        const resultados = await Promise.all([
+          call('POST', path, A, { versao: preview.json().versao }),
+          call('POST', path, A, { versao: preview.json().versao }),
+        ]);
+        expect(resultados.map((item) => item.statusCode).sort()).toEqual([200, 201]);
+        expect(resultados[0]?.json().id).toBe(resultados[1]?.json().id);
+        const detail = (await call('GET', `/opportunities/${oppId}`, A)).json();
+        const listas = detail.checklists.filter(
+          (item: { tipo: string }) => item.tipo === 'operacional',
+        );
+        expect(listas).toHaveLength(1);
+        expect(listas[0].itens[0]).toMatchObject({
+          titulo: 'Conferir: Amostra',
+          concluido: false,
+          obrigatorio: false,
+        });
+        expect(listas[0].itens[0].descricao).toContain('p. 7');
+        expect((await call('GET', path, A)).json().estado).toBe('existente');
+        expect((await call('GET', path, B)).statusCode).toBe(404);
+        expect((await call('DELETE', `/checklists/${listas[0].id}`, A)).statusCode).toBe(204);
+      } finally {
+        leitura.mockRestore();
+        await setup.query(
+          'DELETE FROM edital_documentos WHERE edital_id = $1 AND hash_conteudo = $2',
+          [editalId, `doc-emp-${suffix}`],
+        );
+      }
     });
 
     it('agenda: prazo manual, tarefa, concluir e remover', async () => {

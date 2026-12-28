@@ -9,6 +9,9 @@ import {
   buildEditalExportQuery,
   buildEditalSearchQuery,
   editalSearchSchema,
+  FACET_COLUMNS,
+  type FacetKey,
+  type SearchQuery,
   type EditalSearchFilters,
   type RadarProfile,
   type SearchContext,
@@ -180,8 +183,48 @@ function exportRow(row: Record<string, unknown>): SheetCell[] {
   ];
 }
 
+type Facetas = Record<string, { valor: string; total: number }[]>;
+
+async function carregarFacetas(
+  client: PoolClient,
+  search: SearchQuery,
+  onFallback?: () => void,
+): Promise<Facetas> {
+  const vazias = (): Facetas =>
+    Object.fromEntries(Object.keys(FACET_COLUMNS).map((campo) => [campo, []]));
+  // Preserva o caminho anterior em caso de falha SQL na otimização. SAVEPOINT evita que
+  // uma falha de agrupamento aborte a transação RLS inteira.
+  await client.query('SAVEPOINT radar_facetas');
+  try {
+    const facetas = vazias();
+    for (const batch of search.facetBatches) {
+      const found = await client.query<{ campo?: FacetKey; valor: string; total: number }>(
+        batch.text,
+        batch.values,
+      );
+      for (const { campo, valor, total } of found.rows) {
+        const key = batch.campos.length === 1 ? batch.campos[0] : campo;
+        if (key && batch.campos.includes(key)) facetas[key]!.push({ valor, total });
+      }
+    }
+    await client.query('RELEASE SAVEPOINT radar_facetas');
+    return facetas;
+  } catch {
+    await client.query('ROLLBACK TO SAVEPOINT radar_facetas');
+    await client.query('RELEASE SAVEPOINT radar_facetas');
+    onFallback?.();
+    const facetas = vazias();
+    for (const facet of search.facets) {
+      const found = await client.query<{ valor: string; total: number }>(facet.text, facet.values);
+      facetas[facet.campo] = found.rows;
+    }
+    return facetas;
+  }
+}
+
 export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void {
   app.get('/editais', async (request, reply) => {
+    const inicio = Date.now();
     if (!pool) return sendDatabaseUnavailable(reply);
     const result = await withTenant(pool, authContext(request), async (client) => {
       const filters = await scopedFilters(client, request, request.query);
@@ -189,16 +232,9 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
       // Consultas em sequência: o cliente do pool não aceita concorrência.
       const rows = await client.query(search.text, search.values);
       const count = await client.query<{ total: number }>(search.countText, search.countValues);
-      const facetas: Record<string, { valor: string; total: number }[]> = {};
-      if (filters.facetas) {
-        for (const facet of search.facets) {
-          const found = await client.query<{ valor: string; total: number }>(
-            facet.text,
-            facet.values,
-          );
-          facetas[facet.campo] = found.rows;
-        }
-      }
+      const facetas = filters.facetas
+        ? await carregarFacetas(client, search, () => request.log.warn('radar.facetas.fallback'))
+        : {};
       // Itens só existem para editais cujos itens já foram buscados no PNCP; os demais ficam nulos.
       const ids = rows.rows.map((row: { id: string }) => row.id);
       const itens = new Map<string, number>();
@@ -216,6 +252,11 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
       }));
       return { filters, rows: data, total: count.rows[0]?.total ?? 0, facetas };
     });
+    if (Date.now() - inicio > 1000)
+      request.log.info(
+        { duracao_ms: Date.now() - inicio, facetas: result.filters.facetas },
+        'radar.lista.lenta',
+      );
     return reply.send({
       data: result.rows,
       page: result.filters.page,
@@ -224,6 +265,20 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
       total_pages: Math.ceil(result.total / result.filters.page_size),
       facetas: result.facetas,
     });
+  });
+
+  // A lista pode ser exibida antes das contagens de refinamento. Mesmo escopo e RLS da busca.
+  app.get('/editais/facetas', async (request, reply) => {
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const inicio = Date.now();
+    const facetas = await withTenant(pool, authContext(request), async (client) => {
+      const filters = await scopedFilters(client, request, request.query);
+      const search = buildEditalSearchQuery(filters, await searchContext(client, request));
+      return carregarFacetas(client, search, () => request.log.warn('radar.facetas.fallback'));
+    });
+    if (Date.now() - inicio > 1000)
+      request.log.info({ duracao_ms: Date.now() - inicio }, 'radar.facetas.lentas');
+    return reply.send({ facetas });
   });
 
   app.get('/editais/export', async (request, reply) => {
@@ -400,6 +455,7 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
   });
 
   app.get('/radar/painel', async (request, reply) => {
+    const resumo = (request.query as { resumo?: string } | undefined)?.resumo === '1';
     if (!pool) return sendDatabaseUnavailable(reply);
     const result = await withTenant(pool, authContext(request), async (client) => {
       const base = (await scopedFilters(client, request, {})) as EditalSearchFilters;
@@ -439,7 +495,7 @@ export function registerRadarRoutes(app: FastifyInstance, { pool }: Deps): void 
         }),
         ctx,
       );
-      const top = await client.query(highlights.text, highlights.values);
+      const top = resumo ? { rows: [] } : await client.query(highlights.text, highlights.values);
       return {
         desde: sinceIso,
         cards,

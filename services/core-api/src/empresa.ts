@@ -12,6 +12,12 @@ import {
   type DbClient,
 } from './request-context.js';
 import { OPERATION_ROLES } from './auth.js';
+import { documentosDoEdital, escolherParaLer, leituras } from './leitura-edital.js';
+import {
+  itensDeConferencia,
+  TITULO_CONFERENCIA,
+  versaoDaConferencia,
+} from './checklist-evidencias.js';
 
 type Deps = { pool: Pool | undefined };
 
@@ -425,6 +431,100 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
       aviso:
         'Modelos de apoio. Cada edital pode pedir mais ou menos: confira o edital e edite a lista.',
     });
+  });
+
+  // Um checklist operacional separado da habilitação. O servidor usa as próprias evidências,
+  // não dados enviados pelo navegador; nenhum item é concluído automaticamente.
+  async function conferencia(client: DbClient, id: string, tenantId: string, bloquear = false) {
+    const opportunity = await client.query<{ empresa_id: string; edital_id: string }>(
+      `SELECT empresa_id, edital_id FROM oportunidades_salvas
+        WHERE id = $1 AND tenant_id = $2${bloquear ? ' FOR UPDATE' : ''}`,
+      [id, tenantId],
+    );
+    const op = opportunity.rows[0];
+    if (!op) return { estado: 'nao_encontrada' as const };
+    const existing = await client.query<{ id: string }>(
+      `SELECT id FROM checklists WHERE oportunidade_id = $1 AND tenant_id = $2
+        AND tipo = 'operacional' AND titulo = $3 ORDER BY created_at LIMIT 1`,
+      [id, tenantId, TITULO_CONFERENCIA],
+    );
+    if (existing.rows[0]) return { estado: 'existente' as const, id: existing.rows[0].id };
+    const docs = await documentosDoEdital(client, op.edital_id);
+    const selecionados = escolherParaLer(docs?.documentos ?? []);
+    if (!selecionados.length) return { estado: 'sem_documentos' as const };
+    const consulta = leituras.consultar(op.edital_id, selecionados);
+    if (consulta.estado !== 'pronta') return { estado: consulta.estado };
+    const itens = itensDeConferencia(consulta.leitura.fatos);
+    if (!itens.length) return { estado: 'sem_evidencias' as const };
+    const completa = consulta.leitura.completa && selecionados.length === docs?.total;
+    return {
+      estado: 'pronta' as const,
+      empresaId: op.empresa_id,
+      itens,
+      completa,
+      versao: versaoDaConferencia(itens, completa),
+      gerado_em: consulta.leitura.gerado_em,
+    };
+  }
+
+  app.get('/opportunities/:id/checklist-evidencias', async (request, reply) => {
+    if (!guard(request, reply)) return reply;
+    const { id } = idParams.parse(request.params);
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const resultado = await withTenant(pool, authContext(request), (client) =>
+      conferencia(client, id, request.user.tenantId),
+    );
+    if (resultado.estado === 'nao_encontrada')
+      return reply.code(404).send({ error: 'opportunity_not_found' });
+    if (resultado.estado !== 'pronta') return reply.send(resultado);
+    const { empresaId: _empresa, ...preview } = resultado;
+    void _empresa;
+    return reply.send(preview);
+  });
+
+  app.post('/opportunities/:id/checklist-evidencias', async (request, reply) => {
+    if (!guard(request, reply)) return reply;
+    const { id } = idParams.parse(request.params);
+    const { versao } = z.object({ versao: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.body);
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const resultado = await withTenant(pool, authContext(request), async (client) => {
+      // Serializa tentativas simultâneas na mesma oportunidade para não duplicar listas.
+      const previa = await conferencia(client, id, request.user.tenantId, true);
+      if (previa.estado !== 'pronta') return previa;
+      if (previa.versao !== versao) return { estado: 'mudou' as const };
+      const criada = await client.query<{ id: string }>(
+        `INSERT INTO checklists (tenant_id, empresa_id, oportunidade_id, titulo, tipo)
+         VALUES ($1, $2, $3, $4, 'operacional') RETURNING id`,
+        [request.user.tenantId, previa.empresaId, id, TITULO_CONFERENCIA],
+      );
+      const checklistId = criada.rows[0]!.id;
+      for (const [ordem, item] of previa.itens.entries()) {
+        await client.query(
+          `INSERT INTO checklist_itens (tenant_id, empresa_id, checklist_id, titulo, descricao, obrigatorio, ordem)
+           VALUES ($1, $2, $3, $4, $5, false, $6)`,
+          [
+            request.user.tenantId,
+            previa.empresaId,
+            checklistId,
+            item.titulo,
+            item.descricao,
+            ordem + 1,
+          ],
+        );
+      }
+      await audit(client, request, 'checklist.created', 'checklist', checklistId, {
+        modelo: 'evidencias_edital',
+        versao,
+        completa: previa.completa,
+        itens: previa.itens.length,
+      });
+      return { estado: 'criada' as const, id: checklistId, itens: previa.itens.length };
+    });
+    if (resultado.estado === 'nao_encontrada')
+      return reply.code(404).send({ error: 'opportunity_not_found' });
+    if (resultado.estado === 'criada') return reply.code(201).send(resultado);
+    if (resultado.estado === 'existente') return reply.send(resultado);
+    return reply.code(409).send({ error: 'checklist_preview_changed' });
   });
 
   app.post('/opportunities/:id/checklists', async (request, reply) => {

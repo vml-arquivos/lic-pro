@@ -12,7 +12,7 @@ import {
 } from '../components/SincronizarAoAcessar';
 import { LicitacoesNav } from '../components/LicitacoesNav';
 import { Alert, Empty, PageHeader } from '../components/ui';
-import { RadarFilters } from './RadarFilters';
+import { RadarFilters, type RadarCatalog, type PortalOpcao } from './RadarFilters';
 import { RadarPainel } from './RadarPainel';
 import { PerfilRadar } from './PerfilRadar';
 import { FacetPanel, ResultList } from './RadarResults';
@@ -36,6 +36,7 @@ import {
   manterModoDaBusca,
   filtrosParaSalvar,
   type ListResponse,
+  type Facets,
 } from './radar-lib';
 
 type LoadState = 'loading' | 'ready' | 'anonymous' | 'niche_required' | 'error';
@@ -76,11 +77,29 @@ export function RadarApp({
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [versaoDados, setVersaoDados] = useState(0);
   const [atualizando, setAtualizando] = useState(false);
-  const [result, setResult] = useState<ListResponse | null>(null);
-  const [state, setState] = useState<LoadState>('loading');
+  const [loaded, setLoaded] = useState<{ chave: string; dados: ListResponse } | null>(null);
+  const result = loaded?.chave === chave ? loaded.dados : null;
+  const [facetasState, setFacetasState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [falhaAtualizacao, setFalhaAtualizacao] = useState(false);
+  const [lento, setLento] = useState(false);
+  const consultaEmCurso = useRef(false);
+  const revalidarPendente = useRef(false);
+  const ultimoProgresso = useRef(0);
+  const revalidar = useCallback(() => {
+    forcar.current = true;
+    setVersaoDados((valor) => valor + 1);
+  }, []);
+  const [load, setLoad] = useState<{ chave: string; state: LoadState }>({
+    chave,
+    state: 'loading',
+  });
+  const state = load.chave === chave ? load.state : 'loading';
   const [hasProfile, setHasProfile] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
-  const [modalidades, setModalidades] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<RadarCatalog>({});
+  const [portais, setPortais] = useState<PortalOpcao[]>([]);
+  const [catalogoFalhou, setCatalogoFalhou] = useState(false);
+  const [catalogoVersao, setCatalogoVersao] = useState(0);
   const [saveName, setSaveName] = useState('');
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -102,54 +121,109 @@ export function RadarApp({
   useEffect(() => {
     if (signedIn && !perfilDados) return;
     const controller = new AbortController();
+    const setState = (state: LoadState) => setLoad({ chave, state });
+    const vigente = () => !controller.signal.aborted && chaveAtual.current === chave;
     const guardada = signedIn ? lerLista(chave) : null;
     const forcada = forcar.current;
     forcar.current = false;
+    setFalhaAtualizacao(false);
+    setLento(false);
     if (guardada) {
-      // Mostra na hora o que já temos; só busca de novo se estiver velho ou se pediram.
-      setResult(guardada.dados);
+      setLoaded({ chave, dados: guardada.dados });
       setState('ready');
+      setFacetasState('ready');
       if (primeiraVez.current && guardada.scroll > 0) {
         const alvo = guardada.scroll;
-        requestAnimationFrame(() => window.scrollTo(0, alvo));
+        requestAnimationFrame(() => vigente() && window.scrollTo(0, alvo));
       }
       primeiraVez.current = false;
-      if (!forcada && guardada.idade < FRESCO_MS) return;
+      if (!forcada && guardada.idade < FRESCO_MS) {
+        setAtualizando(false);
+        return () => controller.abort();
+      }
       setAtualizando(true);
     } else {
       primeiraVez.current = false;
+      setLoaded((atual) => (atual?.chave === chave ? atual : null));
       setState('loading');
+      setFacetasState('loading');
     }
-    const query = efetivos.toString();
-    void fetch(`/api/core/editais${query ? `?${query}` : ''}`, {
-      cache: 'no-store',
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (response.status === 401) return setState('anonymous');
+
+    const query = new URLSearchParams(efetivos);
+    query.set('facetas', 'false');
+    consultaEmCurso.current = true;
+    const demora = setTimeout(() => vigente() && setLento(true), 8000);
+    void (async () => {
+      let listaPronta = false;
+      try {
+        const response = await fetch(`/api/core/editais?${query}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!vigente()) return;
+        if (response.status === 401) {
+          setLoaded(null);
+          setState('anonymous');
+          return;
+        }
         if (response.status === 409) {
           const body = (await response.json().catch(() => ({}))) as { error?: string };
-          if (body.error === 'niche_preferences_required') return setState('niche_required');
+          if (!vigente()) return;
+          if (body.error === 'niche_preferences_required') {
+            setLoaded(null);
+            setState('niche_required');
+            return;
+          }
         }
         if (!response.ok) throw new Error('radar_failed');
         const dados = (await response.json()) as ListResponse;
-        guardarLista(chave, dados);
-        setResult(dados);
+        if (!vigente()) return;
+        listaPronta = true;
+        clearTimeout(demora);
+        setLento(false);
+        setLoaded({ chave, dados: { ...dados, facetas: guardada?.dados.facetas ?? {} } });
         setState('ready');
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        // Com uma lista já na tela, uma falha ao atualizar não apaga o que a pessoa está vendo.
-        if (!guardada) setState('error');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setAtualizando(false);
-      });
+        setAtualizando(false);
+        setFacetasState('loading');
+
+        // As contagens são úteis, mas não devem impedir a pessoa de abrir um edital.
+        query.delete('facetas');
+        const refinamento = await fetch(`/api/core/editais/facetas?${query}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!refinamento.ok) throw new Error('facetas_failed');
+        const { facetas } = (await refinamento.json()) as { facetas: Facets };
+        if (!vigente()) return;
+        const completa = { ...dados, facetas };
+        guardarLista(chave, completa);
+        setLoaded({ chave, dados: completa });
+        setFacetasState('ready');
+      } catch {
+        if (!vigente()) return;
+        if (listaPronta) setFacetasState('error');
+        else if (guardada) setFalhaAtualizacao(true);
+        else setState('error');
+      } finally {
+        clearTimeout(demora);
+        if (vigente()) {
+          setAtualizando(false);
+          setLento(false);
+          consultaEmCurso.current = false;
+          if (revalidarPendente.current) {
+            revalidarPendente.current = false;
+            revalidar();
+          }
+        }
+      }
+    })();
     return () => {
       controller.abort();
+      clearTimeout(demora);
+      consultaEmCurso.current = false;
       setAtualizando(false);
     };
-  }, [chave, efetivos, profileVersion, signedIn, perfilDados, versaoDados]);
+  }, [chave, efetivos, profileVersion, signedIn, perfilDados, versaoDados, revalidar]);
 
   // Lembra a busca (para o "Voltar à busca") e a posição da lista ao sair da tela.
   const buscaDaUrl = params.toString();
@@ -168,32 +242,39 @@ export function RadarApp({
   // Uma rodada de coleta terminou, ou a aba voltou depois de um tempo: atualiza por baixo.
   useEffect(() => {
     if (!signedIn) return;
-    const revalidar = () => {
-      forcar.current = true;
-      setVersaoDados((valor) => valor + 1);
+    const aoFinalizar = () => {
+      if (consultaEmCurso.current) revalidarPendente.current = true;
+      else revalidar();
+    };
+    const aoProgredir = () => {
+      const agora = Date.now();
+      if (consultaEmCurso.current || agora - ultimoProgresso.current < 15_000) return;
+      ultimoProgresso.current = agora;
+      revalidar();
     };
     const aoVoltar = () => {
       if (document.visibilityState !== 'visible') return;
       const guardada = lerLista(chaveAtual.current);
-      if (!guardada || guardada.idade >= FRESCO_MS) revalidar();
+      if (!guardada || guardada.idade >= FRESCO_MS) aoFinalizar();
     };
-    window.addEventListener(EVENTO_DADOS_ATUALIZADOS, revalidar);
+    window.addEventListener(EVENTO_DADOS_ATUALIZADOS, aoFinalizar);
     // A rodada ainda corre, mas já entraram editais: mostra sem esperar o fim.
-    window.addEventListener(EVENTO_SYNC_PROGRESSO, revalidar);
+    window.addEventListener(EVENTO_SYNC_PROGRESSO, aoProgredir);
     document.addEventListener('visibilitychange', aoVoltar);
     return () => {
-      window.removeEventListener(EVENTO_DADOS_ATUALIZADOS, revalidar);
-      window.removeEventListener(EVENTO_SYNC_PROGRESSO, revalidar);
+      window.removeEventListener(EVENTO_DADOS_ATUALIZADOS, aoFinalizar);
+      window.removeEventListener(EVENTO_SYNC_PROGRESSO, aoProgredir);
       document.removeEventListener('visibilitychange', aoVoltar);
     };
-  }, [signedIn]);
+  }, [signedIn, revalidar]);
 
   // Deixa pronto, por baixo, o que a tela do edital vai pedir (concorrentes e preços pagos) para
   // os primeiros da lista; ao abrir um deles, o dado já está guardado.
   const aquecidos = useRef(new Set<string>());
+  const itensVisiveis = result?.data;
   useEffect(() => {
-    if (!signedIn || !result?.data.length) return;
-    const ids = result.data
+    if (!signedIn || !itensVisiveis?.length) return;
+    const ids = itensVisiveis
       .slice(0, 6)
       .map((edital) => edital.id)
       .filter((id) => !aquecidos.current.has(id));
@@ -203,13 +284,35 @@ export function RadarApp({
       void send('POST', '/editais/aquecer', { ids }).catch(() => undefined);
     }, 1500);
     return () => clearTimeout(espera);
-  }, [signedIn, result]);
+  }, [signedIn, itensVisiveis]);
 
+  // Um único catálogo por sessão da página, não a cada mudança dos filtros. Uma
+  // pequena espera dá prioridade à lista sem bloquear os filtros se a pesquisa demorar.
   useEffect(() => {
-    void api<{ modalidade?: string[] }>('/catalog/filters')
-      .then((catalog) => setModalidades(catalog.modalidade ?? []))
-      .catch(() => undefined);
-  }, []);
+    if (!signedIn) return;
+    let ativo = true;
+    setCatalogoFalhou(false);
+    const espera = setTimeout(() => {
+      void api<RadarCatalog>('/catalog/filters')
+        .then((opcoes) => {
+          if (ativo) setCatalog(opcoes);
+        })
+        .catch(() => {
+          if (ativo) setCatalogoFalhou(true);
+        });
+      void api<{ portais: PortalOpcao[] }>('/portais')
+        .then((fontes) => {
+          if (ativo) setPortais(fontes.portais);
+        })
+        .catch(() => {
+          if (ativo) setCatalogoFalhou(true);
+        });
+    }, 1200);
+    return () => {
+      ativo = false;
+      clearTimeout(espera);
+    };
+  }, [signedIn, usuario, catalogoVersao]);
 
   function goToPage(page: number) {
     const next = new URLSearchParams(params);
@@ -272,7 +375,7 @@ export function RadarApp({
           <PerfilRadar
             key={JSON.stringify(perfilDados)}
             dados={perfilDados}
-            modalidades={modalidades}
+            modalidades={catalog.modalidade ?? []}
             nichosTravados={nichosTravados}
             usando={usandoPerfil}
             onUsar={(usar) => {
@@ -288,6 +391,18 @@ export function RadarApp({
             }}
           />
         ) : null}
+        {catalogoFalhou ? (
+          <Alert kind="info">
+            Algumas opções avançadas não carregaram.{' '}
+            <button
+              className="ui-btn ui-btn-small ui-btn-ghost"
+              type="button"
+              onClick={() => setCatalogoVersao((v) => v + 1)}
+            >
+              Recarregar opções
+            </button>
+          </Alert>
+        ) : null}
         <RadarFilters
           key={params.toString()}
           params={params}
@@ -297,6 +412,8 @@ export function RadarApp({
           }}
           signedIn={signedIn}
           hasProfile={hasProfile}
+          catalog={catalog}
+          portais={portais}
           meusNichos={usandoPerfil || nichosTravados ? (perfilDados?.nichos ?? []) : []}
         />
       </div>
@@ -359,14 +476,35 @@ export function RadarApp({
       ) : null}
       {state === 'error' ? (
         <Alert kind="error">
-          Não foi possível carregar o Alerta de Licitações agora. Tente novamente em instantes.
+          Não foi possível carregar o Alerta de Licitações agora.{' '}
+          <button type="button" className="ui-btn ui-btn-small ui-btn-ghost" onClick={revalidar}>
+            Tentar novamente
+          </button>
         </Alert>
       ) : null}
-      {state === 'loading' && !result ? <p className="ui-loading">Consultando editais…</p> : null}
+      {!result && (state === 'loading' || state === 'ready') ? (
+        <p className="ui-loading" role="status">
+          {lento
+            ? 'A pesquisa está demorando mais que o habitual. Continue aguardando ou refine os filtros.'
+            : 'Consultando editais…'}
+        </p>
+      ) : null}
+      {falhaAtualizacao && result ? (
+        <Alert kind="info">
+          Não foi possível atualizar. Exibindo a última consulta desta busca.{' '}
+          <button type="button" className="ui-btn ui-btn-small ui-btn-ghost" onClick={revalidar}>
+            Atualizar novamente
+          </button>
+        </Alert>
+      ) : null}
 
       {result && (state === 'ready' || state === 'loading') ? (
         <section
-          className="rd-layout"
+          className={
+            Object.values(result.facetas).some((items) => items?.length)
+              ? 'rd-layout'
+              : 'rd-layout rd-layout-sem-facetas'
+          }
           aria-busy={state === 'loading' || atualizando}
           aria-live="polite"
         >
@@ -409,6 +547,23 @@ export function RadarApp({
                 ) : null}
               </div>
             </div>
+            {facetasState === 'loading' ? (
+              <p className="ui-loading" role="status">
+                Calculando filtros de refinamento…
+              </p>
+            ) : null}
+            {facetasState === 'error' ? (
+              <Alert kind="info">
+                Resultados disponíveis; não foi possível atualizar os filtros de refinamento.{' '}
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-small ui-btn-ghost"
+                  onClick={revalidar}
+                >
+                  Tentar novamente
+                </button>
+              </Alert>
+            ) : null}
             {canSave ? (
               <div className="rd-save">
                 <input

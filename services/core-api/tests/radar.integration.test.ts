@@ -250,6 +250,22 @@ suite(
       expect(sem.facetas).toEqual({});
     });
 
+    it('carrega refinamento separadamente com o mesmo escopo e contagens', async () => {
+      const query = 'uf=DF&page_size=100';
+      const completa = await list(query);
+      const lista = await list(query + '&facetas=false');
+      const refinamento = await app.inject({
+        method: 'GET',
+        url: '/editais/facetas?' + query,
+        headers: adminHeaders(),
+      });
+      expect(refinamento.statusCode, refinamento.body).toBe(200);
+      expect(refinamento.json().facetas).toEqual(completa.facetas);
+      expect(lista.data.map((item) => item.id)).toEqual(completa.data.map((item) => item.id));
+      expect(lista.total).toBe(completa.total);
+      expect(lista.facetas).toEqual({});
+    });
+
     it('proximidade por município e por coordenadas', async () => {
       const near = await list('perto_municipio=9900001&raio_km=300&ordem=proximas&page_size=100');
       expect(titles(near.data)).toEqual(['a', 'b', 'd']);

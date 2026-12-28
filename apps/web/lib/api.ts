@@ -11,6 +11,8 @@ export class ApiError extends Error {
 
 const MESSAGES: Record<string, string> = {
   forbidden: 'Sua conta não tem permissão para esta ação.',
+  checklist_preview_changed:
+    'As evidências mudaram ou a leitura ainda não está pronta. Consulte novamente antes de criar a lista.',
   email_already_registered: 'Este e-mail já tem conta.',
   email_in_use: 'Este e-mail já tem conta.',
   class_not_found: 'Turma não encontrada ou encerrada.',

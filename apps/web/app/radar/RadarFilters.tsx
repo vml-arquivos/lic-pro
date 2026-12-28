@@ -17,7 +17,7 @@ import {
   paramsFromForm,
 } from './radar-lib';
 
-type Catalog = {
+export type RadarCatalog = {
   nichos?: Array<{ code: string; label: string }>;
   modalidade?: string[];
   esfera?: string[];
@@ -33,7 +33,7 @@ const SIM_NAO: ReadonlyArray<readonly [string, string]> = [
   ['true', 'Sim'],
   ['false', 'Não'],
 ];
-type PortalOpcao = { slug: string; nome: string; total: number; conhecido?: boolean };
+export type PortalOpcao = { slug: string; nome: string; total: number; conhecido?: boolean };
 type CityHit = { codigo_ibge: string; municipio: string; sigla_uf: string };
 
 function Select({
@@ -54,6 +54,9 @@ function Select({
       {label}
       <select name={name} defaultValue={value}>
         <option value="">{empty}</option>
+        {value && !options.some(([code]) => code === value) ? (
+          <option value={value}>{value}</option>
+        ) : null}
         {options.map(([code, text]) => (
           <option key={code} value={code}>
             {text}
@@ -70,6 +73,8 @@ export function RadarFilters({
   signedIn,
   hasProfile,
   meusNichos = [],
+  catalog,
+  portais,
 }: Readonly<{
   params: URLSearchParams;
   onApply: (next: URLSearchParams) => void;
@@ -77,21 +82,18 @@ export function RadarFilters({
   hasProfile: boolean;
   /** Nichos da conta: a lista de segmentos mostra só os deles (vazio = todos). */
   meusNichos?: readonly string[];
+  catalog: RadarCatalog;
+  portais: PortalOpcao[];
 }>) {
-  const [catalog, setCatalog] = useState<Catalog>({});
   const [cities, setCities] = useState<CityHit[]>([]);
-  const [portais, setPortais] = useState<PortalOpcao[]>([]);
   const cityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    void api<Catalog>('/catalog/filters')
-      .then(setCatalog)
-      .catch(() => undefined);
-    // Portais de compras (BLL, BNC, Compras.gov.br…): só os que têm editais entram na lista.
-    void api<{ portais: PortalOpcao[] }>('/portais')
-      .then((resposta) => setPortais(resposta.portais))
-      .catch(() => undefined);
-  }, []);
+  useEffect(
+    () => () => {
+      if (cityTimer.current) clearTimeout(cityTimer.current);
+    },
+    [],
+  );
 
   function searchCities(text: string) {
     if (cityTimer.current) clearTimeout(cityTimer.current);
@@ -115,10 +117,15 @@ export function RadarFilters({
     (list ?? []).map((item) => [item, item] as const);
   const portaisEscolhidos = params.getAll('portal');
   // Todos os portais conhecidos (mesmo sem edital agora) e os que apareceram na coleta.
-  const portalOpcoes = portais.filter(
-    (portal) =>
-      portal.conhecido !== false || portal.total > 0 || portaisEscolhidos.includes(portal.slug),
-  );
+  const portalOpcoes = [
+    ...portaisEscolhidos
+      .filter((slug) => !portais.some((portal) => portal.slug === slug))
+      .map((slug) => ({ slug, nome: slug, total: 0, conhecido: true })),
+    ...portais.filter(
+      (portal) =>
+        portal.conhecido !== false || portal.total > 0 || portaisEscolhidos.includes(portal.slug),
+    ),
+  ];
   const nearDefault = params.get('perto_municipio')
     ? `Município escolhido (${params.get('perto_municipio')})`
     : (params.get('municipio') ?? '');

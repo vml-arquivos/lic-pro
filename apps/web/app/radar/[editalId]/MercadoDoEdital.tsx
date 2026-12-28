@@ -12,6 +12,7 @@ import { quantidade, reais } from '../../../lib/money';
 import { Alert, Badge, Kpi, formatDate } from '../../components/ui';
 import { SituacaoDoDado, type MetaDoDado } from './SituacaoDoDado';
 import './mercado.css';
+import { vazioDoMercado } from './mercado-lib';
 
 type Estatistica = {
   amostras: number;
@@ -124,7 +125,8 @@ export function useBusca<T extends { dados?: MetaDoDado | null }>(
 ) {
   const [ocupado, setOcupado] = useState(ativo);
   const [erro, setErro] = useState('');
-  const [dados, setDados] = useState<T | null>(null);
+  const [carregado, setCarregado] = useState<{ caminho: string; dados: T } | null>(null);
+  const dados = carregado?.caminho === caminho ? carregado.dados : null;
   const [rodada, setRodada] = useState(0);
   const [falhas, setFalhas] = useState(0);
   const [buscando, setBuscando] = useState(0);
@@ -140,7 +142,7 @@ export function useBusca<T extends { dados?: MetaDoDado | null }>(
     // Outro edital: não mostra o dado do anterior.
     if (caminhoAtual.current !== caminho) {
       caminhoAtual.current = caminho;
-      setDados(null);
+      setCarregado(null);
       setFalhas(0);
       setBuscando(0);
     }
@@ -155,7 +157,7 @@ export function useBusca<T extends { dados?: MetaDoDado | null }>(
           return;
         }
         ultimaBusca.current = Date.now();
-        setDados(resposta);
+        setCarregado({ caminho, dados: resposta });
         setFalhas(0);
         setBuscando(0);
       })
@@ -191,13 +193,13 @@ export function useBusca<T extends { dados?: MetaDoDado | null }>(
   const [conferencias, setConferencias] = useState(0);
   const atualizandoPorBaixo = Boolean(dados?.dados?.atualizando);
   useEffect(() => {
-    if (!atualizandoPorBaixo || conferencias >= 12) return;
+    if (!ativo || !atualizandoPorBaixo || conferencias >= 12) return;
     const espera = setTimeout(() => {
       setConferencias((valor) => valor + 1);
       setRodada((valor) => valor + 1);
     }, 4000);
     return () => clearTimeout(espera);
-  }, [atualizandoPorBaixo, conferencias, dados]);
+  }, [ativo, atualizandoPorBaixo, conferencias, dados]);
   useEffect(() => setConferencias(0), [caminho]);
 
   // Página aberta: confere no tempo definido e ao voltar para a aba.
@@ -296,6 +298,18 @@ export function PrecosDoEdital({
                 : null
             }
           />
+          {dados.estado === 'parcial' ? (
+            <Alert kind="info">
+              Comparação parcial: considere apenas os itens efetivamente comparados e as amostras
+              disponíveis.
+            </Alert>
+          ) : null}
+          {dados.estado === 'sem_itens_comparaveis' ? (
+            <Alert kind="info">
+              Sem itens comparáveis identificados. Não é possível concluir se os preços estimados
+              estão acima ou abaixo do mercado.
+            </Alert>
+          ) : null}
           <section className="ui-kpis" aria-label="Resumo da comparação de preços">
             <Kpi
               label="Itens comparados"
@@ -526,6 +540,22 @@ export function ConcorrentesDoEdital({
                 : null
             }
           />
+          <section className="ui-kpis" aria-label="Cobertura da inteligência de mercado">
+            <Kpi label="Contratos analisados" value={dados.contratos_analisados} />
+            <Kpi label="Período consultado" value={`${dados.periodo_meses} meses`} />
+            <Kpi
+              label="Códigos de itens consultados"
+              value={
+                dados.blocos?.fornecedores_dos_itens.consultados ?? dados.itens_consultados.length
+              }
+            />
+          </section>
+          {dados.blocos?.fornecedores_dos_itens.falhas ? (
+            <Alert kind="info">
+              {dados.blocos.fornecedores_dos_itens.falhas} consulta(s) de item sem resposta. A lista
+              pode estar incompleta.
+            </Alert>
+          ) : null}
           {dados.avisos.map((aviso) => (
             <Alert key={aviso} kind="error">
               {aviso}
@@ -544,29 +574,20 @@ export function ConcorrentesDoEdital({
           <ListaDeConcorrentes
             titulo="Venceram compras parecidas neste órgão"
             lista={dados.similares}
-            vazio={
-              dados.blocos?.contratos_do_orgao.estado === 'carregando'
-                ? 'Buscando os contratos do órgão…'
-                : 'Nenhum contrato parecido encontrado.'
-            }
+            vazio={vazioDoMercado(dados.blocos?.contratos_do_orgao.estado, 'contratos similares')}
           />
           <ListaDeConcorrentes
             titulo="Mais contratados pelo órgão"
             lista={dados.do_orgao}
-            vazio={
-              dados.blocos?.contratos_do_orgao.estado === 'carregando'
-                ? 'Buscando os contratos do órgão…'
-                : 'Nenhum contrato encontrado.'
-            }
+            vazio={vazioDoMercado(dados.blocos?.contratos_do_orgao.estado, 'contratos do órgão')}
           />
           <ListaDeConcorrentes
             titulo="Fornecedores dos mesmos itens"
             lista={dados.dos_itens}
-            vazio={
-              dados.blocos?.fornecedores_dos_itens.estado === 'carregando'
-                ? 'Buscando os fornecedores dos itens…'
-                : 'Nenhum fornecedor encontrado.'
-            }
+            vazio={vazioDoMercado(
+              dados.blocos?.fornecedores_dos_itens.estado,
+              'fornecedores dos itens',
+            )}
           />
           {erro || dados.dados?.desatualizado ? (
             <Atualizar ocupado={ocupado} aoClicar={atualizar} />

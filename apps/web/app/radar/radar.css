@@ -149,6 +149,9 @@
     grid-template-columns: 1fr;
   }
 }
+.rd-layout.rd-layout-sem-facetas {
+  grid-template-columns: minmax(0, 1fr);
+}
 .rd-facets {
   background: var(--dk-surface, #fff);
   border: 1px solid var(--workspace-line);

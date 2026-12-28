@@ -123,6 +123,28 @@ describe('edital search query', () => {
     ]);
   });
 
+  it('groups identical facet filters but preserves every self-exclusion', () => {
+    const base = buildEditalSearchQuery(editalSearchSchema.parse({ q: 'cadeira' }));
+    expect(base.facetBatches).toHaveLength(1);
+    expect(base.facetBatches[0]?.campos).toHaveLength(5);
+    expect(base.facetBatches[0]?.text).toContain('GROUP BY GROUPING SETS');
+    expect(base.facetBatches[0]?.text).toContain('PARTITION BY campo ORDER BY total DESC, valor');
+    expect(base.facetBatches[0]?.values).toEqual(['cadeira']);
+
+    const mixed = buildEditalSearchQuery(
+      editalSearchSchema.parse({ uf: 'DF', modalidade: 'Pregão' }),
+    );
+    expect(mixed.facetBatches).toHaveLength(3);
+    expect(
+      mixed.facetBatches.find((batch) => batch.campos.length === 1 && batch.campos[0] === 'uf')
+        ?.values,
+    ).toEqual(['Pregão']);
+    const common = mixed.facetBatches.find((batch) => batch.campos.length === 3)!;
+    expect(common.campos).toEqual(['situacao', 'esfera', 'sistema_origem']);
+    expect(common.values).toEqual(mixed.countValues);
+    expect(common.text).toContain('WHERE ordem <= 40');
+  });
+
   it('builds an explainable compatibility score from the profile', () => {
     const filters = editalSearchSchema.parse({ nicho: 'tecnologia-comunicacao', ordem: 'compat' });
     const query = buildEditalSearchQuery(filters, {

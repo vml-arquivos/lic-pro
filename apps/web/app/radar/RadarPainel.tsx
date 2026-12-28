@@ -87,7 +87,7 @@ export function RadarPainel({
 
   useEffect(() => {
     let alive = true;
-    void api<Painel>('/radar/painel')
+    void api<Painel>('/radar/painel?resumo=1')
       .then((result) => {
         if (!alive) return;
         setData(result);

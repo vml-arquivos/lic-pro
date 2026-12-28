@@ -15,6 +15,7 @@ import {
 } from '../../components/ui';
 import { DecisionForm } from '../OportunidadesApp';
 import { EsteiraPanel } from './Esteira';
+import { ChecklistEvidencias } from './ChecklistEvidencias';
 import {
   DEADLINE_TYPES,
   DECISION_LABEL,
@@ -33,7 +34,7 @@ type Item = {
   concluido: boolean;
   evidencia_url: string | null;
 };
-type Checklist = { id: string; titulo: string; itens: Item[] };
+type Checklist = { id: string; titulo: string; tipo: string; itens: Item[] };
 type Deadline = {
   id: string;
   titulo: string;
@@ -149,6 +150,19 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
                 <div id="etapa">
                   <StatusPanel data={data} run={run} />
                 </div>
+                <ChecklistEvidencias
+                  id={data.oportunidade.id}
+                  editalId={data.oportunidade.edital_id}
+                  existente={data.checklists.some(
+                    (list) =>
+                      list.tipo === 'operacional' &&
+                      list.titulo === 'Conferência do edital — evidências',
+                  )}
+                  onSaved={() => {
+                    setVersao((atual) => atual + 1);
+                    reload();
+                  }}
+                />
                 <ChecklistPanel data={data} run={run} />
                 <AgendaPanel data={data} run={run} />
               </div>
@@ -259,10 +273,10 @@ function ChecklistPanel({ data, run }: Readonly<{ data: Detail; run: Run }>) {
   const [models] = useResource<Models>('/checklist-models');
   const [model, setModel] = useState(data.modelo_sugerido);
   return (
-    <Panel title="Checklist de habilitação">
-      {data.checklists.length > 0 ? (
+    <Panel title="Checklists da oportunidade">
+      {data.checklists.some((list) => list.tipo === 'habilitacao') ? (
         <details className="es-outro">
-          <summary>Adicionar outro checklist</summary>
+          <summary>Adicionar outro checklist de habilitação</summary>
           <Resource value={models}>
             {(catalog) => (
               <form
@@ -332,8 +346,8 @@ function ChecklistPanel({ data, run }: Readonly<{ data: Detail; run: Run }>) {
           )}
         </Resource>
       )}
-      {data.checklists.length === 0 ? (
-        <Empty>Nenhum checklist ainda. Escolha um modelo e crie.</Empty>
+      {!data.checklists.some((list) => list.tipo === 'habilitacao') ? (
+        <Empty>Nenhum checklist de habilitação ainda. Escolha um modelo e crie.</Empty>
       ) : null}
       {data.checklists.map((list) => (
         <ChecklistBlock key={list.id} list={list} run={run} />
@@ -381,7 +395,9 @@ function ChecklistBlock({ list, run }: Readonly<{ list: Checklist; run: Run }>) 
               />
               <span>
                 {item.titulo}
-                {!item.obrigatorio ? <em> (opcional)</em> : null}
+                {!item.obrigatorio ? (
+                  <em> ({list.tipo === 'operacional' ? 'conferência' : 'opcional'})</em>
+                ) : null}
                 {item.descricao ? <small>{item.descricao}</small> : null}
               </span>
             </label>
