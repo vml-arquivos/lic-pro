@@ -20,6 +20,7 @@ const EDITAL = {
     titulo: 'Materiais de construção',
     orgao: 'Município de Britânia',
     data_abertura_proposta: '2027-01-04T11:30:00Z',
+    data_encerramento_proposta: '2027-01-04T12:00:00Z',
     data_publicacao: '2026-12-18',
     valor_total_estimado: 5414711.4,
     orcamento_sigiloso: false,
@@ -75,7 +76,10 @@ describe('dossiê do edital: montagem', () => {
       'Documentos publicados',
     ]);
     const resumo = dossie.secoes[1]!;
-    expect(resumo.linhas).toContainEqual(['Abertura das propostas', '04/01/2027 08:30']);
+    expect(resumo.linhas).toContainEqual([
+      'Início do recebimento de propostas',
+      '04/01/2027 08:30',
+    ]);
     expect(resumo.linhas).toContainEqual(['Orçamento sigiloso', 'Não']);
     expect(resumo.linhas[0]).toEqual(['Objeto', 'Materiais de construção']);
     expect(JSON.stringify(resumo)).not.toMatch(/tenant|bruto|"x"/);
@@ -290,7 +294,7 @@ describe('dossiê do edital: montagem', () => {
     expect(por['Ponto mais importante']).toContain('sessão presencial em Britânia/GO');
     expect(por['Pontos fortes']).toContain('Registro de preços');
     expect(por['Pontos fortes']).toContain('1 item tem benefício para ME/EPP');
-    expect(por['Pontos fortes']).toContain('15 dias até a abertura');
+    expect(por['Pontos fortes']).toContain('15 dias até o encerramento informado');
     expect(por['O que chama atenção']).toContain('Amostra: Exigida, em até 3 dias úteis (pág. 2).');
     // A leitura já trouxe a amostra; o alerta de entrega rápida entra porque não há fato de entrega.
     expect(por['O que chama atenção']).toContain('Entrega rápida');
@@ -303,12 +307,76 @@ describe('dossiê do edital: montagem', () => {
     expect(por['Quem mais vende para o órgão']).toContain('Empresa A — 4 contratos');
   });
 
-  it('análise com abertura vencida ou muito próxima avisa primeiro', () => {
+  it('avisa pelo encerramento e nunca pelo início de recebimento', () => {
     const base = { edital: EDITAL, extras: [] };
     const vencida = montarDossie(ID, base, new Date('2027-02-01T12:00:00Z'))!;
-    expect(vencida.secoes[0]!.linhas[0]![1]).toContain('já passou');
+    expect(vencida.secoes[0]!.linhas[0]![1]).toContain(
+      'prazo informado de envio de propostas já terminou',
+    );
     const perto = montarDossie(ID, base, new Date('2027-01-02T12:00:00Z'))!;
-    expect(perto.secoes[0]!.linhas[0]![1]).toBe('Corra: a abertura é em 2 dias.');
+    expect(perto.secoes[0]!.linhas[0]![1]).toContain(
+      'encerramento informado das propostas ocorre em até 2 dias',
+    );
+  });
+
+  it('exemplo DNIT: início anterior a hoje e encerramento futuro não sinalizam prazo vencido', () => {
+    const fontes = {
+      edital: {
+        ...EDITAL,
+        edital: {
+          ...EDITAL.edital,
+          data_abertura_proposta: '2026-12-24T11:00:00Z',
+          data_encerramento_proposta: '2027-02-22T18:00:00Z',
+          situacao: 'Divulgada no PNCP',
+        },
+      },
+      extras: [],
+    };
+    const dossie = montarDossie(ID, fontes, new Date('2026-12-27T22:00:00Z'))!;
+    const analise = Object.fromEntries(dossie.secoes[0]!.linhas.map((l) => [l[0], String(l[1])]));
+    expect(analise['Pontos fortes']).toContain('até o encerramento informado das propostas');
+    expect(analise['O que chama atenção']).not.toMatch(/prazo.*terminou|abertura já passou/i);
+    expect(analise['Como agir']).toContain('Faça a cotação');
+  });
+
+  it('distingue prazo futuro de poucas horas, o instante final e o prazo encerrado há minutos', () => {
+    const base = { edital: EDITAL, extras: [] };
+    const principal = (data: string) =>
+      montarDossie(ID, base, new Date(data))!.secoes[0]!.linhas[0]![1];
+    expect(principal('2027-01-04T11:59:00Z')).toContain('em até 24 horas');
+    expect(principal('2027-01-04T12:00:00Z')).toContain('já terminou');
+    expect(principal('2027-01-04T12:01:00Z')).toContain('já terminou');
+  });
+
+  it('não afirma prazo quando faltam hora/fuso ou as datas são inconsistentes', () => {
+    for (const fim of [null, '2027-01-04', '2027-01-04T12:00:00', 'inválido']) {
+      const fontes = {
+        edital: { ...EDITAL, edital: { ...EDITAL.edital, data_encerramento_proposta: fim } },
+        extras: [],
+      };
+      const analise = montarDossie(ID, fontes, new Date('2026-12-27T22:00:00Z'))!.secoes[0]!;
+      expect(analise.linhas[0]![1]).toContain('Prazo de encerramento das propostas não confirmado');
+      expect(analise.linhas.find((l) => l[0] === 'Como agir')![1]).not.toContain('Faça a cotação');
+    }
+    const fontes = {
+      edital: {
+        ...EDITAL,
+        edital: { ...EDITAL.edital, data_encerramento_proposta: '2027-01-03T12:00:00Z' },
+      },
+      extras: [],
+    };
+    expect(
+      montarDossie(ID, fontes, new Date('2026-12-27T22:00:00Z'))!.secoes[0]!.linhas[0]![1],
+    ).toContain('Datas de recebimento inconsistentes');
+  });
+
+  it('dá prioridade à situação impeditiva mesmo com encerramento futuro', () => {
+    for (const situacao of ['Suspensa', 'Anulada', 'Revogada', 'Encerrada', 'Em julgamento']) {
+      const fontes = { edital: { ...EDITAL, edital: { ...EDITAL.edital, situacao } }, extras: [] };
+      const analise = montarDossie(ID, fontes, new Date('2026-12-27T22:00:00Z'))!.secoes[0]!;
+      expect(analise.linhas[0]![1]).toContain(`Situação informada: ${situacao}`);
+      expect(analise.linhas.find((l) => l[0] === 'Como agir')![1]).not.toContain('Faça a cotação');
+    }
   });
 
   it('resultados só com item que já tem resultado', () => {

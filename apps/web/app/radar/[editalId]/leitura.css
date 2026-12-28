@@ -129,3 +129,28 @@
   margin: 0;
   white-space: pre-wrap;
 }
+.lt > .lt-cobertura {
+  grid-column: 1 / -1;
+}
+.lt-abrir-evidencia {
+  margin-top: 0.5rem;
+}
+.lt-doc-acoes,
+.lt-navegacao {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lt-navegacao label {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--workspace-muted);
+}
+.lt-paginas h4:focus {
+  outline: 2px solid var(--workspace-navy);
+  outline-offset: 3px;
+}

@@ -10,6 +10,7 @@ import { DocumentacaoTecnica } from './DocumentacaoTecnica';
 import './documentacao.css';
 import './ficha.css';
 import { DadosDoEdital, DocumentosDoEdital, useLeitura } from './LeituraDoEdital';
+import type { DestinoDaLeitura } from './leitura-lib';
 import { ItensDoEdital } from './ItensDoEdital';
 import './itens.css';
 import { ConcorrentesDoEdital, PrecosDoEdital } from './MercadoDoEdital';
@@ -220,6 +221,7 @@ export function EditalWorkspace({
   });
   const [note, setNote] = useState('');
   const [fetchingDetails, setFetchingDetails] = useState(false);
+  const [destinoDaLeitura, setDestinoDaLeitura] = useState<DestinoDaLeitura | null>(null);
 
   async function fetchDetails(force = false) {
     setFetchingDetails(true);
@@ -663,6 +665,7 @@ export function EditalWorkspace({
             estado={leitura.estado}
             buscando={fetchingDetails}
             tentarDeNovo={leitura.tentarDeNovo}
+            abrirEvidencia={setDestinoDaLeitura}
           />
         ) : null}
         <DocumentacaoTecnica
@@ -680,6 +683,7 @@ export function EditalWorkspace({
             editalId={editalId}
             estado={leitura.estado}
             publicados={detail.documentos ?? []}
+            destino={destinoDaLeitura}
           />
         </section>
       ) : null}

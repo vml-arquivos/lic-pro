@@ -1,22 +1,13 @@
-Resumo:
-Estabilização do radar, alertas, leitura de editais, Hexa e coleta PNCP
+feat: evidências navegáveis e prazo final correto no dossiê
 
-Descrição:
-- Radar: conserva o modo da busca, múltiplos produtos, segmentos e portais; nota de
-  compatibilidade usa critérios reais da conta, sem transformar a pesquisa atual em 100%.
-- Buscas salvas e alertas: atualiza os filtros da regra ao salvar novamente; preserva
-  frequência, horário, canais e destinatários; consultas ativas respeitam a área e a conta.
-- Leitura: regras conservadoras de exclusividade, consórcio, garantia, amostra, vistoria e
-  entrega; identifica cláusulas divergentes; PDFs de ZIP lidos sob limites de segurança.
-- Hexa, quadro e dossiê: indicam cobertura incompleta, faltas de evidência e necessidade
-  de conferência no original; melhor prioridade dos fatos e suas fontes.
-- PNCP: espera progressiva, Retry-After, pausa compartilhada e sinalização de limite de páginas.
-- Concorrência: contingência pelo nome conhecido, mantendo o filtro exato pelo CNPJ.
-- CI: contador corresponde às 47 migrations existentes; não foi criada ou modificada migration.
+- abre a página de origem de fatos com referência inequívoca
+- adiciona navegação por página, busca e tentativa de recuperação do leitor
+- disponibiliza originais publicados, inclusive quando não lidos
+- distingue leitura em curso, parcial e erro
+- corrige a análise do PDF/Excel pelo prazo final das propostas; trata encerramento, suspensão, datas ausentes e inconsistentes
+- executa todos os testes web por descoberta, sem lista fixa
+- sem alterações de esquema, migrations, dependências ou permissões
 
-Publicação:
-- NÃO publicar até validar o CI com PostgreSQL e confirmar backup recuperável.
-- Base recebida: 1bd076f0ba2e8cb0dbaa4fde6da30c45ee4158b0.
-- Serviços afetados: licite-core-api, licite-ai e licite-web.
-- Não há novas variáveis obrigatórias, alteração de banco, mudança de domínio ou roteamento.
-- Ver docs/ATUALIZACAO-2026-12-27.md para o procedimento e limites de validação.
+Base: commit 34de02f observado em produção (pacote de estabilização).
+Roteiro: docs/ATUALIZACAO-EVIDENCIAS-2026-12-27.md
+Redeploy: licite-core-api e licite-web.

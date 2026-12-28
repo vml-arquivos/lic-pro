@@ -70,7 +70,7 @@ const ROTULOS: Record<string, string> = {
   situacao_item: 'Situação do item',
   criterio_julgamento: 'Critério de julgamento',
   data_publicacao: 'Data de publicação',
-  data_abertura_proposta: 'Abertura das propostas',
+  data_abertura_proposta: 'Início do recebimento de propostas',
   data_encerramento_proposta: 'Encerramento das propostas',
   cnpj: 'CNPJ',
   nome: 'Nome',
@@ -245,7 +245,7 @@ const CAMPOS_RESUMO: readonly Coluna[] = [
   ['orcamento_sigiloso', 'Orçamento sigiloso'],
   ['fonte_orcamentaria', 'Fonte orçamentária'],
   ['data_publicacao', 'Data de publicação'],
-  ['data_abertura_proposta', 'Abertura das propostas'],
+  ['data_abertura_proposta', 'Início do recebimento de propostas'],
   ['data_encerramento_proposta', 'Encerramento das propostas'],
   ['url_origem', 'Link do edital'],
 ];
@@ -271,6 +271,14 @@ const numero = (valor: unknown): number | null => {
 
 const texto = (valor: unknown): string =>
   typeof valor === 'string' ? valor.trim() : typeof valor === 'number' ? String(valor) : '';
+
+// Só compara instantes com hora e fuso informados; datas sem hora não permitem
+// decidir se uma proposta ainda pode ser enviada.
+const momentoInformado = (valor: unknown): Date | null => {
+  if (typeof valor !== 'string' || !DATA_HORA.test(valor)) return null;
+  const momento = new Date(valor);
+  return Number.isFinite(momento.getTime()) ? momento : null;
+};
 
 const marcadores = (linhas: readonly string[]): string | null =>
   linhas.length ? linhas.map((linha) => `• ${linha}`).join('\n') : null;
@@ -301,14 +309,33 @@ export function analiseDaOportunidade(
   const somaItens = totais.reduce((soma, atual) => soma + atual.total, 0);
   const valor = numero(edital.valor_estimado) ?? (somaItens > 0 ? somaItens : null);
 
-  const abertura =
-    typeof edital.data_abertura_proposta === 'string'
-      ? new Date(edital.data_abertura_proposta)
-      : null;
-  const dias =
-    abertura && !Number.isNaN(abertura.getTime())
-      ? Math.ceil((abertura.getTime() - agora.getTime()) / 86_400_000)
-      : null;
+  // No PNCP a abertura das propostas é o INÍCIO do recebimento, não o fim do prazo.
+  // O prazo final pode ser posterior em várias semanas. Não confundir o início passado
+  // com uma licitação encerrada, nem interpretar uma data sem hora como um instante exato.
+  const abertura = momentoInformado(edital.data_abertura_proposta);
+  const encerramento = momentoInformado(edital.data_encerramento_proposta);
+  const cronologiaInvalida =
+    abertura !== null && encerramento !== null && encerramento.getTime() < abertura.getTime();
+  const situacao = texto(edital.situacao);
+  const situacaoImpeditiva =
+    /suspens|anulad|revogad|cancelad|homologad|encerrad|fracassad|desert[ao]|finalizad|em julgamento/i.test(
+      situacao,
+    );
+  const restante =
+    encerramento && !cronologiaInvalida ? encerramento.getTime() - agora.getTime() : null;
+  const encerrou = restante !== null && restante <= 0;
+  const dias = restante !== null && restante > 0 ? Math.ceil(restante / 86_400_000) : null;
+  const prazoCurto = dias === 1 ? 'em até 24 horas' : dias !== null ? `em até ${dias} dias` : '';
+  const podePreparar = !situacaoImpeditiva && !cronologiaInvalida && !encerrou && dias !== null;
+  const alertaPrazo = situacaoImpeditiva
+    ? `Situação informada: ${situacao}. Confira a situação atual no portal oficial antes de preparar uma proposta.`
+    : cronologiaInvalida
+      ? 'Datas de recebimento inconsistentes: o encerramento é anterior ao início. Confira o portal oficial.'
+      : encerrou
+        ? 'O prazo informado de envio de propostas já terminou. Confira a situação e eventuais prorrogações no portal oficial.'
+        : dias === null
+          ? 'Prazo de encerramento das propostas não confirmado. Confira a data e a hora no portal oficial.'
+          : null;
   const modo = `${texto(edital.modalidade)} ${texto(edital.modo_disputa)}`.toLowerCase();
   const presencial = modo.includes('presencial');
   const criterio = texto(edital.criterio_julgamento);
@@ -360,8 +387,10 @@ export function analiseDaOportunidade(
     fortes.push(
       `${exclusivos} ${exclusivos === 1 ? 'item tem' : 'itens têm'} benefício para ME/EPP.`,
     );
-  if (dias !== null && dias >= 10)
-    fortes.push(`Há ${dias} dias até a abertura: tempo para preparar a documentação.`);
+  if (podePreparar && dias >= 10)
+    fortes.push(
+      `Há cerca de ${dias} dias até o encerramento informado das propostas: tempo para preparar a documentação.`,
+    );
   if (!presencial && modo.includes('eletr'))
     fortes.push('Disputa eletrônica: dá para participar sem viajar.');
 
@@ -370,10 +399,11 @@ export function analiseDaOportunidade(
     atencao.push(
       'Leitura documental parcial ou não confirmada: confira o edital oficial e os anexos. Ausência de informação não significa dispensa.',
     );
-  if (dias !== null && dias >= 0 && dias < 10)
-    atencao.push(`Prazo curto: a abertura é em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`);
-  if (dias !== null && dias < 0)
-    atencao.push('A data de abertura já passou: confira a situação antes de investir tempo.');
+  if (alertaPrazo) atencao.push(alertaPrazo);
+  else if (dias !== null && dias < 10)
+    atencao.push(`Prazo curto: o encerramento informado das propostas ocorre ${prazoCurto}.`);
+  if (podePreparar && abertura && abertura.getTime() > agora.getTime())
+    atencao.push('O início informado do recebimento de propostas ainda não chegou.');
   if (presencial)
     atencao.push(
       `Disputa presencial${local ? ` em ${local}` : ''}: exige representante na sessão.`,
@@ -419,19 +449,23 @@ export function analiseDaOportunidade(
     necessario.push('Verifique se a amostra será solicitada e em quais condições.');
 
   const agir: string[] = [];
-  if (totais.some((t) => t.total > 0)) {
-    agir.push(
-      'Faça a cotação dos itens que mais pesam (lista abaixo) e veja a margem antes de decidir.',
-    );
+  if (!podePreparar) {
+    agir.push('Confirme os prazos e a situação no portal oficial antes de preparar uma proposta.');
+  } else {
+    if (totais.some((t) => t.total > 0)) {
+      agir.push(
+        'Faça a cotação dos itens que mais pesam (lista abaixo) e veja a margem antes de decidir.',
+      );
+    }
+    if (exigencias.length)
+      agir.push('Separe e confira a validade das certidões e atestados exigidos.');
+    if (dias > 3) {
+      agir.push(
+        'Se algo estiver confuso ou restringir a disputa, confira o prazo de esclarecimento ou impugnação no edital oficial.',
+      );
+    }
+    if (presencial) agir.push('Defina quem vai à sessão e leve os documentos de credenciamento.');
   }
-  if (exigencias.length)
-    agir.push('Separe e confira a validade das certidões e atestados exigidos.');
-  if (dias !== null && dias > 3) {
-    agir.push(
-      'Se algo estiver confuso ou restringir a disputa, confira o prazo de esclarecimento ou impugnação no edital oficial.',
-    );
-  }
-  if (presencial) agir.push('Defina quem vai à sessão e leve os documentos de credenciamento.');
   agir.push('Salve no pipeline para acompanhar prazos e tarefas.');
 
   const maiores = totais
@@ -449,10 +483,9 @@ export function analiseDaOportunidade(
   });
 
   let principal: string | null = null;
-  if (dias !== null && dias < 0)
-    principal = 'A abertura já passou: verifique se ainda há fase em andamento.';
+  if (alertaPrazo) principal = alertaPrazo;
   else if (dias !== null && dias < 5)
-    principal = `Corra: a abertura é em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`;
+    principal = `Atenção ao prazo: o encerramento informado das propostas ocorre ${prazoCurto}.`;
   else if (presencial)
     principal = `Só vale se a empresa puder estar na sessão presencial${local ? ` em ${local}` : ''}.`;
   else if (maiores.length && somaItens > 0 && totais[0]!.total / somaItens >= 0.3)

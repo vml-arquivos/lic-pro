@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GRUPOS_FATO, type AlertaDoEdital, type FatoDoEdital } from '@licitecomigo/shared';
 import { api, errorText } from '../../../lib/api';
 import { Alert, Badge } from '../../components/ui';
+import { enderecoPublicado, localizarEvidencia, type DestinoDaLeitura } from './leitura-lib';
 import './leitura.css';
 
 type DocumentoLido = {
@@ -104,7 +105,13 @@ export function DadosDoEdital({
   estado,
   buscando,
   tentarDeNovo,
-}: Readonly<{ estado: EstadoDaLeitura; buscando: boolean; tentarDeNovo: () => void }>) {
+  abrirEvidencia,
+}: Readonly<{
+  estado: EstadoDaLeitura;
+  buscando: boolean;
+  tentarDeNovo: () => void;
+  abrirEvidencia?: (destino: DestinoDaLeitura) => void;
+}>) {
   if (buscando) return <Aguarde texto="Buscando os documentos do edital…" />;
   if (estado.s === 'lendo') return <Aguarde texto="Lendo os documentos do edital…" />;
   if (estado.s === 'erro') {
@@ -122,14 +129,16 @@ export function DadosDoEdital({
   const parcial =
     completa !== true || documentos.some((doc) => doc.estado !== 'lido' || doc.motivo);
   const aviso = parcial ? (
-    <Alert kind="info">
-      Leitura parcial ou não confirmada.{' '}
-      {documentos_selecionados !== undefined && documentos_publicados !== undefined
-        ? `${documentos_selecionados} de ${documentos_publicados} documentos selecionados. `
-        : ''}
-      A ausência de uma exigência aqui não significa dispensa. Confira os documentos oficiais e
-      anexos antes de decidir.
-    </Alert>
+    <div className="lt-cobertura">
+      <Alert kind="info">
+        Leitura parcial ou não confirmada.{' '}
+        {documentos_selecionados !== undefined && documentos_publicados !== undefined
+          ? `${documentos_selecionados} de ${documentos_publicados} documentos selecionados. `
+          : ''}
+        A ausência de uma exigência aqui não significa dispensa. Confira os documentos oficiais e
+        anexos antes de decidir.
+      </Alert>
+    </div>
   ) : null;
   if (!fatos.length) {
     return (
@@ -178,6 +187,9 @@ export function DadosDoEdital({
                     {fato.documento} · pág. {fato.pagina}
                   </summary>
                   <blockquote>{fato.trecho}</blockquote>
+                  {abrirEvidencia ? (
+                    <AbrirEvidencia fato={fato} documentos={documentos} abrir={abrirEvidencia} />
+                  ) : null}
                 </details>
               </li>
             ))}
@@ -188,13 +200,49 @@ export function DadosDoEdital({
   );
 }
 
-function TextoDoDocumento({ editalId, chave }: Readonly<{ editalId: string; chave: string }>) {
+function AbrirEvidencia({
+  fato,
+  documentos,
+  abrir,
+}: Readonly<{
+  fato: FatoDoEdital;
+  documentos: DocumentoLido[];
+  abrir: (destino: DestinoDaLeitura) => void;
+}>) {
+  const destino = localizarEvidencia(documentos, fato);
+  if (!destino) return null;
+  return (
+    <button
+      type="button"
+      className="ui-btn ui-btn-ghost ui-btn-small lt-abrir-evidencia"
+      onClick={() => abrir(destino)}
+    >
+      Conferir página {destino.pagina} no documento
+    </button>
+  );
+}
+
+function TextoDoDocumento({
+  editalId,
+  chave,
+  destino,
+}: Readonly<{
+  editalId: string;
+  chave: string;
+  destino?: DestinoDaLeitura | null;
+}>) {
   const [paginas, setPaginas] = useState<Array<{ numero: number; texto: string }> | null>(null);
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
+  const [pularPara, setPularPara] = useState(0);
+  const [rodada, setRodada] = useState(0);
+  const paginaRef = useRef<HTMLDivElement>(null);
+  const alvoRef = useRef<number | null>(null);
 
   useEffect(() => {
     let vivo = true;
+    setErro('');
+    setPaginas(null);
     api<{ paginas: Array<{ numero: number; texto: string }> }>(
       `/editais/${editalId}/leitura/${chave}`,
     )
@@ -203,33 +251,111 @@ function TextoDoDocumento({ editalId, chave }: Readonly<{ editalId: string; chav
     return () => {
       vivo = false;
     };
-  }, [editalId, chave]);
+  }, [editalId, chave, rodada]);
 
-  if (erro) return <Alert kind="error">{erro}</Alert>;
-  if (!paginas) return <Aguarde texto="Abrindo…" />;
+  useEffect(() => {
+    if (!destino || destino.chave !== chave) return;
+    alvoRef.current = destino.pagina;
+    setBusca('');
+    setPularPara(destino.pagina);
+  }, [destino, chave]);
+
   const termo = busca.trim().toLowerCase();
+  // A página referenciada só é uma evidência quando o próprio arquivo a contém.
+  useEffect(() => {
+    if (!paginas || termo || alvoRef.current === null) return;
+    const numero = alvoRef.current;
+    const alvo = paginaRef.current?.querySelector<HTMLHeadingElement>(`[data-pagina="${numero}"]`);
+    if (alvo) {
+      alvoRef.current = null;
+      alvo.focus({ preventScroll: true });
+      alvo.scrollIntoView({ block: 'nearest' });
+    }
+  }, [paginas, termo, pularPara, destino]);
+
+  if (erro) {
+    return (
+      <div className="lt-erro">
+        <Alert kind="error">{erro}</Alert>
+        <button
+          type="button"
+          className="ui-btn ui-btn-ghost ui-btn-small"
+          onClick={() => setRodada((n) => n + 1)}
+        >
+          Tentar abrir de novo
+        </button>
+      </div>
+    );
+  }
+  if (!paginas) return <Aguarde texto="Abrindo…" />;
   const visiveis = termo
     ? paginas.filter((pagina) => pagina.texto.toLowerCase().includes(termo))
     : paginas;
 
+  const irPara = (numero: number) => {
+    if (!numero) return;
+    alvoRef.current = numero;
+    setPularPara(numero);
+    setBusca('');
+    // O mesmo número pode ser selecionado novamente após rolar manualmente.
+    if (!termo) {
+      const alvo = paginaRef.current?.querySelector<HTMLHeadingElement>(
+        `[data-pagina="${numero}"]`,
+      );
+      if (alvo) {
+        alvoRef.current = null;
+        alvo.focus({ preventScroll: true });
+        alvo.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  };
+
   return (
     <div className="lt-texto">
-      <input
-        type="search"
-        value={busca}
-        onChange={(evento) => setBusca(evento.target.value)}
-        placeholder="Procurar no documento"
-        aria-label="Procurar no documento"
-      />
+      <div className="lt-navegacao">
+        <input
+          type="search"
+          value={busca}
+          onChange={(evento) => {
+            setBusca(evento.target.value);
+            alvoRef.current = null;
+            setPularPara(0);
+          }}
+          placeholder="Procurar no documento"
+          aria-label="Procurar no documento"
+        />
+        <label>
+          Ir para a página
+          <select
+            aria-label="Ir para a página"
+            value={pularPara}
+            onChange={(evento) => irPara(Number(evento.target.value))}
+          >
+            <option value={0}>Escolher</option>
+            {paginas.map((pagina) => (
+              <option key={pagina.numero} value={pagina.numero}>
+                {pagina.numero}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {termo ? (
-        <small>
-          {visiveis.length} {visiveis.length === 1 ? 'página' : 'páginas'}
+        <small role="status">
+          {visiveis.length} {visiveis.length === 1 ? 'página encontrada' : 'páginas encontradas'}
         </small>
       ) : null}
-      <div className="lt-paginas">
+      {termo && !visiveis.length ? (
+        <p className="lt-vazio">
+          Nenhum resultado no texto disponível. Confira o documento original.
+        </p>
+      ) : null}
+      <div className="lt-paginas" ref={paginaRef}>
         {visiveis.map((pagina) => (
           <section key={pagina.numero}>
-            <h4>Página {pagina.numero}</h4>
+            <h4 data-pagina={pagina.numero} tabIndex={-1}>
+              Página {pagina.numero}
+            </h4>
             <p>{realcar(pagina.texto, termo)}</p>
           </section>
         ))}
@@ -270,8 +396,17 @@ export function DocumentosDoEdital({
   editalId,
   estado,
   publicados,
-}: Readonly<{ editalId: string; estado: EstadoDaLeitura; publicados: DocumentoPublicado[] }>) {
+  destino,
+}: Readonly<{
+  editalId: string;
+  estado: EstadoDaLeitura;
+  publicados: DocumentoPublicado[];
+  destino?: DestinoDaLeitura | null;
+}>) {
   const [aberto, setAberto] = useState<string | null>(null);
+  useEffect(() => {
+    if (destino) setAberto(destino.chave);
+  }, [destino]);
 
   if (!publicados.length) return <p className="lt-vazio">Nenhum documento publicado.</p>;
   const lidos = estado.s === 'pronta' ? estado.dados.documentos : [];
@@ -282,18 +417,21 @@ export function DocumentosDoEdital({
         <li key={doc.chave} className="lt-doc">
           <div className="lt-doc-topo">
             <strong>{doc.nome}</strong>
-            {doc.estado === 'lido' ? (
-              <button
-                type="button"
-                className="ui-btn ui-btn-ghost ui-btn-small"
-                aria-expanded={aberto === doc.chave}
-                onClick={() => setAberto(aberto === doc.chave ? null : doc.chave)}
-              >
-                {aberto === doc.chave ? 'Fechar' : 'Ler aqui'}
-              </button>
-            ) : (
-              <Badge tone="warn">Não lido</Badge>
-            )}
+            <div className="lt-doc-acoes">
+              <LinkPublicado url={doc.url} />
+              {doc.estado === 'lido' ? (
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-ghost ui-btn-small"
+                  aria-expanded={aberto === doc.chave}
+                  onClick={() => setAberto(aberto === doc.chave ? null : doc.chave)}
+                >
+                  {aberto === doc.chave ? 'Fechar' : 'Ler aqui'}
+                </button>
+              ) : (
+                <Badge tone="warn">Não lido</Badge>
+              )}
+            </div>
           </div>
           <small>
             {doc.tipo ?? 'Documento'}
@@ -302,23 +440,59 @@ export function DocumentosDoEdital({
               : ''}
             {doc.motivo ? ` · ${doc.motivo}` : ''}
           </small>
-          {aberto === doc.chave ? <TextoDoDocumento editalId={editalId} chave={doc.chave} /> : null}
+          {aberto === doc.chave ? (
+            <TextoDoDocumento
+              key={`${editalId}-${doc.chave}`}
+              editalId={editalId}
+              chave={doc.chave}
+              destino={destino?.chave === doc.chave ? destino : null}
+            />
+          ) : null}
         </li>
       ))}
       {estado.s !== 'pronta' ? (
         <li className="lt-doc">
-          <Aguarde texto={`Lendo ${publicados.length} documento(s)…`} />
+          {estado.s === 'lendo' ? (
+            <Aguarde texto={`Lendo ${publicados.length} documento(s)…`} />
+          ) : (
+            <Alert kind="info">
+              A leitura automática não está disponível. Os arquivos de origem continuam acessíveis
+              abaixo.
+            </Alert>
+          )}
         </li>
       ) : null}
       {outrosPublicados(publicados, lidos).map((doc) => (
         <li key={doc.id} className="lt-doc lt-doc-fora">
           <div className="lt-doc-topo">
             <strong>{doc.nome_arquivo ?? doc.tipo ?? 'Documento'}</strong>
+            <LinkPublicado url={doc.url} />
           </div>
-          <small>{doc.tipo ?? 'Anexo'} · Não selecionado para leitura automática</small>
+          <small>
+            {doc.tipo ?? 'Anexo'} ·{' '}
+            {estado.s === 'pronta'
+              ? 'Não selecionado para leitura automática'
+              : 'Leitura ainda não disponível'}
+          </small>
         </li>
       ))}
     </ul>
+  );
+}
+
+function LinkPublicado({ url }: Readonly<{ url: string | null | undefined }>) {
+  const href = enderecoPublicado(url);
+  return href ? (
+    <a
+      className="ui-btn ui-btn-ghost ui-btn-small"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Abrir arquivo original ↗
+    </a>
+  ) : (
+    <small>Link indisponível</small>
   );
 }
 
