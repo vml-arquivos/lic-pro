@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { pedidoIa } from '../../lib/pedido-ia';
 import { api } from '../../lib/api';
 import { avisarEstadoAna } from './estado';
 
@@ -69,15 +70,18 @@ export function useAnaChat(greeting: string) {
     let respondeu = false;
     setMessages((current) => [...current, { role: 'usuario', text: question }]);
     try {
-      const response = await fetch('/api/ana/chat', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
+      const {
+        resposta: response,
+        concluir,
+        aviso,
+      } = await pedidoIa(
+        '/api/ana/chat',
+        JSON.stringify({
           mensagem: question,
           conversa_id: conversationId,
           pagina: window.location.pathname,
         }),
-      });
+      );
       if (response.status === 401) {
         setMessages((current) => [
           ...current,
@@ -91,7 +95,7 @@ export function useAnaChat(greeting: string) {
           payload.detail === 'llm_unavailable'
             ? 'Estou com um probleminha para responder agora. Tente de novo daqui a pouco.'
             : 'Não consegui responder agora. Pode tentar de novo?';
-        setMessages((current) => [...current, assistantMessage(text)]);
+        setMessages((current) => [...current, assistantMessage(aviso ?? text)]);
         return;
       }
       const raw = await response.text();
@@ -100,6 +104,7 @@ export function useAnaChat(greeting: string) {
         .find((line) => line.startsWith('data: {'))
         ?.replace(/^data: /, '');
       const data = dataLine ? (JSON.parse(dataLine) as AnaResponse) : {};
+      if (data.texto) concluir();
       if (data.conversa_id) setConversationId(data.conversa_id);
       respondeu = true;
       setMessages((current) => [

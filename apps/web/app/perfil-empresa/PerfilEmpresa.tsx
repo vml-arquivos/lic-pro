@@ -1,5 +1,7 @@
 'use client';
 
+import { pedidoIa } from '../../lib/pedido-ia';
+
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -147,12 +149,15 @@ function RelatorioIa() {
     setBusy(true);
     setErro(null);
     try {
-      const response = await fetch('/api/ana/diagnostico', { method: 'POST' });
+      const { resposta: response, concluir, aviso } = await pedidoIa('/api/ana/diagnostico');
       if (!response.ok) {
-        setErro(ERRO_RELATORIO[response.status] ?? 'Não foi possível gerar o relatório agora.');
+        setErro(
+          aviso ?? ERRO_RELATORIO[response.status] ?? 'Não foi possível gerar o relatório agora.',
+        );
         return;
       }
       const data = (await response.json()) as { texto?: string };
+      if (data.texto) concluir();
       setTexto(data.texto ?? null);
     } catch {
       setErro('Não foi possível gerar o relatório agora.');

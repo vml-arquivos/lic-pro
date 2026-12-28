@@ -158,3 +158,10 @@ Cria as tabelas do conteúdo editável do site: `site_conteudo` (página inicial
 `site_midia` (fotos, até 3 MB cada). Leitura aberta, porque o site lê sem sessão; escrita só da
 equipe da plataforma, conferida pelo banco. Só cria tabelas novas; nada existente muda. Sem ela,
 o site continua com o texto padrão e as telas do gestor avisam que falta rodar a migration.
+
+## 0048 — reservas e recibos da Hexa
+
+Cria `operacoes_ia` com RLS obrigatório por tenant e concessões a `licite_ai` e `licite_core`.
+O consumo confirmado continua em `uso_ia`. O registro de operação preserva a chave contra
+repetições e a resposta cifrada tem janela de recuperação limitada. Aplicar antes de atualizar
+a IA. Em reversão, manter a tabela e seus dados. Ver `docs/CREDITOS-HEXA-0048.md`.

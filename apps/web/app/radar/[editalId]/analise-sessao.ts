@@ -1,3 +1,5 @@
+import { pedidoIa } from '../../../lib/pedido-ia';
+
 export type Guardada = { texto: string; gerada_em: string; iniciada_em: string };
 
 export function chaveAnalise(escopo: string, editalId: string): string {
@@ -27,7 +29,8 @@ export function lerGuardada(escopo: string, editalId: string): Guardada | null {
   }
 }
 
-type Resultado = { ok: true; analise: Guardada } | { ok: false; status: number };
+type Resultado =
+  { ok: true; analise: Guardada } | { ok: false; status: number; aviso?: string | undefined };
 const pendentes = new Map<string, Promise<Resultado>>();
 
 export function solicitarAnalise(escopo: string, editalId: string): Promise<Resultado> {
@@ -40,13 +43,13 @@ export function solicitarAnalise(escopo: string, editalId: string): Promise<Resu
 }
 
 async function gerar(escopo: string, editalId: string, chave: string): Promise<Resultado> {
-  const iniciada_em = new Date().toISOString();
-  const resposta = await fetch('/api/ana/analise-edital', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-escopo-analise': escopo },
-    body: JSON.stringify({ edital_id: editalId }),
-  });
-  if (!resposta.ok) return { ok: false, status: resposta.status };
+  const {
+    resposta,
+    inicio: iniciada_em,
+    concluir,
+    aviso,
+  } = await pedidoIa('/api/ana/analise-edital', JSON.stringify({ edital_id: editalId }), escopo);
+  if (!resposta.ok) return { ok: false, status: resposta.status, aviso };
   const { texto } = (await resposta.json()) as { texto?: unknown };
   if (typeof texto !== 'string' || !texto.trim()) return { ok: false, status: 502 };
   const analise = { texto, iniciada_em, gerada_em: new Date().toISOString() };
@@ -55,5 +58,6 @@ async function gerar(escopo: string, editalId: string, chave: string): Promise<R
   } catch {
     // Sem espaço ou armazenamento bloqueado, só exibir na tela atual.
   }
+  concluir();
   return { ok: true, analise };
 }

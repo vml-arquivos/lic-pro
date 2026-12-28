@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { escopoAnalise } from '../apps/web/lib/escopo-analise.ts';
-import {
-  chaveAnalise,
-  lerGuardada,
-  solicitarAnalise,
-} from '../apps/web/app/radar/[editalId]/analise-sessao.ts';
+import { tsImport } from 'tsx/esm/api';
+const { chaveAnalise, lerGuardada, solicitarAnalise } = await tsImport(
+  '../apps/web/app/radar/[editalId]/analise-sessao.ts',
+  import.meta.url,
+);
 import { dadosPosteriores } from '../apps/web/app/radar/[editalId]/analise-vigencia.ts';
 
 const conta = { id: 'u', tenant_id: 't', empresa_id: 'e', area: 'empresa', papel: 'admin' };
@@ -16,6 +16,7 @@ const itens = new Map();
 globalThis.window = {
   sessionStorage: {
     getItem: (k) => itens.get(k) ?? null,
+    removeItem: (k) => itens.delete(k),
     setItem: (k, v) => itens.set(k, v),
   },
 };
@@ -74,7 +75,7 @@ test('recusa cópia de outro escopo, JSON quebrado e datas inválidas', () => {
 
 test('erro não substitui parecer nem bloqueia uma nova tentativa explícita', async () => {
   globalThis.fetch = async () => new Response(null, { status: 409 });
-  assert.deepEqual(await solicitarAnalise(a, 'x'), { ok: false, status: 409 });
+  assert.equal((await solicitarAnalise(a, 'x')).status, 409);
   globalThis.fetch = async () => Response.json({ texto: ' ' });
   assert.equal((await solicitarAnalise(a, 'x')).ok, false);
   globalThis.fetch = async () => Promise.reject(new Error('offline'));

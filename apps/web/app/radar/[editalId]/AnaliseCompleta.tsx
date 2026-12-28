@@ -41,7 +41,9 @@ export function AnaliseCompleta({
     try {
       const resultado = await solicitarAnalise(escopo, editalId);
       if (!resultado.ok) {
-        setErro(ERROS[resultado.status] ?? 'Não foi possível gerar a análise agora.');
+        setErro(
+          resultado.aviso ?? ERROS[resultado.status] ?? 'Não foi possível gerar a análise agora.',
+        );
         return;
       }
       setAnalise(resultado.analise);

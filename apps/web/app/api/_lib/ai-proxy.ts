@@ -9,6 +9,8 @@ export async function proxyAi(request: Request, path: string): Promise<Response>
   }
 
   const headers = new Headers();
+  const key = request.headers.get('idempotency-key');
+  if (key !== null) headers.set('idempotency-key', key);
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('content-type', contentType);
   const authorization = request.headers.get('authorization') ?? sessionAuthorization();

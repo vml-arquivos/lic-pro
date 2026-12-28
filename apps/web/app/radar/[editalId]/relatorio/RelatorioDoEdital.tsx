@@ -77,7 +77,9 @@ export function RelatorioDoEdital({
       const resultado = await solicitarAnalise(escopo, editalId);
       if (!resultado.ok) {
         setErroAnalise(
-          ERROS[resultado.status] ?? 'Não foi possível gerar a análise detalhada agora.',
+          resultado.aviso ??
+            ERROS[resultado.status] ??
+            'Não foi possível gerar a análise detalhada agora.',
         );
         return;
       }

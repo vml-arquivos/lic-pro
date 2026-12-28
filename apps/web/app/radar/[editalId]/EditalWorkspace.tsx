@@ -1,5 +1,6 @@
 'use client';
 
+import { pedidoIa } from '../../../lib/pedido-ia';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, send } from '../../../lib/api';
@@ -377,17 +378,23 @@ export function EditalWorkspace({
 
   async function analyzeReader() {
     setMessage('Analisando…');
-    const response = await fetch('/api/reader/analyze', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ edital_id: editalId, pergunta: question }),
-    });
-    if (!response.ok) {
-      setMessage('Análise indisponível agora.');
-      return;
+    try {
+      const { resposta, concluir, aviso } = await pedidoIa(
+        '/api/reader/analyze',
+        JSON.stringify({ edital_id: editalId, pergunta: question }),
+        escopo ?? '',
+      );
+      if (!resposta.ok) {
+        setMessage(aviso ?? 'Análise indisponível agora.');
+        return;
+      }
+      const resultado = (await resposta.json()) as ReaderResult;
+      setAnalysis(resultado);
+      concluir();
+      setMessage('Análise pronta.');
+    } catch {
+      setMessage('Não foi possível obter a análise. Tente novamente com a mesma pergunta.');
     }
-    setAnalysis((await response.json()) as ReaderResult);
-    setMessage('Análise pronta.');
   }
 
   async function ingestPdf() {

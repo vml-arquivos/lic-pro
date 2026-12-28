@@ -8,7 +8,7 @@ from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
-from threading import Lock
+from threading import RLock
 from typing import Protocol
 
 
@@ -72,19 +72,26 @@ class UsageStore(Protocol):
 class InMemoryUsageStore:
     def __init__(self, limits: ServiceLimits) -> None:
         self.limits = limits
-        self._lock = Lock()
+        self._lock = RLock()
         self.rows: dict[tuple[str, str, date], tuple[int, int, int]] = {}
         self._totals: dict[tuple[str, date], tuple[int, int]] = {}
 
     def consume(self, tenant_id: str, user_id: str, input_tokens: int, output_tokens: int) -> None:
+        self.record(tenant_id, user_id, date.today().replace(day=1), input_tokens, output_tokens)
+
+    def check(self, tenant_id: str, month: date, requested: int, amount: int) -> None:
         with self._lock:
-            month = date.today().replace(day=1)
             calls, tokens = self._totals.get((tenant_id, month), (0, 0))
-            if calls + 1 > self.limits.default_monthly_calls:
+            if calls + requested > self.limits.default_monthly_calls:
                 raise LimitExceeded("monthly_call_quota_exceeded")
-            new_tokens = tokens + input_tokens + output_tokens
-            if new_tokens > self.limits.default_monthly_tokens:
+            if tokens + amount > self.limits.default_monthly_tokens:
                 raise LimitExceeded("monthly_token_quota_exceeded")
+
+    def record(self, tenant_id: str, user_id: str, month: date, input_tokens: int, output_tokens: int) -> None:
+        with self._lock:
+            self.check(tenant_id, month, 1, input_tokens + output_tokens)
+            calls, tokens = self._totals.get((tenant_id, month), (0, 0))
+            new_tokens = tokens + input_tokens + output_tokens
             key = (tenant_id, user_id, month)
             count, inputs, outputs = self.rows.get(key, (0, 0, 0))
             self.rows[key] = (count + 1, inputs + input_tokens, outputs + output_tokens)

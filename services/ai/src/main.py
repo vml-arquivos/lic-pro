@@ -5,22 +5,25 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
+from psycopg import Error as DatabaseError
 from pydantic import BaseModel
 
 from .ana import AnaService, AnaSession, InMemoryConversationStore, InMemoryToolCallAuditor
-from .auth import AuthDependency
+from .auth import AuthContext, AuthDependency
 from .core_client import CoreClient
 from .dependencies import check_dependencies
 from .ingestion import chunk_pages, embed_chunks, extract_pdf_pages
-from .limits import InMemoryUsageStore, LimitExceeded, RateLimiter, ServiceLimits, estimate_tokens
+from .limits import InMemoryUsageStore, LimitExceeded, RateLimiter, ServiceLimits
 from .models import AnaChatRequest, ReaderAnalyzeRequest, ReaderResult
+from .operations import Conflict, Ledger, MemoryLedger, execute
 from .postgres import (
     PostgresAnalysisStore,
     PostgresChunkStore,
@@ -71,8 +74,18 @@ embedding_provider = build_embedding_provider(
 history = PostgresConversationStore(database_url) if database_url else InMemoryConversationStore()
 auditor = PostgresToolCallAuditor(database_url) if database_url else InMemoryToolCallAuditor()
 ana = AnaService(analyses, history, auditor, llm_provider, CoreClient.from_env())
-usage = PostgresUsageStore(database_url, limits) if database_url else InMemoryUsageStore(limits)
-app = FastAPI(title="LicitAI Pro AI", version="0.3.2")
+ledger: Ledger = PostgresUsageStore(database_url, limits) if database_url else MemoryLedger(InMemoryUsageStore(limits))
+OperationKey = Annotated[UUID | None, Header(alias="Idempotency-Key")]
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if isinstance(ledger, PostgresUsageStore):
+        await asyncio.to_thread(ledger.check_schema)
+    yield
+
+
+app = FastAPI(title="LicitAI Pro AI", version="0.3.2", lifespan=lifespan)
 
 
 @app.get("/health")
@@ -118,45 +131,68 @@ async def reader_ingest(
     return {"paginas": len(pages), "chunks": len(embedded), "ocr_solicitado": ocr_enabled}
 
 
-@app.post("/reader/analyze")
-def reader_analyze(request: ReaderAnalyzeRequest, auth: AuthDependency) -> ReaderResult:
-    _uuid(request.edital_id, "edital_id")
+def _metered(
+    auth: AuthContext,
+    key: UUID | None,
+    route: str,
+    payload: dict[str, Any],
+    prompt: str,
+    generate: Callable[[], dict[str, Any]],
+) -> dict[str, Any]:
     _guard_rate(auth.tenant_id, auth.user_id)
-    _consume_usage(auth.tenant_id, auth.user_id, request.pergunta, 1)
-    return reader.analyze(auth.tenant_id, request.edital_id, request.pergunta)
+    try:
+        return execute(ledger, auth, key, route, payload, prompt, generate)
+    except LimitExceeded as error:
+        raise HTTPException(status_code=429, detail=error.code) from error
+    except Conflict as error:
+        headers = {"Retry-After": "3"} if str(error) == "operation_in_progress" else None
+        raise HTTPException(status_code=409, detail=str(error), headers=headers) from error
+    except DatabaseError as error:
+        raise HTTPException(status_code=503, detail="usage_unavailable") from error
+    except (LLMProviderError, TimeoutError, ValueError) as error:
+        raise HTTPException(status_code=503, detail="llm_unavailable") from error
+
+
+@app.post("/reader/analyze")
+def reader_analyze(request: ReaderAnalyzeRequest, auth: AuthDependency, key: OperationKey = None) -> ReaderResult:
+    _uuid(request.edital_id, "edital_id")
+
+    def generate() -> dict[str, Any]:
+        return reader.analyze(auth.tenant_id, request.edital_id, request.pergunta).model_dump(mode="json")
+
+    result = _metered(auth, key, "reader", request.model_dump(), request.pergunta, generate)
+    return ReaderResult.model_validate(result)
 
 
 @app.post("/ana/chat/stream")
-def ana_chat_stream(request: AnaChatRequest, auth: AuthDependency) -> StreamingResponse:
+def ana_chat_stream(request: AnaChatRequest, auth: AuthDependency, key: OperationKey = None) -> StreamingResponse:
     if request.conversa_id:
         _uuid(request.conversa_id, "conversa_id")
-    _guard_rate(auth.tenant_id, auth.user_id)
-    _consume_usage(auth.tenant_id, auth.user_id, request.mensagem, 1)
-    try:
+
+    def generate() -> dict[str, Any]:
         session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as, page=request.pagina)
         response = ana.chat(auth.tenant_id, auth.user_id, request.conversa_id, request.mensagem, session)
-    except LLMProviderError as error:
-        raise HTTPException(status_code=503, detail="llm_unavailable") from error
+        return response.model_dump(mode="json")
+
+    result = _metered(auth, key, "chat", request.model_dump(), request.mensagem, generate)
 
     def stream() -> Iterator[str]:
-        yield f"data: {json.dumps(response.model_dump(mode='json'), ensure_ascii=False)}\n\n"
+        yield f"data: {json.dumps(result, ensure_ascii=False)}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
 @app.post("/ana/diagnostico")
-def ana_diagnostico(auth: AuthDependency) -> dict[str, str]:
-    _guard_rate(auth.tenant_id, auth.user_id)
-    _consume_usage(auth.tenant_id, auth.user_id, "diagnostico", 1)
-    session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
-    try:
+def ana_diagnostico(auth: AuthDependency, key: OperationKey = None) -> dict[str, str]:
+    def generate() -> dict[str, str]:
+        session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
         texto = ana.diagnostico(session)
-    except LLMProviderError as error:
-        raise HTTPException(status_code=503, detail="llm_unavailable") from error
-    if texto is None:
-        raise HTTPException(status_code=409, detail="perfil_nao_respondido")
-    return {"texto": texto}
+        if texto is None:
+            raise HTTPException(status_code=409, detail="perfil_nao_respondido")
+        return {"texto": texto}
+
+    return _metered(auth, key, "diagnostico", {}, "diagnostico", generate)
 
 
 class AnaliseEditalBody(BaseModel):
@@ -164,17 +200,15 @@ class AnaliseEditalBody(BaseModel):
 
 
 @app.post("/ana/analise-edital")
-def ana_analise_edital(body: AnaliseEditalBody, auth: AuthDependency) -> dict[str, str]:
-    _guard_rate(auth.tenant_id, auth.user_id)
-    _consume_usage(auth.tenant_id, auth.user_id, "analise_edital", 1)
-    session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
-    try:
+def ana_analise_edital(body: AnaliseEditalBody, auth: AuthDependency, key: OperationKey = None) -> dict[str, str]:
+    def generate() -> dict[str, str]:
+        session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as)
         texto = ana.analise_edital(session, str(body.edital_id))
-    except LLMProviderError as error:
-        raise HTTPException(status_code=503, detail="llm_unavailable") from error
-    if texto is None:
-        raise HTTPException(status_code=404, detail="edital_nao_encontrado")
-    return {"texto": texto}
+        if texto is None:
+            raise HTTPException(status_code=404, detail="edital_nao_encontrado")
+        return {"texto": texto}
+
+    return _metered(auth, key, "analise_edital", body.model_dump(mode="json"), "analise_edital", generate)
 
 
 def _guard_rate(tenant_id: str, user_id: str) -> None:
@@ -182,13 +216,6 @@ def _guard_rate(tenant_id: str, user_id: str) -> None:
         rate_limiter.check(tenant_id, user_id)
     except LimitExceeded as error:
         raise HTTPException(status_code=429, detail=error.code, headers={"Retry-After": "60"}) from error
-
-
-def _consume_usage(tenant_id: str, user_id: str, prompt: str, output_tokens: int) -> None:
-    try:
-        usage.consume(tenant_id, user_id, estimate_tokens(prompt), output_tokens)
-    except LimitExceeded as error:
-        raise HTTPException(status_code=429, detail=error.code) from error
 
 
 def _uuid(value: str, field: str) -> UUID:
