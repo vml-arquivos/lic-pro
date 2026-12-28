@@ -17,7 +17,7 @@ export default async function EditalDetailPage({ params }: DetailPageProps) {
   const canAnalyze = Boolean(session && pageAreas('/analise')?.includes(session.area as Area));
   return (
     <div className="ui-page rd-page">
-      <VoltarAoRadar usuario={session?.id ?? 'anonimo'} />
+      <VoltarAoRadar usuario={escopo ?? session?.id ?? 'anonimo'} />
       <header className="ui-header">
         <div>
           <p className="eyebrow">Alerta de Licitações</p>

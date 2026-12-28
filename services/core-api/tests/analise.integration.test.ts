@@ -37,6 +37,7 @@ suite('Análise de oportunidades: ranking, comparação e simulador (PostgreSQL 
   const tenantB = randomUUID();
   const adminA = randomUUID();
   const alunoA = randomUUID();
+  const mentorA = randomUUID();
   const adminB = randomUUID();
   const ids: Record<string, string> = {};
   const cnpj = `9${Date.now()}`.slice(0, 14);
@@ -127,6 +128,7 @@ suite('Análise de oportunidades: ranking, comparação e simulador (PostgreSQL 
     await setup.query('INSERT INTO plataforma_tenants (id) VALUES ($1)', [platformTenant]);
     await insertUser(adminA, tenantA, 'admin', 'Admin Analise A');
     await insertUser(alunoA, tenantA, 'aluno', 'Aluno Analise A');
+    await insertUser(mentorA, tenantA, 'mentor', 'Mentor Analise A');
     await insertUser(adminB, tenantB, 'admin', 'Admin Analise B');
 
     const now = Date.now();
@@ -372,7 +374,7 @@ suite('Análise de oportunidades: ranking, comparação e simulador (PostgreSQL 
   it('aluno e mentor também usam a análise; sem login não', async () => {
     for (const [id, papel] of [
       [alunoA, 'aluno'],
-      [alunoA, 'mentor'],
+      [mentorA, 'mentor'],
     ] as const) {
       const ranking = await app.inject({
         method: 'GET',

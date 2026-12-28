@@ -16,6 +16,7 @@ import {
   type MenuGroup,
 } from '@licitecomigo/shared';
 import type { Session } from '../lib/session';
+import { limparCachesAoSair } from '../lib/limpeza-sessao';
 import { Icon } from './components/Icon';
 import { MenuCelular } from './components/MenuCelular';
 import { NotificationBell } from './components/NotificationBell';
@@ -137,7 +138,8 @@ export function AppShell({ session, children, paineis = [] }: AppShellProps) {
   async function signOut() {
     setBusy(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (response.ok) limparCachesAoSair();
     } finally {
       window.location.assign('/login');
     }

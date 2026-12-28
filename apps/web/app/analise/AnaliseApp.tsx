@@ -21,7 +21,7 @@ function abaValida(value: string | null): AbaId {
   return ABAS.some((aba) => aba.id === value) ? (value as AbaId) : 'ranking';
 }
 
-export function AnaliseApp() {
+export function AnaliseApp({ escopo }: Readonly<{ escopo: string | null }>) {
   const router = useRouter();
   const params = useSearchParams();
   const aba = abaValida(params.get('aba'));
@@ -30,12 +30,12 @@ export function AnaliseApp() {
 
   // A escolha feita nos cards do Alerta de Licitações ("Comparar com outras") chega por aqui, e volta para lá.
   useEffect(() => {
-    setSelecionados(lerEscolhidos());
+    setSelecionados(lerEscolhidos(escopo));
     setCarregouEscolhas(true);
-  }, []);
+  }, [escopo]);
   useEffect(() => {
-    if (carregouEscolhas) gravarEscolhidos(selecionados);
-  }, [selecionados, carregouEscolhas]);
+    if (carregouEscolhas) gravarEscolhidos(escopo, selecionados);
+  }, [selecionados, carregouEscolhas, escopo]);
   const [margem, setMargem] = useState('15');
   const [simulacao, setSimulacao] = useState<SimulacaoInicial | null>(null);
 

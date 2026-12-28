@@ -83,8 +83,10 @@ export function ResultList({
   items,
   signedIn,
   rankingParams,
+  escopoComparacao,
 }: Readonly<{
   items: Tender[];
+  escopoComparacao: string | null;
   signedIn: boolean;
   /** Filtros da busca atual: ligam o botão "Comparar com tudo" (posição entre todos os resultados). */
   rankingParams?: URLSearchParams;
@@ -101,8 +103,8 @@ export function ResultList({
   >({ estado: 'parado' });
 
   useEffect(() => {
-    setEscolhidos(lerEscolhidos());
-  }, []);
+    setEscolhidos(lerEscolhidos(escopoComparacao));
+  }, [escopoComparacao]);
 
   function alternarComparar(item: Tender) {
     setEscolhidos((atual) => {
@@ -111,14 +113,14 @@ export function ResultList({
       const proximo = existe
         ? atual.filter((e) => e.id !== item.id)
         : [...atual, { id: item.id, titulo: item.titulo }];
-      gravarEscolhidos(proximo);
+      gravarEscolhidos(escopoComparacao, proximo);
       return proximo;
     });
   }
 
   function limparComparar() {
     setEscolhidos([]);
-    gravarEscolhidos([]);
+    gravarEscolhidos(escopoComparacao, []);
   }
 
   function pedirPosicao() {

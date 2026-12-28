@@ -466,6 +466,27 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     if (!claims.success) {
       return reply.code(401).send({ error: 'invalid_claims' });
     }
+    // O JWT identifica a sessão, mas não congela permissões até a expiração.
+    // Verifica a conta sob RLS, antes de qualquer acesso a dados ou serviço.
+    if (pool) {
+      try {
+        const vigente = await withTenant(pool, authContext(request), async (client) =>
+          client.query<{ ok: boolean }>(
+            `SELECT EXISTS (
+               SELECT 1 FROM usuarios
+                WHERE tenant_id = $1 AND id = $2 AND ativo = true AND papel::text = $3
+             ) AS ok`,
+            [claims.data.tenantId, claims.data.sub, claims.data.role],
+          ),
+        );
+        if (!vigente.rows[0]?.ok) {
+          return reply.code(401).send({ error: 'session_revoked' });
+        }
+      } catch {
+        // Sem confirmação de identidade, nenhuma rota autenticada pode executar.
+        return reply.code(503).send({ error: 'session_unavailable' });
+      }
+    }
   });
 
   // Antes das rotas: o hook só vale para o que é registrado depois dele.

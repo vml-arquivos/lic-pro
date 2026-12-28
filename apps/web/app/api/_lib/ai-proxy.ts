@@ -14,7 +14,25 @@ export async function proxyAi(request: Request, path: string): Promise<Response>
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('content-type', contentType);
   const authorization = request.headers.get('authorization') ?? sessionAuthorization();
-  if (authorization) headers.set('authorization', authorization);
+  if (!authorization) return Response.json({ error: 'missing_session' }, { status: 401 });
+  // Clientes antigos ainda podem usar Bearer, mas nenhum pedido chega ao provedor
+  // sem confirmar que essa mesma sessão continua vigente no Core.
+  const core = process.env.CORE_API_INTERNAL_URL?.replace(/\/$/, '');
+  if (!core) return Response.json({ error: 'session_unavailable' }, { status: 503 });
+  try {
+    const session = await fetch(`${core}/me`, {
+      headers: { authorization },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (session.status === 401 || session.status === 403 || session.status === 404) {
+      return Response.json({ error: 'session_revoked' }, { status: 401 });
+    }
+    if (!session.ok) return Response.json({ error: 'session_unavailable' }, { status: 503 });
+  } catch {
+    return Response.json({ error: 'session_unavailable' }, { status: 503 });
+  }
+  headers.set('authorization', authorization);
   // Painel de origem: o Hexa adapta o tom e o resumo a ele (não muda nenhuma permissão).
   const actingAs = actingArea();
   if (actingAs) headers.set('x-acting-as', actingAs);

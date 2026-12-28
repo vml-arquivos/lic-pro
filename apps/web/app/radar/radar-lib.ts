@@ -305,12 +305,17 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 /** Edital escolhido para comparar (guardado na sessão para a tela de Análise abrir já com ele). */
 export type EscolhidoParaComparar = { id: string; titulo: string };
-export const COMPARAR_CHAVE = 'licite:comparar';
+export const COMPARAR_PREFIXO = 'lc:comparar:v2:';
+
+function chaveComparacao(escopo: string): string {
+  return COMPARAR_PREFIXO + escopo;
+}
 export const COMPARAR_MAX = 4;
 
-export function lerEscolhidos(): EscolhidoParaComparar[] {
+export function lerEscolhidos(escopo: string | null): EscolhidoParaComparar[] {
+  if (!escopo) return [];
   try {
-    const raw = window.sessionStorage.getItem(COMPARAR_CHAVE);
+    const raw = window.sessionStorage.getItem(chaveComparacao(escopo));
     const lista = raw ? (JSON.parse(raw) as unknown) : [];
     if (!Array.isArray(lista)) return [];
     return lista
@@ -324,9 +329,13 @@ export function lerEscolhidos(): EscolhidoParaComparar[] {
   }
 }
 
-export function gravarEscolhidos(lista: EscolhidoParaComparar[]): void {
+export function gravarEscolhidos(escopo: string | null, lista: EscolhidoParaComparar[]): void {
+  if (!escopo) return;
   try {
-    window.sessionStorage.setItem(COMPARAR_CHAVE, JSON.stringify(lista.slice(0, COMPARAR_MAX)));
+    window.sessionStorage.setItem(
+      chaveComparacao(escopo),
+      JSON.stringify(lista.slice(0, COMPARAR_MAX)),
+    );
   } catch {
     // sem armazenamento: a escolha vale só enquanto a página está aberta
   }

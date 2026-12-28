@@ -14,8 +14,9 @@ const POR_PAGINA = 10;
 export function PregoesResults({
   signedIn,
   nichosTravados = false,
-}: Readonly<{ signedIn: boolean; nichosTravados?: boolean }>) {
-  const { dados: perfilDados } = usePerfil();
+  escopoComparacao,
+}: Readonly<{ signedIn: boolean; nichosTravados?: boolean; escopoComparacao: string | null }>) {
+  const { dados: perfilDados } = usePerfil(escopoComparacao ?? undefined);
   const [usandoPerfil, setUsandoPerfil] = useState(true);
   const [pagina, setPagina] = useState(1);
   const [result, setResult] = useState<ListResponse | null>(null);
@@ -97,7 +98,7 @@ export function PregoesResults({
             <strong>{result.total.toLocaleString('pt-BR')} pregão(ões)</strong> com propostas
             abertas.
           </p>
-          <ResultList items={result.data} signedIn={signedIn} />
+          <ResultList items={result.data} signedIn={signedIn} escopoComparacao={escopoComparacao} />
           <Pager
             page={result.page}
             totalPages={result.total_pages}

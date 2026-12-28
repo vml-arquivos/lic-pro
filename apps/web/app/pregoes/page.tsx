@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { escopoDaSessao } from '../../lib/sessao-analise';
 import { getSession } from '../../lib/session';
 import '../radar/radar.css';
 import { PregoesResults } from './PregoesResults';
@@ -15,6 +16,7 @@ export const metadata = {
 
 export default async function PregoesPage() {
   const session = await getSession();
+  const escopo = escopoDaSessao(session);
   return (
     <div className="ui-page rd-page">
       <LicitacoesNav atual="/pregoes" area={session?.area} />
@@ -26,6 +28,8 @@ export default async function PregoesPage() {
         </div>
       </header>
       <PregoesResults
+        key={escopo ?? session?.id ?? 'anonimo'}
+        escopoComparacao={escopo}
         signedIn={Boolean(session)}
         nichosTravados={session?.area === 'colaborador'}
       />

@@ -48,6 +48,7 @@ export function RadarApp({
   nichosTravados = false,
   area,
   usuario = 'anonimo',
+  escopoComparacao = null,
 }: Readonly<{
   signedIn: boolean;
   canExport: boolean;
@@ -57,6 +58,7 @@ export function RadarApp({
   area?: Area | null;
   /** Identifica a conta nas listas guardadas neste navegador. */
   usuario?: string;
+  escopoComparacao?: string | null;
 }>) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -590,7 +592,8 @@ export function RadarApp({
               <Empty>Nenhum edital com esses filtros. Tire algum filtro ou amplie o prazo.</Empty>
             ) : (
               <ResultList
-                key={params.toString()}
+                key={JSON.stringify([escopoComparacao, params.toString()])}
+                escopoComparacao={escopoComparacao}
                 items={result.data}
                 signedIn={signedIn}
                 rankingParams={paramsParaRanking(efetivos, !usandoPerfil)}

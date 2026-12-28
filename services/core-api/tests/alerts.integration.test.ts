@@ -25,6 +25,7 @@ suite('Alertas: motor, frequência, e-mail, preferências e sino (PostgreSQL rea
   const adminA = randomUUID();
   const operadorA = randomUUID();
   const alunoA = randomUUID();
+  const mentorA = randomUUID();
   const ids: Record<string, string> = {};
   let ruleId = '';
   let searchId = '';
@@ -125,6 +126,7 @@ suite('Alertas: motor, frequência, e-mail, preferências e sino (PostgreSQL rea
     await insertUser(adminA, 'admin', 'Admin Alertas');
     await insertUser(operadorA, 'operador', 'Operador Alertas');
     await insertUser(alunoA, 'aluno', 'Aluno Alertas');
+    await insertUser(mentorA, 'mentor', 'Mentor Alertas');
 
     // A busca nasce antes dos editais de teste: só o que chegar depois gera aviso.
     const created = await app.inject({
@@ -186,7 +188,7 @@ suite('Alertas: motor, frequência, e-mail, preferências e sino (PostgreSQL rea
   it('só Empresa e Administração criam buscas e alertas', async () => {
     for (const [sub, role] of [
       [alunoA, 'aluno'],
-      [randomUUID(), 'mentor'],
+      [mentorA, 'mentor'],
     ] as const) {
       const denied = await app.inject({
         method: 'POST',

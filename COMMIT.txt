@@ -1,12 +1,8 @@
-feat: cotas por plano, telemetria e proteção de sessão da Hexa
+fix: reforçar isolamento e revogação de sessão no SaaS
 
-Base auditada: main 33f21be (ZIP lic-pro-main (2).zip, 802 arquivos).
-- Crédito por assinatura explicitamente configurada, preservando contratos legados.
-- Reserva e recibo idempotentes, Reader sem documento indexado não cobra.
-- Telemetria de chamadas e tokens (medidos ou estimados), sem conteúdo de conversa.
-- Rate limit distribuído Redis e expurgo de respostas cifradas vencidas.
-- Revisão de escopo de sessão no chat e diagnóstico, indicadores no painel.
-- Migration 0049 aditiva; exige validação da CI e homologação antes de publicar.
-
-Commit e push exclusivamente manuais. Não houve alteração em produção.
-Procedimento, testes, limites e rollback: docs/CREDITOS-HEXA-0049.md.
+Base: main e196ba7, migration 0049 já implantada.
+- Revalidação de conta ativa, tenant e papel no Core; proxy Hexa falha fechado.
+- Comparação e cache de busca por escopo de sessão; saída limpa caches transitórios.
+- Testes de duas empresas, revogação, papel vigente, proxy e isolamento no navegador.
+- Sem migration, dependências ou alterações comerciais; redeploy Core e Web após CI.
+Commit e push manuais. Consulte docs/TRANSFORMACAO-SAAS-2026-12-28.md.
