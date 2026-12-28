@@ -13,6 +13,7 @@ import {
   formatDate,
   useResource,
 } from '../components/ui';
+import { MonitorAlteracoes } from './MonitorAlteracoes';
 import { COLUMNS, DECISION_LABEL, STATUS_LABEL, STATUS_ORDER, dueLabel } from './pipeline-lib';
 
 export type Opportunity = {
@@ -103,6 +104,7 @@ export function OportunidadesApp() {
         </section>
       ) : null}
       {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
+      <MonitorAlteracoes />
       <Resource value={list}>
         {({ data }) => (
           <Board

@@ -1,13 +1,12 @@
-feat: radar progressivo, conferência de edital por evidências e inteligência de mercado
+feat: mesa de precificação por item, monitor de alterações e vigência da análise Hexa
 
-- separar lista e contagem das facetas, manter a API de busca integral
-- agrupar facetas com a mesma seleção, com fallback transacional para as consultas anteriores
-- reduzir chamadas repetidas de catálogos e sincronização, controlar respostas obsoletas
-- diagnosticar downloads PNCP e repetir somente falhas transitórias elegíveis
-- criar checklist operacional compartilhado com evidências, prévia e proteção contra duplicação
-- distinguir cobertura parcial e fonte indisponível em consultas de mercado
-- sem alterações de esquema, migrations, dependências ou permissões
+- calcular cenários consolidados com aritmética decimal em inteiros
+- preservar rascunho por usuário e edital, recusar restauração se a fonte mudou
+- exportar CSV protegido contra fórmulas externas
+- consultar alterações das oportunidades ativas, com escopo e limite
+- sinalizar dados posteriores à análise IA, sem gastar créditos automaticamente
+- manter simulador anterior e rotas existentes; sem migrations ou dependências novas
 
-Base: pacote Evidências e Prazos, commit 6064dd6 confirmado pelo Coolify.
-Roteiro: docs/ATUALIZACAO-RADAR-CONFERENCIA-2026-12-27.md
+Base local: pacote Radar e Conferência entregue anteriormente. O Coolify reconheceu o commit 4f1127afaa0205806264d45ea289ce37864c0c26 na main. Sem acesso direto ao GitHub para comparar arquivos adicionais.
+Roteiro: docs/ATUALIZACAO-MESA-MONITOR-2026-12-27.md
 Redeploy: licite-core-api, depois licite-web.

@@ -130,3 +130,5 @@ export type {
 } from './questionario.js';
 export * from './site.js';
 export * from './recomendacoes.js';
+
+export * from './mesa-proposta.js';

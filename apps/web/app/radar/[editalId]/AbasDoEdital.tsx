@@ -10,16 +10,25 @@ import { abaDaSecao, ABAS_DO_EDITAL, type AbaDoEdital } from './abas';
  */
 export function AbasDoEdital({
   signedIn,
+  canAnalyze = false,
   children,
-}: Readonly<{ signedIn: boolean; children: ReactNode }>) {
-  const abas = ABAS_DO_EDITAL.filter((aba) => signedIn || !aba.soComLogin);
+}: Readonly<{ signedIn: boolean; canAnalyze?: boolean; children: ReactNode }>) {
+  const abas = ABAS_DO_EDITAL.filter(
+    (aba) => (signedIn || !aba.soComLogin) && (canAnalyze || !aba.soComAnalise),
+  );
   const [ativa, setAtiva] = useState<AbaDoEdital>('geral');
 
   useEffect(() => {
     const doEndereco = () => {
       const secao = window.location.hash.replace('#', '');
       const aba = secao ? abaDaSecao(secao) : null;
-      if (aba) {
+      if (
+        aba &&
+        ABAS_DO_EDITAL.some(
+          (item) =>
+            item.id === aba && (signedIn || !item.soComLogin) && (canAnalyze || !item.soComAnalise),
+        )
+      ) {
         setAtiva(aba);
         // Abre a aba e leva até a seção pedida (ex.: #precos).
         window.requestAnimationFrame(() => document.getElementById(secao)?.scrollIntoView());
@@ -28,7 +37,7 @@ export function AbasDoEdital({
     doEndereco();
     window.addEventListener('hashchange', doEndereco);
     return () => window.removeEventListener('hashchange', doEndereco);
-  }, []);
+  }, [signedIn, canAnalyze]);
 
   const escolher = (aba: AbaDoEdital) => {
     setAtiva(aba);

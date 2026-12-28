@@ -329,6 +329,7 @@
 .rd-abas[data-aba='ia'] section.detail-card[id]:not(#analise-ia),
 .rd-abas[data-aba='documentos'] section.detail-card[id]:not(#documentacao, #documentos),
 .rd-abas[data-aba='mercado'] section.detail-card[id]:not(#precos, #concorrentes),
+.rd-abas[data-aba='precificacao'] section.detail-card[id]:not(#mesa-proposta),
 .rd-abas[data-aba='historico'] section.detail-card[id]:not(#historico, #versoes),
 .rd-abas[data-aba='perguntas'] section.detail-card[id]:not(#analise) {
   display: none;

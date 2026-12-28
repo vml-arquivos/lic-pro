@@ -146,6 +146,36 @@ suite(
       ).toBe(404);
     });
 
+    it('monitora mudanças registradas após salvar, sem expor oportunidades de outro tenant', async () => {
+      await setup.query(
+        "UPDATE editais SET titulo = 'Pregão eletrônico de teste atualizado' WHERE id = $1",
+        [editalId],
+      );
+      const response = await call('GET', '/opportunities/alteracoes?dias=7', A);
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.json().data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            oportunidade_id: oppId,
+            edital_id: editalId,
+            prioridade: 'revisar',
+            campos: expect.arrayContaining([
+              expect.objectContaining({
+                campo: 'titulo',
+                depois: 'Pregão eletrônico de teste atualizado',
+              }),
+            ]),
+          }),
+        ]),
+      );
+      expect((await call('GET', '/opportunities/alteracoes', B)).json().data).toHaveLength(0);
+      expect((await call('GET', '/opportunities/alteracoes', ALUNO)).statusCode).toBe(403);
+      expect((await call('GET', '/opportunities/alteracoes?dias=900', A)).statusCode).toBe(400);
+      await setup.query("UPDATE editais SET titulo = 'Pregão eletrônico de teste' WHERE id = $1", [
+        editalId,
+      ]);
+    });
+
     it('decidir exige decisão e motivo; registra no histórico', async () => {
       const noReason = await call('PATCH', `/opportunities/${oppId}`, A, { status: 'decidida' });
       expect(noReason.statusCode).toBe(400);

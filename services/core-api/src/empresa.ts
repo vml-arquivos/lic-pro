@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { CHECKLIST_MODELS, modelByCode, suggestModel } from './checklist-models.js';
 import { withTenant } from './db.js';
+import { resumirAlteracao } from './alteracoes-logic.js';
 import { nextSteps } from './next-steps.js';
 import {
   audit,
@@ -200,6 +201,47 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
       ),
     );
     return reply.send({ data: result.rows });
+  });
+
+  // Histórico já existente: consulta delimitada, sem modificar oportunidades ou prazos.
+  app.get('/opportunities/alteracoes', async (request, reply) => {
+    if (!guard(request, reply)) return reply;
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const { dias } = z
+      .object({ dias: z.coerce.number().int().min(1).max(90).default(30) })
+      .parse(request.query);
+    const result = await withTenant(pool, authContext(request), async (client) =>
+      client.query<{
+        evento_id: string;
+        oportunidade_id: string;
+        edital_id: string;
+        titulo: string;
+        fonte: string | null;
+        registrado_em: string;
+        ocorrido_em: string | null;
+        payload: unknown;
+      }>(
+        `SELECT ev.id AS evento_id, o.id AS oportunidade_id, e.id AS edital_id,
+                e.titulo, ev.fonte, ev.created_at AS registrado_em, ev.ocorrido_em, ev.payload
+           FROM oportunidades_salvas o
+           JOIN editais e ON e.id = o.edital_id
+           JOIN edital_eventos ev ON ev.edital_id = e.id AND ev.tenant_id = e.tenant_id
+          WHERE o.tenant_id = $1
+            AND o.status NOT IN ('arquivada','ganha','perdida')
+            AND ev.tipo = 'alteracao'
+            AND ev.created_at >= GREATEST(o.created_at, now() - ($2::int * interval '1 day'))
+          ORDER BY ev.created_at DESC, ev.id DESC, o.id DESC LIMIT 101`,
+        [request.user.tenantId, dias],
+      ),
+    );
+    return reply.send({
+      dias,
+      limitado: result.rows.length > 100,
+      data: result.rows.slice(0, 100).map(({ payload, ...evento }) => ({
+        ...evento,
+        ...resumirAlteracao(payload),
+      })),
+    });
   });
 
   app.post('/opportunities', async (request, reply) => {

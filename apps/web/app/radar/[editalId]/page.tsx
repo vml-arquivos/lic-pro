@@ -22,7 +22,7 @@ export default async function EditalDetailPage({ params }: DetailPageProps) {
           <h1>Edital</h1>
         </div>
       </header>
-      <AbasDoEdital signedIn={Boolean(session)}>
+      <AbasDoEdital signedIn={Boolean(session)} canAnalyze={canAnalyze}>
         <EditalWorkspace
           editalId={params.editalId}
           canPipeline={canPipeline}

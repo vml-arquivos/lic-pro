@@ -11,6 +11,8 @@ import './documentacao.css';
 import './ficha.css';
 import { DadosDoEdital, DocumentosDoEdital, useLeitura } from './LeituraDoEdital';
 import type { DestinoDaLeitura } from './leitura-lib';
+import { MesaProposta } from './MesaProposta';
+import { fonteMesa } from './mesa-proposta-lib';
 import { ItensDoEdital } from './ItensDoEdital';
 import './itens.css';
 import { ConcorrentesDoEdital, PrecosDoEdital } from './MercadoDoEdital';
@@ -68,6 +70,7 @@ type Documento = {
   url?: string | null;
   estado?: string | null;
   created_at: string;
+  updated_at?: string | null;
 };
 type Interacao = { favorito: boolean; descartado: boolean; nota: string | null };
 type Item = {
@@ -495,7 +498,19 @@ export function EditalWorkspace({
           </>
         ) : null}
       </section>
-      {signedIn ? <AnaliseCompleta editalId={editalId} /> : null}
+      {signedIn ? (
+        <AnaliseCompleta
+          key={`${usuario}|${editalId}`}
+          usuario={usuario}
+          editalId={editalId}
+          datasDeAtualizacao={[
+            edital.data_atualizacao,
+            edital.detalhes_coletados_em,
+            ...(detail.eventos ?? []).map((e) => e.created_at),
+            ...(detail.documentos ?? []).map((d) => d.updated_at ?? d.created_at),
+          ]}
+        />
+      ) : null}
       <section id="itens" className="detail-card">
         <div className="detail-summary">
           <div>
@@ -654,6 +669,13 @@ export function EditalWorkspace({
           </p>
         ) : null}
         <ItensDoEdital itens={detail.itens} verPrecos={signedIn} />
+        {canAnalyze && detail.itens.length > 0 ? (
+          <p>
+            <a className="ui-btn ui-btn-ghost ui-btn-small" href="#mesa-proposta">
+              Precificar itens da proposta
+            </a>
+          </p>
+        ) : null}
         {signedIn && detail.edital.fonte === 'pncp' && detail.itens.length ? (
           <ValoresFechados editalId={editalId} />
         ) : null}
@@ -845,6 +867,18 @@ export function EditalWorkspace({
         <h2>Raio-X</h2>
         <p>Fatos, itens e versões do edital.</p>
       </section>
+      {canAnalyze ? (
+        <section id="mesa-proposta" className="detail-card">
+          <h2>Mesa de precificação</h2>
+          <MesaProposta
+            key={JSON.stringify([usuario, editalId, fonteMesa(detail.itens)])}
+            usuario={usuario}
+            itens={detail.itens}
+            editalId={editalId}
+            titulo={edital.titulo}
+          />
+        </section>
+      ) : null}
       <section id="proposta" className="detail-card">
         <h2>Proposta</h2>
         <p>Use o pipeline para acompanhar a proposta.</p>

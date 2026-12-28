@@ -1,0 +1,95 @@
+.mesa {
+  display: grid;
+  gap: 14px;
+}
+.mesa > .ui-btn {
+  justify-self: start;
+}
+.mesa-muted {
+  opacity: 0.8;
+  font-size: 0.875rem;
+}
+.mesa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.mesa label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.mesa .mesa-check {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+.mesa input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--surface, transparent);
+  color: inherit;
+  font: inherit;
+}
+.mesa-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.mesa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.mesa th,
+.mesa td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--border, #cbd5e1);
+  vertical-align: top;
+}
+.mesa th {
+  white-space: nowrap;
+}
+.mesa td small {
+  display: block;
+  margin-top: 5px;
+  opacity: 0.8;
+}
+.mesa td:nth-child(2) {
+  min-width: 180px;
+  max-width: 400px;
+}
+.mesa td input:not([type='checkbox']) {
+  min-width: 100px;
+  max-width: 140px;
+}
+.mesa-premissas,
+.mesa-kpis {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.mesa-kpis > div {
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 12px;
+  padding: 14px;
+}
+.mesa-kpis strong {
+  display: block;
+  font-size: 1.2rem;
+  margin-top: 4px;
+}
+.mesa-ok {
+  font-weight: 700;
+  color: #15803d;
+}
+.mesa-atencao {
+  font-weight: 700;
+  color: #b45309;
+}
