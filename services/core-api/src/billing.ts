@@ -58,7 +58,7 @@ type Deps = {
 };
 
 const uuid = z.string().uuid();
-const LIMIT_KEYS = ['buscas_salvas'] as const;
+const PLAN_LIMIT_KEYS = ['buscas_salvas', 'hexa_chamadas_mes'] as const;
 
 const documentoField = z
   .string()
@@ -96,7 +96,7 @@ const planBody = z.object({
   preco_centavos: z.number().int().min(0).max(100_000_00),
   ciclo: z.enum(['mensal', 'anual', 'unico']),
   beneficios: z.array(z.string().trim().min(1).max(160)).max(12).default([]),
-  limites: z.record(z.enum(LIMIT_KEYS), z.number().int().min(0).max(100_000)).default({}),
+  limites: z.record(z.enum(PLAN_LIMIT_KEYS), z.number().int().min(0).max(100_000)).default({}),
   turma_nome: z.string().trim().min(2).max(120).nullable().optional(),
   ordem: z.number().int().min(0).max(1000).default(100),
   trial_dias: z.number().int().min(0).max(60).default(0),
@@ -182,6 +182,17 @@ export async function withBilling<T>(
 }
 
 function publicPlan(row: PlanRow) {
+  const creditos = row.limites.hexa_chamadas_mes;
+  const beneficio =
+    row.tipo === 'assinatura' &&
+    typeof creditos === 'number' &&
+    Number.isInteger(creditos) &&
+    creditos >= 0 &&
+    creditos <= 100_000
+      ? creditos === 0
+        ? 'Sem novas operações da Hexa'
+        : `Até ${creditos.toLocaleString('pt-BR')} operações da Hexa por mês`
+      : null;
   return {
     slug: row.slug,
     nome: row.nome,
@@ -189,7 +200,7 @@ function publicPlan(row: PlanRow) {
     tipo: row.tipo,
     preco_centavos: row.preco_centavos,
     ciclo: row.ciclo,
-    beneficios: row.beneficios,
+    beneficios: beneficio ? [...new Set([...row.beneficios, beneficio])] : row.beneficios,
     trial_dias: row.trial_dias,
   };
 }
@@ -217,7 +228,7 @@ export function sendBillingError(reply: FastifyReply, error: unknown): FastifyRe
 export async function assertPlanAllows(
   client: PoolClient,
   tenantId: string,
-  key: (typeof LIMIT_KEYS)[number],
+  key: 'buscas_salvas',
   currentCount: number,
 ): Promise<void> {
   const result = await client.query<{ status: string; limites_snapshot: Record<string, unknown> }>(
@@ -887,6 +898,32 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
   // -------------------------------------------------------------------------
   // Empresa: ver e contratar assinatura.
   // -------------------------------------------------------------------------
+  app.get('/billing/uso-hexa', async (request, reply) => {
+    if (!requireRoles(reply, request, ['admin', 'operador'])) return reply;
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const tenant = request.user.tenantId;
+    const uso = await withTenant(pool, authContext(request), async (client) => {
+      // Mesmo mês UTC da contabilização da IA. Consulta limitada ao tenant autenticado.
+      const result = await client.query(
+        `SELECT (date_trunc('month', now() AT TIME ZONE 'UTC'))::date::text AS mes,
+          coalesce(hexa_limite_plano(), (SELECT limite_chamadas_mes FROM cotas_ia WHERE tenant_id = $1)) AS limite,
+          (SELECT coalesce(sum(chamadas), 0)::text FROM uso_ia
+           WHERE tenant_id = $1 AND mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date) AS chamadas,
+          (SELECT coalesce(sum(provedor_chamadas), 0)::text FROM hexa_execucoes
+           WHERE tenant_id = $1 AND mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date) AS tentativas,
+          (SELECT coalesce(sum(provedor_respostas), 0)::text FROM hexa_execucoes
+           WHERE tenant_id = $1 AND mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date) AS respostas,
+          (SELECT coalesce(sum(respostas_medidas), 0)::text FROM hexa_execucoes
+           WHERE tenant_id = $1 AND mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date) AS medidas,
+          (SELECT coalesce(sum(tokens_entrada + tokens_saida), 0)::text FROM hexa_execucoes
+           WHERE tenant_id = $1 AND mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date) AS tokens`,
+        [tenant],
+      );
+      return result.rows[0];
+    });
+    return reply.send(uso);
+  });
+
   app.get('/billing/minha-assinatura', async (request, reply) => {
     if (!requireRoles(reply, request, ['admin', 'operador'])) return reply;
     if (!pool) return sendDatabaseUnavailable(reply);

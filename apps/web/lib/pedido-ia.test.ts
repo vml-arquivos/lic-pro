@@ -13,7 +13,8 @@ beforeEach(() => {
       removeItem: (k: string) => storage.delete(k),
     },
   });
-  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url === '/api/ana/escopo') return Response.json({ escopo: 'x' });
     keys.push(new Headers(init.headers).get('idempotency-key') ?? '');
     if (keys.length === 1) throw new Error('rede interrompida');
     return Response.json({ texto: 'ok' });
@@ -44,4 +45,29 @@ it('separa escopo, rota e conteúdo e mantém a chave de uma tentativa concorren
   await pedidoIa('/edital', 'b', 'x');
   await pedidoIa('/reader', 'a', 'x');
   expect(new Set(keys).size).toBe(4);
+});
+
+it('não entrega resposta de uma conta antiga após mudança de sessão', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    url === '/api/ana/escopo'
+      ? Response.json({ escopo: 'nova-conta' })
+      : Response.json({ texto: 'conteúdo da conta anterior' }),
+  );
+  const { pedidoIa } = await import('./pedido-ia.js');
+  const result = await pedidoIa('/chat', 'pergunta', 'x');
+  expect(result.resposta.status).toBe(409);
+  expect(await result.resposta.json()).toEqual({ error: 'session_changed' });
+  expect(result.aviso).toContain('Recarregue');
+});
+
+it('mantém a chave quando a verificação de sessão falha temporariamente', async () => {
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url === '/api/ana/escopo') return new Response(null, { status: 503 });
+    keys.push(new Headers(init.headers).get('idempotency-key') ?? '');
+    return Response.json({ texto: 'ok' });
+  });
+  const { pedidoIa } = await import('./pedido-ia.js');
+  expect((await pedidoIa('/chat', 'pergunta', 'x')).resposta.status).toBe(503);
+  expect((await pedidoIa('/chat', 'pergunta', 'x')).resposta.status).toBe(503);
+  expect(keys[0]).toBe(keys[1]);
 });

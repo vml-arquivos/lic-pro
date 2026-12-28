@@ -140,17 +140,32 @@ const ERRO_RELATORIO: Record<number, string> = {
   503: 'A IA está indisponível agora. Tente de novo em alguns minutos.',
 };
 
-function RelatorioIa() {
+function RelatorioIa({ escopo }: Readonly<{ escopo: string | null }>) {
   const [texto, setTexto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   async function gerar() {
+    if (!escopo) {
+      setErro('Não foi possível confirmar a sessão. Recarregue a página.');
+      return;
+    }
     setBusy(true);
     setErro(null);
     try {
-      const { resposta: response, concluir, aviso } = await pedidoIa('/api/ana/diagnostico');
+      const {
+        resposta: response,
+        concluir,
+        aviso,
+      } = await pedidoIa('/api/ana/diagnostico', '', escopo);
       if (!response.ok) {
+        if (response.status === 409) {
+          const data = (await response
+            .clone()
+            .json()
+            .catch(() => ({}))) as { error?: string };
+          if (data.error === 'session_changed') setTexto(null);
+        }
         setErro(
           aviso ?? ERRO_RELATORIO[response.status] ?? 'Não foi possível gerar o relatório agora.',
         );
@@ -186,7 +201,7 @@ function RelatorioIa() {
   );
 }
 
-export function PerfilEmpresa() {
+export function PerfilEmpresa({ escopo }: Readonly<{ escopo: string | null }>) {
   const [data] = useResource<{ questoes: readonly Questao[]; perfil: Perfil }>(
     '/me/perfil-empresa',
   );
@@ -209,7 +224,7 @@ export function PerfilEmpresa() {
             inicial={info.perfil?.respostas ?? {}}
             {...(info.perfil?.atualizado_em ? { atualizadoEm: info.perfil.atualizado_em } : {})}
           />
-          {info.perfil ? <RelatorioIa /> : null}
+          {info.perfil ? <RelatorioIa escopo={escopo} /> : null}
         </>
       )}
     </Resource>

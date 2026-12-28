@@ -565,6 +565,14 @@ suite('áreas, plataforma e convites (PostgreSQL real)', () => {
       curso: { turmas_ativas: expect.any(Number) },
       editais: { total: expect.any(Number) },
     });
+    const hexa = await get('/platform/hexa/uso', t);
+    expect(hexa.statusCode).toBe(200);
+    expect(hexa.json()).toMatchObject({
+      execucoes: expect.any(Number),
+      creditos: expect.any(Number),
+      tokens: expect.any(String),
+    });
+    expect((await get('/platform/hexa/uso', token(adminB, clientB, 'admin'))).statusCode).toBe(403);
     for (const url of ['/platform/students', '/platform/mentors', '/platform/classes']) {
       expect((await get(url, t)).statusCode, url).toBe(200);
     }

@@ -7,7 +7,7 @@ import time
 from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from threading import RLock
 from typing import Protocol
 
@@ -46,22 +46,30 @@ class RateLimiter:
         self.limits = limits
         self.clock = clock
         self.events: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = RLock()
 
     def check(self, tenant_id: str, user_id: str) -> None:
-        self._check_key(f"tenant:{tenant_id}", self.limits.per_tenant_minute, "tenant_rate_limit")
-        self._check_key(f"user:{user_id}", self.limits.per_user_minute, "user_rate_limit")
+        with self._lock:
+            now = self.clock()
+            keys = (
+                (f"tenant:{tenant_id}", self.limits.per_tenant_minute, "tenant_rate_limit"),
+                (f"user:{tenant_id}:{user_id}", self.limits.per_user_minute, "user_rate_limit"),
+            )
+            for key, limit, code in keys:
+                self._check_key(key, limit, code, now)
+            for key, _, _ in keys:
+                self.events[key].append(now)
 
     def reset(self) -> None:
-        self.events.clear()
+        with self._lock:
+            self.events.clear()
 
-    def _check_key(self, key: str, limit: int, code: str) -> None:
-        now = self.clock()
+    def _check_key(self, key: str, limit: int, code: str, now: float) -> None:
         window = self.events[key]
         while window and now - window[0] >= 60:
             window.popleft()
         if len(window) >= limit:
             raise LimitExceeded(code)
-        window.append(now)
 
 
 class UsageStore(Protocol):
@@ -77,7 +85,7 @@ class InMemoryUsageStore:
         self._totals: dict[tuple[str, date], tuple[int, int]] = {}
 
     def consume(self, tenant_id: str, user_id: str, input_tokens: int, output_tokens: int) -> None:
-        self.record(tenant_id, user_id, date.today().replace(day=1), input_tokens, output_tokens)
+        self.record(tenant_id, user_id, datetime.now(UTC).date().replace(day=1), input_tokens, output_tokens)
 
     def check(self, tenant_id: str, month: date, requested: int, amount: int) -> None:
         with self._lock:

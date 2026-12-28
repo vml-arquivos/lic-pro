@@ -7,6 +7,16 @@ import type { PublicPlan } from '../../lib/public-plans';
 import { CouponField } from '../components/CouponField';
 import { Alert, Badge, Empty, Panel, Resource, formatDate, useResource } from '../components/ui';
 
+type UsoHexa = {
+  mes: string;
+  limite: number | null;
+  chamadas: string;
+  tentativas: string;
+  respostas: string;
+  medidas: string;
+  tokens: string;
+};
+
 type Minha = {
   vendas_ativas: boolean;
   /** Campos novos: podem faltar se a API ainda for a versão anterior. */
@@ -43,6 +53,7 @@ function daysLeft(value: string | null): number | null {
 
 export function AssinaturaPanel() {
   const [data, reload] = useResource<Minha>('/billing/minha-assinatura');
+  const [uso] = useResource<UsoHexa>('/billing/uso-hexa');
   const [selected, setSelected] = useState<string | null>(null);
   const [documento, setDocumento] = useState('');
   const [cupom, setCupom] = useState('');
@@ -187,6 +198,35 @@ export function AssinaturaPanel() {
                 ) : null}
               </Panel>
             ) : null}
+
+            <Panel title="Uso da Hexa" meta="Cota compartilhada pela empresa">
+              <Resource value={uso}>
+                {(dados) => (
+                  <div className="ui-kpis">
+                    <article className="ui-kpi">
+                      <span>Créditos consumidos no mês</span>
+                      <strong>{Number(dados.chamadas).toLocaleString('pt-BR')}</strong>
+                      <small>
+                        {dados.limite === null
+                          ? 'Limite ainda não registrado'
+                          : `Limite: ${dados.limite.toLocaleString('pt-BR')}`}
+                      </small>
+                    </article>
+                    <article className="ui-kpi">
+                      <span>Saldo de créditos</span>
+                      <strong>
+                        {dados.limite === null
+                          ? '—'
+                          : Math.max(0, dados.limite - Number(dados.chamadas)).toLocaleString(
+                              'pt-BR',
+                            )}
+                      </strong>
+                      <small>Não inclui reservas em andamento nem limites técnicos</small>
+                    </article>
+                  </div>
+                )}
+              </Resource>
+            </Panel>
 
             {info.pagamento_pendente ? (
               <Panel title="Pagamento pendente">

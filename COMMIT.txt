@@ -1,10 +1,12 @@
-fix: reservar e confirmar créditos da Hexa com idempotência por operação
+feat: cotas por plano, telemetria e proteção de sessão da Hexa
 
-Base de referência: f055b740e9134768f8a61d241728140fdc897614
-- Separar reservas de uso confirmado, com liberação em falhas e limite consolidado.
-- Reaproveitar a resposta da mesma operação e sessão sem nova geração.
-- Propagar Idempotency-Key no chat, edital, diagnóstico e Reader.
-- Incluir migration 0048, verificação de inicialização e testes de concorrência.
+Base auditada: main 33f21be (ZIP lic-pro-main (2).zip, 802 arquivos).
+- Crédito por assinatura explicitamente configurada, preservando contratos legados.
+- Reserva e recibo idempotentes, Reader sem documento indexado não cobra.
+- Telemetria de chamadas e tokens (medidos ou estimados), sem conteúdo de conversa.
+- Rate limit distribuído Redis e expurgo de respostas cifradas vencidas.
+- Revisão de escopo de sessão no chat e diagnóstico, indicadores no painel.
+- Migration 0049 aditiva; exige validação da CI e homologação antes de publicar.
 
-Commit e push manuais pelo proprietário. Antes do deploy, verificar CI e homologação.
-Ordem e rollback em docs/CREDITOS-HEXA-0048.md. A nova IA exige a migration 0048.
+Commit e push exclusivamente manuais. Não houve alteração em produção.
+Procedimento, testes, limites e rollback: docs/CREDITOS-HEXA-0049.md.

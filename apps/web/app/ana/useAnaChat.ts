@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { pedidoIa } from '../../lib/pedido-ia';
+import { conferirEscopo, pedidoIa } from '../../lib/pedido-ia';
 import { api } from '../../lib/api';
 import { avisarEstadoAna } from './estado';
 
@@ -29,20 +29,20 @@ export type AnaContexto = {
 };
 
 /** Busca o resumo do Hexa uma vez; sem ele o Hexa continua funcionando com as sugestões padrão. */
-export function useAnaContexto(ativo: boolean): AnaContexto | null {
+export function useAnaContexto(ativo: boolean, escopo: string | null): AnaContexto | null {
   const [contexto, setContexto] = useState<AnaContexto | null>(null);
   useEffect(() => {
-    if (!ativo || contexto) return;
+    if (!ativo || contexto || !escopo) return;
     let vivo = true;
-    void api<AnaContexto>('/ana/contexto')
-      .then((dados) => {
-        if (vivo) setContexto(dados);
+    void api<AnaContexto>('/ana/contexto', { headers: { 'x-escopo-analise': escopo } })
+      .then(async (dados) => {
+        if (vivo && (await conferirEscopo(escopo)) === 'ok' && vivo) setContexto(dados);
       })
       .catch(() => undefined);
     return () => {
       vivo = false;
     };
-  }, [ativo, contexto]);
+  }, [ativo, contexto, escopo]);
   return contexto;
 }
 
@@ -55,7 +55,7 @@ export function assistantMessage(text: string): ChatMessage {
 }
 
 /** Conversa com o Hexa pelo servidor web (o endereço do serviço de IA não vai para o navegador). */
-export function useAnaChat(greeting: string) {
+export function useAnaChat(greeting: string, escopo: string | null) {
   const [message, setMessage] = useState('');
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [messages, setMessages] = useState<ChatMessage[]>([assistantMessage(greeting)]);
@@ -64,6 +64,13 @@ export function useAnaChat(greeting: string) {
   async function askAna(questionOverride?: string) {
     const question = (questionOverride ?? message).trim();
     if (!question || loading) return;
+    if (!escopo) {
+      setMessages((current) => [
+        ...current,
+        assistantMessage('Não foi possível confirmar a sessão. Recarregue a página.'),
+      ]);
+      return;
+    }
     setLoading(true);
     setMessage('');
     avisarEstadoAna('pensando');
@@ -81,6 +88,7 @@ export function useAnaChat(greeting: string) {
           conversa_id: conversationId,
           pagina: window.location.pathname,
         }),
+        escopo,
       );
       if (response.status === 401) {
         setMessages((current) => [
@@ -91,6 +99,12 @@ export function useAnaChat(greeting: string) {
       }
       if (!response.ok) {
         const payload = (await response.json().catch(() => ({}))) as { detail?: string };
+        const reason = (payload as { detail?: string; error?: string }).error;
+        if (reason === 'session_changed') {
+          setConversationId(undefined);
+          setMessages([assistantMessage(aviso ?? 'Sua sessão mudou. Recarregue a página.')]);
+          return;
+        }
         const text =
           payload.detail === 'llm_unavailable'
             ? 'Estou com um probleminha para responder agora. Tente de novo daqui a pouco.'

@@ -1,4 +1,5 @@
 import { requireArea } from '../../lib/session';
+import { escopoDaSessao } from '../../lib/sessao-analise';
 import { PageHeader } from '../components/ui';
 import { PerfilEmpresa } from './PerfilEmpresa';
 
@@ -10,11 +11,11 @@ export const metadata = {
 };
 
 export default async function PerfilEmpresaPage() {
-  await requireArea('empresa');
+  const escopo = escopoDaSessao(await requireArea('empresa'));
   return (
     <main className="ui-page">
       <PageHeader eyebrow="Minha empresa" title="Perfil e diagnóstico" />
-      <PerfilEmpresa />
+      <PerfilEmpresa key={escopo ?? 'sem-escopo'} escopo={escopo} />
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { PANEL_COPY, requiresSession } from '@licitecomigo/shared';
 import { panelUrl, type Area } from '@licitecomigo/shared';
 import { configuredPanels, currentPanel } from '../lib/panel';
 import { getSessionResult } from '../lib/session';
+import { escopoDaSessao } from '../lib/sessao-analise';
 import { AnaWidget } from './ana/AnaWidget';
 import { AppShell } from './AppShell';
 import { WrongPanel } from './WrongPanel';
@@ -95,6 +96,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     redirect(`/login?next=${encodeURIComponent(pathname)}`);
   }
   const session = result.status === 'ok' ? result.session : null;
+  const escopo = escopoDaSessao(session);
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
@@ -106,7 +108,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
         </AppShell>
         <ProtecaoDeCodigo />
-        {session ? <AnaWidget /> : null}
+        {session ? <AnaWidget key={escopo ?? session.id} escopo={escopo} /> : null}
         {session ? <SincronizarAoAcessar /> : null}
         <InstalarApp />
         <RolagemLateral />

@@ -13,7 +13,8 @@ from psycopg.conninfo import make_conninfo
 
 from src.auth import AuthContext
 from src.limits import LimitExceeded, ServiceLimits
-from src.operations import Conflict, Operation, execute
+from src.operations import Conflict, Generation, Operation, execute
+from src.telemetry import provider_attempt, provider_response
 from src.usage import PostgresUsageStore
 
 
@@ -56,6 +57,15 @@ def test_postgres_shared_monthly_quota() -> None:
                         tentativa uuid, mes date, entrada int, saida int, estado text,
                         validade timestamptz, resposta bytea, atualizado_em timestamptz default now(),
                         PRIMARY KEY (tenant_id,usuario_id,chave)
+                    )
+                """)
+                db.execute("CREATE FUNCTION hexa_limite_plano() RETURNS INTEGER LANGUAGE sql AS 'SELECT NULL::integer'")
+                db.execute("""
+                    CREATE TABLE hexa_execucoes (
+                        tenant_id uuid, usuario_id uuid, operacao uuid, tentativa uuid, mes date, recurso text,
+                        confirmada boolean, cobrada boolean, provedor_chamadas int, provedor_respostas int,
+                        respostas_medidas int, tokens_entrada bigint, tokens_saida bigint,
+                        PRIMARY KEY (tenant_id, usuario_id, tentativa)
                     )
                 """)
             with ThreadPoolExecutor(max_workers=6) as pool:
@@ -122,3 +132,79 @@ def _check_retries(dsn: str) -> None:
         store.finish(op, b"atrasado")
     store.finish(newer, b"valido")
     assert store.reserve(newer) == b"valido"
+
+
+@pytest.mark.parametrize("role", ["licite_ai", "licite_core"])
+def test_real_migration_plan_charge_and_rls(role: str) -> None:
+    """CI usa as migrations reais e a role de IA sem bypass RLS."""
+    url = os.getenv("LICITAI_TEST_POSTGRES")
+    if not url:
+        pytest.skip("Requer PostgreSQL descartável de testes")
+    tenant, user, other, other_user, plan = (uuid4() for _ in range(5))
+    with connect(url) as admin:
+        for t, u in [(tenant, user), (other, other_user)]:
+            admin.execute("INSERT INTO tenants (id,nome,slug) VALUES (%s,'CI',%s)", (t, str(t)))
+            admin.execute(
+                "INSERT INTO usuarios (id,tenant_id,email,nome,papel) VALUES (%s,%s,%s,'CI','admin')",
+                (u, t, f"{u}@example.test"),
+            )
+        admin.execute(
+            "INSERT INTO planos (id,slug,nome,descricao,ativo) VALUES (%s,%s,'CI','CI',false)", (plan, str(plan))
+        )
+        for t, quota in [(tenant, '{"hexa_chamadas_mes":1}'), (other, '{}')]:
+            admin.execute(
+                "INSERT INTO assinaturas (tenant_id,plano_id,status,limites_snapshot) VALUES (%s,%s,'ativa',%s)",
+                (t, plan, quota),
+            )
+    dsn = make_conninfo(url, options=f"-crole={role}")
+    store = PostgresUsageStore(dsn, ServiceLimits(default_monthly_calls=3))
+    store.check_schema()
+    auth = AuthContext(str(user), str(tenant), "admin", token="teste")
+    free_key = uuid4()
+    assert execute(store, auth, free_key, "reader", {}, "oi", lambda: Generation({"resumo": "sem texto"}, False))
+    assert execute(store, auth, free_key, "reader", {}, "oi", lambda: pytest.fail("replay")) == {"resumo": "sem texto"}
+
+    def generate():
+        provider_attempt()
+        provider_response({}, {"usage": {"prompt_tokens": 9, "completion_tokens": 4}})
+        return {"texto": "ok"}
+
+    key = uuid4()
+    assert execute(store, auth, key, "chat", {}, "oi", generate) == {"texto": "ok"}
+    with pytest.raises(LimitExceeded, match="monthly_call_quota_exceeded"):
+        execute(store, auth, uuid4(), "chat", {}, "oi", generate)
+    assert execute(store, auth, key, "chat", {}, "oi", lambda: pytest.fail("replay")) == {"texto": "ok"}
+    with connect(dsn) as ai:
+        ai.execute("SELECT set_config('app.tenant_id', %s, true)", (str(other),))
+        assert ai.execute("SELECT hexa_limite_plano()").fetchone() == (None,)
+        assert ai.execute("SELECT count(*) FROM hexa_execucoes WHERE tenant_id=%s", (tenant,)).fetchone() == (0,)
+    with connect(dsn) as ai:
+        ai.execute("SELECT set_config('app.tenant_id', %s, true)", (str(tenant),))
+        assert ai.execute("SELECT hexa_limite_plano()").fetchone() == (1,)
+        assert ai.execute(
+            "SELECT count(*),sum(cobrada::int),sum(tokens_entrada),sum(tokens_saida) FROM hexa_execucoes"
+        ).fetchone() == (2, 1, 9, 4)
+    with connect(url) as admin:
+        admin.execute("UPDATE assinaturas SET status='cancelada' WHERE tenant_id=%s", (tenant,))
+        admin.execute("UPDATE operacoes_ia SET validade=now()-interval '1 minute' WHERE chave=%s", (free_key,))
+    with pytest.raises(LimitExceeded, match="plan_ai_unavailable"):
+        execute(store, auth, uuid4(), "chat", {}, "oi", generate)
+    store.cleanup_expired()
+    with connect(url) as admin:
+        assert admin.execute("SELECT resposta,estado FROM operacoes_ia WHERE chave=%s", (free_key,)).fetchone() == (
+            None, "confirmada"
+        )
+        assert admin.execute(
+            "SELECT resposta IS NOT NULL FROM operacoes_ia WHERE chave=%s", (key,)
+        ).fetchone() == (True,)
+    with pytest.raises(Conflict, match="replay_expired"):
+        execute(store, auth, free_key, "reader", {}, "oi", lambda: pytest.fail("expired"))
+    with connect(url) as admin:
+        admin.execute(
+            "UPDATE assinaturas SET status='trial',fim_em=now()-interval '1 day' WHERE tenant_id=%s", (tenant,)
+        )
+    with pytest.raises(LimitExceeded, match="plan_ai_unavailable"):
+        execute(store, auth, uuid4(), "chat", {}, "oi", generate)
+    # O contrato sem configuração continua com a cota técnica existente.
+    legacy_auth = AuthContext(str(other_user), str(other), "admin", token="teste")
+    assert execute(store, legacy_auth, uuid4(), "chat", {}, "oi", generate) == {"texto": "ok"}

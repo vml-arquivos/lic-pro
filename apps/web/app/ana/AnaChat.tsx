@@ -7,9 +7,9 @@ import { AnaResumo } from './AnaResumo';
 import { SAUDACAO_ANA, useAnaChat, useAnaContexto } from './useAnaChat';
 
 /** Caixa de conversa aberta na página do Hexa: histórico e campo de pergunta livre. */
-export function AnaChat() {
-  const { message, setMessage, messages, loading, askAna } = useAnaChat(SAUDACAO_ANA);
-  const contexto = useAnaContexto(true);
+export function AnaChat({ escopo }: Readonly<{ escopo: string | null }>) {
+  const { message, setMessage, messages, loading, askAna } = useAnaChat(SAUDACAO_ANA, escopo);
+  const contexto = useAnaContexto(true, escopo);
   const pathname = usePathname();
   const end = useRef<HTMLDivElement>(null);
 

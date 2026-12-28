@@ -165,3 +165,11 @@ Cria `operacoes_ia` com RLS obrigatório por tenant e concessões a `licite_ai` 
 O consumo confirmado continua em `uso_ia`. O registro de operação preserva a chave contra
 repetições e a resposta cifrada tem janela de recuperação limitada. Aplicar antes de atualizar
 a IA. Em reversão, manter a tabela e seus dados. Ver `docs/CREDITOS-HEXA-0048.md`.
+
+## 0049 — planos da Hexa, telemetria e retenção
+
+Acrescenta a cota comercial opcional `hexa_chamadas_mes` ao snapshot da assinatura (sem
+reescrever os contratos), a tabela `hexa_execucoes` com RLS obrigatório, métricas de operação e
+provedor, e uma função restrita para limpar respostas cifradas vencidas. Mantém os recibos e
+`uso_ia`, o limite técnico de tokens e as permissões compatíveis com a 0046. Aplicar antes de
+atualizar o Core, a IA ou a Web. Ver `docs/CREDITOS-HEXA-0049.md`.

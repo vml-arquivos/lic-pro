@@ -11,6 +11,7 @@ from typing import Any, Protocol
 
 from .ingestion import DeterministicEmbeddingProvider, EmbeddingProvider
 from .models import DocumentChunk
+from .telemetry import provider_attempt, provider_response
 
 # Limite de resposta do modelo. Modelos com raciocínio (como o Gemini 3) contam o raciocínio
 # nesse limite; com pouco espaço, pareceres e documentos longos saíam cortados.
@@ -159,7 +160,9 @@ class OpenAICompatibleProvider:
             payload["max_completion_tokens"] = MAX_SAIDA_AGENTE
         else:
             payload["max_tokens"] = MAX_SAIDA_AGENTE
+        provider_attempt()
         result = _post_json(f"{self.base_url}/chat/completions", self.api_key, payload, self.timeout_seconds)
+        provider_response(payload, result)
         try:
             message = result["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as error:
@@ -176,12 +179,14 @@ class OpenAICompatibleProvider:
             payload["max_completion_tokens"] = MAX_SAIDA_TEXTO
         else:
             payload["max_tokens"] = MAX_SAIDA_TEXTO
+        provider_attempt()
         result = _post_json(
             f"{self.base_url}/chat/completions",
             self.api_key,
             payload,
             self.timeout_seconds,
         )
+        provider_response(payload, result)
         try:
             content = result["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as error:

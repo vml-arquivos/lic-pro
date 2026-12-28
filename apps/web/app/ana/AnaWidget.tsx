@@ -10,15 +10,15 @@ import { SAUDACAO_ANA, useAnaChat, useAnaContexto } from './useAnaChat';
 
 type Modo = 'canto' | 'centro';
 
-export function AnaWidget() {
+export function AnaWidget({ escopo }: Readonly<{ escopo: string | null }>) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [modo, setModo] = useState<Modo>('canto');
   const campo = useRef<HTMLInputElement>(null);
   const fim = useRef<HTMLDivElement>(null);
-  const { message, setMessage, messages, loading, askAna } = useAnaChat(SAUDACAO_ANA);
+  const { message, setMessage, messages, loading, askAna } = useAnaChat(SAUDACAO_ANA, escopo);
 
-  const contexto = useAnaContexto(open);
+  const contexto = useAnaContexto(open, escopo);
 
   // O centro da rede (início de cada painel) pede para abrir a conversa no meio da tela.
   useEffect(() => {

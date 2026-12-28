@@ -128,6 +128,29 @@ export function registerPlatformRoutes(app: FastifyInstance, { pool, config }: D
       }
     });
 
+    // Métricas globais incluem todos os módulos; a regra de escopo nega acesso restrito.
+    platform.get('/platform/hexa/uso', async (request) =>
+      withPlatform(
+        pool!,
+        request,
+        'platform.hexa.usage.read',
+        async (client) =>
+          (
+            await client.query(
+              `SELECT count(*)::int AS execucoes,
+              count(*) FILTER (WHERE cobrada)::int AS creditos,
+              count(*) FILTER (WHERE NOT confirmada)::int AS falhas,
+              coalesce(sum(provedor_chamadas), 0)::text AS chamadas,
+              coalesce(sum(provedor_respostas), 0)::text AS respostas,
+              coalesce(sum(respostas_medidas), 0)::text AS medidas,
+              coalesce(sum(tokens_entrada + tokens_saida), 0)::text AS tokens
+              FROM hexa_execucoes
+              WHERE mes = (date_trunc('month', now() AT TIME ZONE 'UTC'))::date`,
+            )
+          ).rows[0],
+      ),
+    );
+
     platform.get('/platform/overview', async (request) => {
       const tenantId = request.user.tenantId;
       // `modulo` limita contas e leads ao módulo (curso ou profissional); sem ele, vale tudo.

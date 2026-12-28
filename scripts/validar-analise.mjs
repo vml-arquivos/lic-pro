@@ -46,6 +46,7 @@ test('ignora dados ambíguos e preserva os registros antigos', () => {
 test('uma chamada simultânea na aba e reutilização sem novo POST', async () => {
   let chamadas = 0;
   globalThis.fetch = async (url, init) => {
+    if (url === '/api/ana/escopo') return Response.json({ escopo: a });
     chamadas++;
     assert.equal(url, '/api/ana/analise-edital');
     assert.equal(init.headers['x-escopo-analise'], a);
@@ -76,19 +77,22 @@ test('recusa cópia de outro escopo, JSON quebrado e datas inválidas', () => {
 test('erro não substitui parecer nem bloqueia uma nova tentativa explícita', async () => {
   globalThis.fetch = async () => new Response(null, { status: 409 });
   assert.equal((await solicitarAnalise(a, 'x')).status, 409);
-  globalThis.fetch = async () => Response.json({ texto: ' ' });
+  globalThis.fetch = async (url) =>
+    url === '/api/ana/escopo' ? Response.json({ escopo: a }) : Response.json({ texto: ' ' });
   assert.equal((await solicitarAnalise(a, 'x')).ok, false);
   globalThis.fetch = async () => Promise.reject(new Error('offline'));
   await assert.rejects(solicitarAnalise(a, 'x'));
   assert.equal(lerGuardada(a, 'x').texto, 'parecer');
-  globalThis.fetch = async () => Response.json({ texto: 'novo' });
+  globalThis.fetch = async (url) =>
+    url === '/api/ana/escopo' ? Response.json({ escopo: a }) : Response.json({ texto: 'novo' });
   await solicitarAnalise(a, 'x');
   assert.equal(lerGuardada(a, 'x').texto, 'novo');
 });
 
 test('armazenamento indisponível mantém resposta só na tela', async () => {
   delete globalThis.window;
-  globalThis.fetch = async () => Response.json({ texto: 'novo' });
+  globalThis.fetch = async (url) =>
+    url === '/api/ana/escopo' ? Response.json({ escopo: a }) : Response.json({ texto: 'novo' });
   assert.equal(lerGuardada(a, 'x'), null);
   assert.equal((await solicitarAnalise(a, 'x')).analise.texto, 'novo');
 });

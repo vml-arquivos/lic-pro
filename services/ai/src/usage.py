@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -10,6 +10,7 @@ from psycopg import Connection, connect
 
 from .limits import LimitExceeded, ServiceLimits, UsageStore
 from .operations import LEASE, REPLAY, Conflict, Operation
+from .telemetry import ProviderUsage
 
 
 class PostgresUsageStore(UsageStore):
@@ -27,8 +28,22 @@ class PostgresUsageStore(UsageStore):
                        AND has_table_privilege(oid, 'UPDATE')
                      FROM pg_class WHERE oid = to_regclass('operacoes_ia')"""
             ).fetchone()
-            if not row or not row[0]:
-                raise RuntimeError("Verifique a migration 0048 e as permissões do serviço de IA.")
+            telemetry = db.execute(
+                """SELECT relrowsecurity AND relforcerowsecurity
+                       AND has_table_privilege(oid, 'INSERT')
+                     FROM pg_class WHERE oid = to_regclass('hexa_execucoes')"""
+            ).fetchone()
+            function = db.execute(
+                """SELECT has_function_privilege(to_regprocedure('hexa_limite_plano()'), 'EXECUTE')
+                     AND has_function_privilege(to_regprocedure('hexa_limpar_respostas_expiradas()'), 'EXECUTE')"""
+            ).fetchone()
+            if not row or not row[0] or not telemetry or not telemetry[0] or not function or not function[0]:
+                raise RuntimeError("Verifique as migrations 0048/0049 e as permissões do serviço de IA.")
+
+    def cleanup_expired(self) -> None:
+        with connect(self.database_url, connect_timeout=5) as db:
+            db.execute("SET LOCAL statement_timeout = '15s'")
+            db.execute("SELECT hexa_limpar_respostas_expiradas()")
 
     @contextmanager
     def _locked(self, op: Operation) -> Iterator[tuple[Connection[Any], int, int]]:
@@ -56,7 +71,8 @@ class PostgresUsageStore(UsageStore):
 
     def consume(self, tenant_id: str, user_id: str, input_tokens: int, output_tokens: int) -> None:
         op = Operation(
-            tenant_id, user_id, uuid4(), "direct", "", uuid4(), date.today().replace(day=1), input_tokens, output_tokens
+            tenant_id, user_id, uuid4(), "direct", "", uuid4(),
+            datetime.now(UTC).date().replace(day=1), input_tokens, output_tokens
         )
         self.reserve(op)
         self.finish(op, b"")
@@ -78,6 +94,14 @@ class PostgresUsageStore(UsageStore):
                     return bytes(data)
                 if state == "reservada" and valid:
                     raise Conflict("operation_in_progress")
+
+            # O limite comercial explícito substitui o de chamadas (não o limite técnico de tokens).
+            # Replays confirmados acima continuam acessíveis sem consumo adicional.
+            plan = db.execute("SELECT hexa_limite_plano()").fetchone()
+            if plan and plan[0] is not None:
+                max_calls = int(plan[0])
+                if max_calls == 0:
+                    raise LimitExceeded("plan_ai_unavailable")
 
             # Reservas vencidas deixam de contar mesmo após queda do processo.
             totals = db.execute(
@@ -113,7 +137,9 @@ class PostgresUsageStore(UsageStore):
             )
             return None
 
-    def finish(self, op: Operation, result: bytes | None) -> None:
+    def finish(
+        self, op: Operation, result: bytes | None, *, charge: bool = True, metrics: ProviderUsage | None = None
+    ) -> None:
         with self._locked(op) as (db, _, _):
             # Somente o dono da tentativa vigente pode liquidar a reserva.
             row = db.execute(
@@ -126,7 +152,16 @@ class PostgresUsageStore(UsageStore):
             ).fetchone()
             if not row:
                 raise Conflict("reservation_expired")
-            if result is None:
+            meter = metrics or ProviderUsage()
+            db.execute(
+                """INSERT INTO hexa_execucoes
+                     (tenant_id,usuario_id,operacao,tentativa,mes,recurso,confirmada,cobrada,
+                      provedor_chamadas,provedor_respostas,respostas_medidas,tokens_entrada,tokens_saida)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (*op.identity, op.attempt, op.month, op.route, result is not None, result is not None and charge,
+                 meter.calls, meter.responses, meter.measured, meter.inputs, meter.outputs),
+            )
+            if result is None or not charge:
                 return
             db.execute(
                 """INSERT INTO uso_ia (tenant_id,usuario_id,mes,chamadas,tokens_entrada,tokens_saida)

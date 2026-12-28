@@ -111,6 +111,7 @@ function PlanForm({
   );
   const [beneficios, setBeneficios] = useState(plan.beneficios.join('\n'));
   const [buscas, setBuscas] = useState(String(plan.limites.buscas_salvas ?? ''));
+  const [hexa, setHexa] = useState(String(plan.limites.hexa_chamadas_mes ?? ''));
   const [trial, setTrial] = useState(String(plan.trial_dias ?? 0));
   const [ativo, setAtivo] = useState(plan.ativo);
   const [busy, setBusy] = useState(false);
@@ -125,6 +126,7 @@ function PlanForm({
         throw new Error('Informe um preço válido, como 197,00.');
       const limites: Record<string, number> = {};
       if (plan.tipo === 'assinatura' && buscas.trim()) limites.buscas_salvas = Number(buscas);
+      if (plan.tipo === 'assinatura' && hexa.trim()) limites.hexa_chamadas_mes = Number(hexa);
       await send('PUT', '/admin/planos', {
         slug: plan.slug,
         nome,
@@ -196,6 +198,21 @@ function PlanForm({
               onChange={(e) => setBuscas(e.target.value.replace(/\D/g, ''))}
               placeholder="Sem limite se vazio"
             />
+          </label>
+        ) : null}
+        {plan.tipo === 'assinatura' ? (
+          <label>
+            Operações Hexa por mês (por empresa)
+            <input
+              inputMode="numeric"
+              value={hexa}
+              onChange={(e) => setHexa(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Vazio: cota existente; 0: sem operações"
+            />
+            <small>
+              Vale para novas assinaturas e snapshots renovados. Não altera contratos já
+              registrados.
+            </small>
           </label>
         ) : null}
         {plan.tipo === 'assinatura' ? (

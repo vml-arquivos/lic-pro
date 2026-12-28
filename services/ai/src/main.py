@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 from collections.abc import AsyncIterator, Callable, Iterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Annotated, Any
 from uuid import UUID
@@ -23,7 +24,7 @@ from .dependencies import check_dependencies
 from .ingestion import chunk_pages, embed_chunks, extract_pdf_pages
 from .limits import InMemoryUsageStore, LimitExceeded, RateLimiter, ServiceLimits
 from .models import AnaChatRequest, ReaderAnalyzeRequest, ReaderResult
-from .operations import Conflict, Ledger, MemoryLedger, execute
+from .operations import Conflict, Generation, Ledger, MemoryLedger, execute
 from .postgres import (
     PostgresAnalysisStore,
     PostgresChunkStore,
@@ -31,6 +32,7 @@ from .postgres import (
     PostgresToolCallAuditor,
 )
 from .providers import LLMProviderError, build_embedding_provider, build_llm_provider
+from .rate import RateUnavailable, RedisRateLimiter
 from .reader import InMemoryAnalysisStore, InMemoryChunkStore, ReaderAgent
 from .usage import PostgresUsageStore
 
@@ -58,7 +60,8 @@ def health() -> ServiceHealth:
 
 
 limits = ServiceLimits.from_env()
-rate_limiter = RateLimiter(limits)
+redis_url = os.getenv("REDIS_URL")
+rate_limiter = RedisRateLimiter(limits, redis_url) if redis_url else RateLimiter(limits)
 database_url = os.getenv("DATABASE_URL")
 chunks = PostgresChunkStore(database_url) if database_url else InMemoryChunkStore()
 analyses = PostgresAnalysisStore(database_url) if database_url else InMemoryAnalysisStore()
@@ -78,11 +81,28 @@ ledger: Ledger = PostgresUsageStore(database_url, limits) if database_url else M
 OperationKey = Annotated[UUID | None, Header(alias="Idempotency-Key")]
 
 
+async def cleanup_loop(store: PostgresUsageStore) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(store.cleanup_expired)
+        except DatabaseError:
+            logging.getLogger(__name__).warning("hexa_cleanup_unavailable")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if isinstance(ledger, PostgresUsageStore):
         await asyncio.to_thread(ledger.check_schema)
-    yield
+        task = asyncio.create_task(cleanup_loop(ledger))
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+    else:
+        yield
 
 
 app = FastAPI(title="LicitAI Pro AI", version="0.3.2", lifespan=lifespan)
@@ -137,13 +157,14 @@ def _metered(
     route: str,
     payload: dict[str, Any],
     prompt: str,
-    generate: Callable[[], dict[str, Any]],
+    generate: Callable[[], dict[str, Any] | Generation],
 ) -> dict[str, Any]:
     _guard_rate(auth.tenant_id, auth.user_id)
     try:
         return execute(ledger, auth, key, route, payload, prompt, generate)
     except LimitExceeded as error:
-        raise HTTPException(status_code=429, detail=error.code) from error
+        status = 403 if error.code == "plan_ai_unavailable" else 429
+        raise HTTPException(status_code=status, detail=error.code) from error
     except Conflict as error:
         headers = {"Retry-After": "3"} if str(error) == "operation_in_progress" else None
         raise HTTPException(status_code=409, detail=str(error), headers=headers) from error
@@ -157,8 +178,9 @@ def _metered(
 def reader_analyze(request: ReaderAnalyzeRequest, auth: AuthDependency, key: OperationKey = None) -> ReaderResult:
     _uuid(request.edital_id, "edital_id")
 
-    def generate() -> dict[str, Any]:
-        return reader.analyze(auth.tenant_id, request.edital_id, request.pergunta).model_dump(mode="json")
+    def generate() -> Generation:
+        result = reader.analyze(auth.tenant_id, request.edital_id, request.pergunta)
+        return Generation(result.model_dump(mode="json"), charge=result.consome_credito)
 
     result = _metered(auth, key, "reader", request.model_dump(), request.pergunta, generate)
     return ReaderResult.model_validate(result)
@@ -216,6 +238,8 @@ def _guard_rate(tenant_id: str, user_id: str) -> None:
         rate_limiter.check(tenant_id, user_id)
     except LimitExceeded as error:
         raise HTTPException(status_code=429, detail=error.code, headers={"Retry-After": "60"}) from error
+    except RateUnavailable as error:
+        raise HTTPException(status_code=503, detail="rate_limit_unavailable") from error
 
 
 def _uuid(value: str, field: str) -> UUID:

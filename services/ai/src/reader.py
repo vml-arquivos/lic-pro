@@ -65,6 +65,7 @@ class ReaderAgent:
                 resumo="Não há trechos indexados para este edital.",
                 pontos_atencao=["Faça o upload do PDF e aguarde a indexação."],
             )
+            result._consome_credito = False
         else:
             raw = self.provider.complete_json(
                 system=(

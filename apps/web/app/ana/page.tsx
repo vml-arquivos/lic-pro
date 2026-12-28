@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Area } from '@licitecomigo/shared';
 import { getSessionResult } from '../../lib/session';
+import { escopoDaSessao } from '../../lib/sessao-analise';
 import { HUB_NODES } from '../components/hubs';
 import { AnaAvatar } from '../components/AnaAvatar';
 import { Icon } from '../components/Icon';
@@ -15,6 +16,7 @@ export const metadata = {
 
 export default async function AnaPage() {
   const result = await getSessionResult();
+  const escopo = escopoDaSessao(result.status === 'ok' ? result.session : null);
   const area: Area = result.status === 'ok' ? result.session.area : 'empresa';
   const atalhos = (HUB_NODES[area] ?? []).filter((node) => node.href !== '/ana').slice(0, 5);
   return (
@@ -28,7 +30,7 @@ export default async function AnaPage() {
           <h1>Hexa</h1>
         </div>
       </header>
-      <AnaChat />
+      <AnaChat key={escopo ?? 'sem-escopo'} escopo={escopo} />
       {atalhos.length ? (
         <nav className="ana-shortcuts" aria-label="Atalhos">
           {atalhos.map((node) => (

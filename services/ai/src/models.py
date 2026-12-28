@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 
 class Evidence(BaseModel):
@@ -20,6 +20,13 @@ class Evidence(BaseModel):
 
 
 class ReaderResult(BaseModel):
+    # Metadado interno; não muda o contrato público nem o JSON persistido.
+    _consome_credito: bool = PrivateAttr(default=True)
+
+    @property
+    def consome_credito(self) -> bool:
+        return self._consome_credito
+
     resumo: str
     riscos: list[str] = Field(default_factory=list)
     pontos_atencao: list[str] = Field(default_factory=list)

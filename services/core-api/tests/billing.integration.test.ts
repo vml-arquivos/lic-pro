@@ -441,7 +441,7 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
         tipo: 'assinatura',
         ciclo: 'mensal',
         preco_centavos: 9700,
-        limites: { buscas_salvas: 1 },
+        limites: { buscas_salvas: 1, hexa_chamadas_mes: 8 },
         turma_nome: null,
       }),
     });
@@ -498,9 +498,20 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
     expect(mine.json().assinatura).toMatchObject({
       status: 'ativa',
       slug: 'empresa-essencial',
-      limites: { buscas_salvas: 1 },
+      limites: { buscas_salvas: 1, hexa_chamadas_mes: 8 },
     });
     expect(mine.json().pagamento_pendente).toBeNull();
+    const usage = await app.inject({ method: 'GET', url: '/billing/uso-hexa', headers: company() });
+    expect(usage.statusCode).toBe(200);
+    expect(usage.json()).toMatchObject({ limite: 8, chamadas: '0' });
+    expect(
+      (await app.inject({ method: 'GET', url: '/billing/uso-hexa', headers: team() })).statusCode,
+    ).toBe(403);
+    const publicPlans = await app.inject({ method: 'GET', url: '/public/planos' });
+    expect(
+      publicPlans.json().planos.find((item: { slug: string }) => item.slug === 'empresa-essencial')
+        .beneficios,
+    ).toContain('Até 8 operações da Hexa por mês');
 
     const save = (nome: string) =>
       app.inject({
