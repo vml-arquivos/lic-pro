@@ -200,6 +200,7 @@ export function EditalWorkspace({
   canPractice = false,
   signedIn = true,
   canAnalyze = false,
+  escopo,
   usuario = 'anonimo',
 }: {
   editalId: string;
@@ -207,16 +208,17 @@ export function EditalWorkspace({
   canPractice?: boolean;
   signedIn?: boolean;
   canAnalyze?: boolean;
+  escopo: string | null;
   usuario?: string;
 }) {
-  const [detail, setDetail] = useState<Detail | null>(() => lerFicha(usuario, editalId));
+  const [detail, setDetail] = useState<Detail | null>(() => lerFicha(escopo ?? usuario, editalId));
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companyId, setCompanyId] = useState('');
   const [question, setQuestion] = useState('Faça uma leitura inicial do edital.');
   const [analysis, setAnalysis] = useState<ReaderResult | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(() => lerFicha(usuario, editalId) === null);
+  const [loading, setLoading] = useState(() => lerFicha(escopo ?? usuario, editalId) === null);
   const [interacao, setInteracao] = useState<Interacao>({
     favorito: false,
     descartado: false,
@@ -251,11 +253,18 @@ export function EditalWorkspace({
   const marcouVisto = useRef(false);
   async function load() {
     // A ficha vem sozinha: a lista de empresas do pipeline carrega à parte e não a atrasa.
-    const detailResponse = await fetch(`/api/core/editais/${editalId}`);
+    const detailResponse = await fetch(`/api/core/editais/${editalId}`, {
+      cache: 'no-store',
+      headers: escopo ? { 'x-escopo-analise': escopo } : {},
+    });
+    if (detailResponse.status === 409) {
+      setDetail(null);
+      setMessage('A sessão mudou. Recarregue o edital.');
+    }
     if (detailResponse.ok) {
       const loaded = (await detailResponse.json()) as Detail;
       setDetail(loaded);
-      guardarFicha(usuario, editalId, loaded);
+      guardarFicha(escopo ?? usuario, editalId, loaded);
       if (loaded.interacao) {
         setInteracao(loaded.interacao);
         setNote(loaded.interacao.nota ?? '');
@@ -498,10 +507,10 @@ export function EditalWorkspace({
           </>
         ) : null}
       </section>
-      {signedIn ? (
+      {signedIn && escopo ? (
         <AnaliseCompleta
-          key={`${usuario}|${editalId}`}
-          usuario={usuario}
+          key={JSON.stringify([escopo, editalId])}
+          escopo={escopo}
           editalId={editalId}
           datasDeAtualizacao={[
             edital.data_atualizacao,

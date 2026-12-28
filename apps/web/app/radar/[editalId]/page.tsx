@@ -1,3 +1,4 @@
+import { escopoDaSessao } from '../../../lib/sessao-analise';
 import { pageAreas, type Area } from '@licitecomigo/shared';
 import { getSession } from '../../../lib/session';
 import { VoltarAoRadar } from '../VoltarAoRadar';
@@ -10,6 +11,7 @@ export const metadata = { title: 'Detalhe do edital | LicitAI Pro' };
 
 export default async function EditalDetailPage({ params }: DetailPageProps) {
   const session = await getSession();
+  const escopo = escopoDaSessao(session);
   const canPipeline = session?.area === 'empresa' || session?.area === 'administracao';
   const canPractice = session?.area === 'aluno';
   const canAnalyze = Boolean(session && pageAreas('/analise')?.includes(session.area as Area));
@@ -24,6 +26,8 @@ export default async function EditalDetailPage({ params }: DetailPageProps) {
       </header>
       <AbasDoEdital signedIn={Boolean(session)} canAnalyze={canAnalyze}>
         <EditalWorkspace
+          key={JSON.stringify([escopo, session?.id, params.editalId])}
+          escopo={escopo}
           editalId={params.editalId}
           canPipeline={canPipeline}
           canPractice={canPractice}

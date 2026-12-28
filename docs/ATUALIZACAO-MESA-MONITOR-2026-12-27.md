@@ -13,6 +13,7 @@ Base local: ZIP Radar e Conferência previamente entregue. O Coolify importou o 
 ## Fluxos
 
 ### Radar > Edital > Precificação
+
 - Disponível para as áreas que já têm acesso à análise; não altera o simulador existente.
 - Seleção paginada de até 300 itens, inclusive seleção da página, pesquisa e filtro de selecionados.
 - Quantidade oficial sugerida quando válida; custo e preço devem ser informados. Copiar o preço de referência só acontece por ação explícita, sem substituir preços preenchidos. Referências não são automaticamente interpretadas como teto legal.
@@ -23,6 +24,7 @@ Base local: ZIP Radar e Conferência previamente entregue. O Coolify importou o 
 - O cálculo é gerencial, não substitui regras de lote, exequibilidade, regime tributário ou arredondamento específico do instrumento convocatório.
 
 ### Oportunidades > Monitor de alterações
+
 - Consulta GET `/opportunities/alteracoes?dias=7|30|90`, protegida pelos mesmos papéis da esteira e com isolamento por tenant e políticas RLS existentes.
 - Só alterações registradas após a inclusão de oportunidades não encerradas no pipeline e dentro da janela.
 - Exibe as 100 alterações recentes, indicando se há mais. Filtro de prazo/situação, antes/depois, fonte, data de registro, links ao histórico e à oportunidade.
@@ -30,6 +32,7 @@ Base local: ZIP Radar e Conferência previamente entregue. O Coolify importou o 
 - Não infere retificação nem muda o prazo da agenda, decisão ou status do pipeline; não é monitoramento em tempo real. A ausência de registros não garante ausência de mudanças no portal.
 
 ### Hexa
+
 - Mostra a data completa de geração e sinaliza dados de ficha, histórico ou documentos com marca temporal posterior ao início da análise.
 - A ausência de aviso não certifica que as fontes estão atualizadas. Não chama IA automaticamente.
 - Cache de sessão novo, isolado pelo usuário e edital. Cache legado v2 não é migrado por não conter identidade do dono; análises que existiam apenas nesse cache podem precisar ser geradas novamente. Não exclui dados no banco.
@@ -51,6 +54,7 @@ Base local: ZIP Radar e Conferência previamente entregue. O Coolify importou o 
 - Hexa: verificar aviso de dados posteriores sem regenerar; geração somente se solicitada.
 
 ## Arquivos da evolução
+
 - `COMMIT.txt`
 - `apps/web/app/oportunidades/MonitorAlteracoes.tsx`
 - `apps/web/app/oportunidades/OportunidadesApp.tsx`

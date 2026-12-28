@@ -8,6 +8,7 @@ from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from threading import Lock
 from typing import Protocol
 
 
@@ -71,16 +72,23 @@ class UsageStore(Protocol):
 class InMemoryUsageStore:
     def __init__(self, limits: ServiceLimits) -> None:
         self.limits = limits
+        self._lock = Lock()
         self.rows: dict[tuple[str, str, date], tuple[int, int, int]] = {}
+        self._totals: dict[tuple[str, date], tuple[int, int]] = {}
 
     def consume(self, tenant_id: str, user_id: str, input_tokens: int, output_tokens: int) -> None:
-        key = (tenant_id, user_id, date.today().replace(day=1))
-        calls, input_total, output_total = self.rows.get(key, (0, 0, 0))
-        if calls + 1 > self.limits.default_monthly_calls:
-            raise LimitExceeded("monthly_call_quota_exceeded")
-        if input_total + output_total + input_tokens + output_tokens > self.limits.default_monthly_tokens:
-            raise LimitExceeded("monthly_token_quota_exceeded")
-        self.rows[key] = (calls + 1, input_total + input_tokens, output_total + output_tokens)
+        with self._lock:
+            month = date.today().replace(day=1)
+            calls, tokens = self._totals.get((tenant_id, month), (0, 0))
+            if calls + 1 > self.limits.default_monthly_calls:
+                raise LimitExceeded("monthly_call_quota_exceeded")
+            new_tokens = tokens + input_tokens + output_tokens
+            if new_tokens > self.limits.default_monthly_tokens:
+                raise LimitExceeded("monthly_token_quota_exceeded")
+            key = (tenant_id, user_id, month)
+            count, inputs, outputs = self.rows.get(key, (0, 0, 0))
+            self.rows[key] = (count + 1, inputs + input_tokens, outputs + output_tokens)
+            self._totals[tenant_id, month] = (calls + 1, new_tokens)
 
 
 def estimate_tokens(text: str) -> int:

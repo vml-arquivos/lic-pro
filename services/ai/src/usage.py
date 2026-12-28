@@ -17,6 +17,7 @@ class PostgresUsageStore(UsageStore):
     def consume(self, tenant_id: str, user_id: str, input_tokens: int, output_tokens: int) -> None:
         month = date.today().replace(day=1)
         with connect(self.database_url) as connection:
+            connection.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             connection.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant_id,))
             connection.execute("SELECT set_config('app.user_id', %s, false)", (user_id,))
             connection.execute(
@@ -27,18 +28,24 @@ class PostgresUsageStore(UsageStore):
                 """,
                 (tenant_id, self.limits.default_monthly_calls, self.limits.default_monthly_tokens),
             )
+            # Serializa o tenant mesmo quando ainda não há nenhuma linha de uso.
+            # A soma em uma segunda instrução vê o commit anterior em READ COMMITTED.
             quota = connection.execute(
-                "SELECT limite_chamadas_mes, limite_tokens_mes FROM cotas_ia WHERE tenant_id = %s",
+                """
+                SELECT limite_chamadas_mes, limite_tokens_mes
+                  FROM cotas_ia WHERE tenant_id = %s
+                   FOR UPDATE
+                """,
                 (tenant_id,),
             ).fetchone()
             usage = connection.execute(
                 """
-                SELECT chamadas, tokens_entrada, tokens_saida
+                SELECT COALESCE(SUM(chamadas), 0), COALESCE(SUM(tokens_entrada), 0),
+                       COALESCE(SUM(tokens_saida), 0)
                   FROM uso_ia
-                 WHERE tenant_id = %s AND usuario_id = %s AND mes = %s
-                 FOR UPDATE
+                 WHERE tenant_id = %s AND mes = %s
                 """,
-                (tenant_id, user_id, month),
+                (tenant_id, month),
             ).fetchone()
             calls, input_total, output_total = usage or (0, 0, 0)
             if quota is None:

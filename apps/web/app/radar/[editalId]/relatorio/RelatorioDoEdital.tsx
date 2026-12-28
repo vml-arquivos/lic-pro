@@ -4,27 +4,18 @@ import { Fragment, useEffect, useState } from 'react';
 import { nomeDoPortal } from '../../../portais/portais-lib';
 import { formatarCelula, type Dossie } from './dossie';
 
+import { lerGuardada, solicitarAnalise, type Guardada } from '../analise-sessao';
+
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'pronto'; dossie: Dossie; analise: { texto: string; gerada_em: string } | null };
+  | { tipo: 'pronto'; dossie: Dossie; analise: Guardada | null };
 
 const ERROS: Record<number, string> = {
   401: 'Sua sessão expirou. Entre de novo para gerar o relatório.',
+  409: 'A sessão mudou. Recarregue a página para atualizar o relatório.',
   404: 'Não encontramos este edital na sua conta.',
 };
-
-function analiseGuardada(editalId: string): { texto: string; gerada_em: string } | null {
-  try {
-    const bruto = window.sessionStorage.getItem(`lc-analise-ia:${editalId}`);
-    const valor = bruto ? (JSON.parse(bruto) as { texto?: unknown; gerada_em?: unknown }) : null;
-    return valor && typeof valor.texto === 'string' && typeof valor.gerada_em === 'string'
-      ? { texto: valor.texto, gerada_em: valor.gerada_em }
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Seções de duas colunas (Campo/Valor ou Tópico/Análise) aparecem como ficha, sem cabeçalho. */
 function ehFicha(cabecalho: readonly string[]): boolean {
@@ -43,19 +34,25 @@ function dataHora(iso: string): string {
  * concorrentes e resultados, mais o parecer da IA se ele já foi gerado nesta aba. "Salvar em PDF"
  * usa a impressão do navegador (no celular e no computador), sem enviar nada a terceiros.
  */
-export function RelatorioDoEdital({ editalId }: Readonly<{ editalId: string }>) {
+export function RelatorioDoEdital({
+  editalId,
+  escopo,
+}: Readonly<{ editalId: string; escopo: string }>) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
 
   useEffect(() => {
     let ativo = true;
-    fetch(`/api/core/editais/${encodeURIComponent(editalId)}/dossie`, { cache: 'no-store' })
+    fetch(`/api/core/editais/${encodeURIComponent(editalId)}/dossie`, {
+      cache: 'no-store',
+      headers: { 'x-escopo-analise': escopo },
+    })
       .then(async (resposta) => {
         if (!resposta.ok)
           throw new Error(ERROS[resposta.status] ?? 'Não foi possível gerar o relatório agora.');
         return (await resposta.json()) as Dossie;
       })
       .then((dossie) => {
-        if (ativo) setEstado({ tipo: 'pronto', dossie, analise: analiseGuardada(editalId) });
+        if (ativo) setEstado({ tipo: 'pronto', dossie, analise: lerGuardada(escopo, editalId) });
       })
       .catch((erro: unknown) => {
         if (ativo)
@@ -68,7 +65,7 @@ export function RelatorioDoEdital({ editalId }: Readonly<{ editalId: string }>) 
     return () => {
       ativo = false;
     };
-  }, [editalId]);
+  }, [escopo, editalId]);
 
   const [gerando, setGerando] = useState(false);
   const [erroAnalise, setErroAnalise] = useState<string | null>(null);
@@ -77,25 +74,16 @@ export function RelatorioDoEdital({ editalId }: Readonly<{ editalId: string }>) 
     setGerando(true);
     setErroAnalise(null);
     try {
-      const resposta = await fetch('/api/ana/analise-edital', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ edital_id: editalId }),
-      });
-      const dados = resposta.ok ? ((await resposta.json()) as { texto?: string }) : null;
-      if (!dados?.texto) {
+      const resultado = await solicitarAnalise(escopo, editalId);
+      if (!resultado.ok) {
         setErroAnalise(
-          'Não foi possível gerar a análise detalhada agora. O relatório segue com a análise da oportunidade.',
+          ERROS[resultado.status] ?? 'Não foi possível gerar a análise detalhada agora.',
         );
         return;
       }
-      const nova = { texto: dados.texto, gerada_em: new Date().toISOString() };
-      try {
-        window.sessionStorage.setItem(`lc-analise-ia:${editalId}`, JSON.stringify(nova));
-      } catch {
-        // Sem armazenamento: vale enquanto a página estiver aberta.
-      }
-      setEstado((atual) => (atual.tipo === 'pronto' ? { ...atual, analise: nova } : atual));
+      setEstado((atual) =>
+        atual.tipo === 'pronto' ? { ...atual, analise: resultado.analise } : atual,
+      );
     } catch {
       setErroAnalise(
         'Não foi possível gerar a análise detalhada agora. O relatório segue com a análise da oportunidade.',

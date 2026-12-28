@@ -1,31 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { dadosPosteriores, chaveAnalise } from './analise-vigencia';
+import { dadosPosteriores } from './analise-vigencia';
+
+import { lerGuardada, solicitarAnalise, type Guardada } from './analise-sessao';
 
 const ERROS: Record<number, string> = {
   401: 'Sua sessão expirou. Entre de novo para pedir a análise.',
+  409: 'A sessão mudou. Recarregue a página antes de gerar a análise.',
   404: 'Não encontramos este edital na sua conta.',
   429: 'O limite de uso da IA deste mês foi atingido. Ele renova no próximo mês.',
   503: 'A IA está indisponível agora. Tente de novo em alguns minutos.',
 };
-
-type Guardada = { texto: string; gerada_em: string; iniciada_em: string };
-
-function lerGuardada(usuario: string, editalId: string): Guardada | null {
-  try {
-    const bruto = window.sessionStorage.getItem(chaveAnalise(usuario, editalId));
-    const dados = bruto ? (JSON.parse(bruto) as Partial<Guardada>) : null;
-    return dados &&
-      typeof dados.texto === 'string' &&
-      typeof dados.gerada_em === 'string' &&
-      typeof dados.iniciada_em === 'string'
-      ? (dados as Guardada)
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Parecer do Hexa sobre o edital inteiro: ficha, itens, leitura dos documentos, preços pagos,
@@ -33,11 +19,11 @@ function lerGuardada(usuario: string, editalId: string): Guardada | null {
  */
 export function AnaliseCompleta({
   editalId,
-  usuario,
+  escopo,
   datasDeAtualizacao,
 }: Readonly<{
   editalId: string;
-  usuario: string;
+  escopo: string;
   datasDeAtualizacao: readonly (string | null | undefined)[];
 }>) {
   const [analise, setAnalise] = useState<Guardada | null>(null);
@@ -46,36 +32,20 @@ export function AnaliseCompleta({
   const [aberta, setAberta] = useState(true);
 
   useEffect(() => {
-    setAnalise(lerGuardada(usuario, editalId));
-  }, [usuario, editalId]);
+    setAnalise(lerGuardada(escopo, editalId));
+  }, [escopo, editalId]);
 
   async function gerar() {
     setOcupado(true);
     setErro(null);
-    const iniciada_em = new Date().toISOString();
     try {
-      const resposta = await fetch('/api/ana/analise-edital', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ edital_id: editalId }),
-      });
-      if (!resposta.ok) {
-        setErro(ERROS[resposta.status] ?? 'Não foi possível gerar a análise agora.');
+      const resultado = await solicitarAnalise(escopo, editalId);
+      if (!resultado.ok) {
+        setErro(ERROS[resultado.status] ?? 'Não foi possível gerar a análise agora.');
         return;
       }
-      const dados = (await resposta.json()) as { texto?: string };
-      if (!dados.texto) {
-        setErro('A IA não devolveu a análise. Tente de novo.');
-        return;
-      }
-      const nova = { texto: dados.texto, gerada_em: new Date().toISOString(), iniciada_em };
-      setAnalise(nova);
+      setAnalise(resultado.analise);
       setAberta(true);
-      try {
-        window.sessionStorage.setItem(chaveAnalise(usuario, editalId), JSON.stringify(nova));
-      } catch {
-        // Sem armazenamento: a análise vale só enquanto a página estiver aberta.
-      }
     } catch {
       setErro('Não foi possível gerar a análise agora.');
     } finally {

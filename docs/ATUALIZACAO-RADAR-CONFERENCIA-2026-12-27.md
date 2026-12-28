@@ -4,6 +4,7 @@ Base: pacote completo Evidências e Prazos (Coolify confirmou commit 6064dd6).
 Aplicar somente via commit/push e redeploy da Core API antes do Web. Não há migration, alteração de dependências ou nova variável de ambiente.
 
 ## Radar
+
 - `GET /editais?facetas=false` retorna lista, total, paginação, indicadores e itens existentes sem esperar refinamento.
 - `GET /editais/facetas` usa o mesmo contexto de conta, nichos e perfil; as contagens ignoram a seleção da própria dimensão.
 - Facetas com condição idêntica são agrupadas. Se a consulta agrupada falhar, um SAVEPOINT mantém a transação e permite repetir consultas originais.
@@ -13,11 +14,13 @@ Aplicar somente via commit/push e redeploy da Core API antes do Web. Não há mi
 - Logs de consultas lentas e fallback não incluem termos de pesquisa. Não é promessa de tempo específico: medir no banco de produção.
 
 ## Documentos PNCP
+
 - Mantidos os limites de 15 MB, PDF/ZIP, HTTPS, origem autorizada, redirecionamentos e 45 segundos por arquivo.
 - Duas tentativas no máximo, no mesmo orçamento, somente para falha transitória elegível. HTTP 429 ou Retry-After não dispara nova tentativa imediata.
 - Motivos distinguem indisponibilidade, acesso recusado, limite, origem inválida e timeout. Não alega leitura de documento não obtido.
 
 ## Conferência de oportunidades
+
 - Em Oportunidades > detalhe > Conferência do edital, consultar a evidência antes de salvar.
 - Endpoints GET/POST `/opportunities/:id/checklist-evidencias` conferem papel, tenant e oportunidade. Os itens vêm da leitura do servidor, não do corpo enviado pelo navegador.
 - A prévia tem versão de evidências e cobertura. Se mudou, o POST exige nova consulta. Transação e trava na oportunidade evitam duplicação simultânea.
@@ -25,11 +28,13 @@ Aplicar somente via commit/push e redeploy da Core API antes do Web. Não há mi
 - Utiliza tabelas existentes; sem alteração de schema.
 
 ## Inteligência de mercado
+
 - Exibe número de contratos, período e códigos consultados; distingue ausência na amostra, cobertura parcial, falha e fonte não aplicável.
 - Mantém resultados anteriores apenas para a mesma consulta e evita atualização quando a consulta está inativa.
 - Não infere ausência de concorrentes ou preço de mercado quando a fonte não respondeu.
 
 ## Validação e implantação
+
 1. Commit e push manual na main pelo GitHub Desktop.
 2. Redeploy CORE API; verificar /health, /ready, logs e SHA. Depois redeploy WEB e verificar SHA e healthcheck.
 3. Consultar uma busca por termo, com UF, modalidade, portal, filtros combinados, paginação e limpar filtros. Conferir total e facetas com a consulta integral, e ausência de lista pertencente a outra busca.

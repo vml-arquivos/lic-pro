@@ -29,7 +29,7 @@ class RabbitMqEventPublisher:
         self.exchange = exchange
 
     def publish(self, event: IngestEvent) -> None:
-        import pika  # type: ignore[import-untyped]
+        import pika
 
         connection = pika.BlockingConnection(pika.URLParameters(self.url))
         try:

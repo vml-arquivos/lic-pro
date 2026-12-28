@@ -1,12 +1,10 @@
-feat: mesa de precificação por item, monitor de alterações e vigência da análise Hexa
+fix: unificar análise e relatório por sessão e consolidar a cota de IA por tenant
 
-- calcular cenários consolidados com aritmética decimal em inteiros
-- preservar rascunho por usuário e edital, recusar restauração se a fonte mudou
-- exportar CSV protegido contra fórmulas externas
-- consultar alterações das oportunidades ativas, com escopo e limite
-- sinalizar dados posteriores à análise IA, sem gastar créditos automaticamente
-- manter simulador anterior e rotas existentes; sem migrations ou dependências novas
+Base: main 8299990bae57f344cc36004cbe4bdbd9234355cd
+Candidato local para homologação. Commit e push manuais pelo proprietário.
+- Compartilhar parecer entre análise e relatório na mesma aba e conferir o escopo no servidor.
+- Serializar o consumo mensal de IA por tenant, preservando o detalhamento por usuário.
+- Corrigir os dois documentos apontados pelo Prettier e a supressão obsoleta do Mypy.
+- Incluir testes e relatório em docs/CONTINUIDADE-2026-12-28.md.
 
-Base local: pacote Radar e Conferência entregue anteriormente. O Coolify reconheceu o commit 4f1127afaa0205806264d45ea289ce37864c0c26 na main. Sem acesso direto ao GitHub para comparar arquivos adicionais.
-Roteiro: docs/ATUALIZACAO-MESA-MONITOR-2026-12-27.md
-Redeploy: licite-core-api, depois licite-web.
+Sem novas migrations ou dependências. Não publicar antes de concluir a homologação.

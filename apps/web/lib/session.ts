@@ -13,6 +13,8 @@ import {
 import { configuredPanels, currentPanel } from './panel';
 
 export type Session = {
+  tenant_id?: string;
+  empresa_id?: string | null;
   id: string;
   nome: string;
   tenant_nome: string | null;

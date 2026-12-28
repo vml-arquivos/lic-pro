@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from src.limits import InMemoryUsageStore, LimitExceeded, RateLimiter, ServiceLimits
 
 
@@ -44,3 +46,33 @@ def test_monthly_call_and_token_quotas_are_clear() -> None:
         assert error.code == "monthly_token_quota_exceeded"
     else:
         raise AssertionError("cota de tokens deveria ter sido excedida")
+
+
+def test_shared_calls_with_concurrent_users() -> None:
+    usage = InMemoryUsageStore(ServiceLimits(default_monthly_calls=7))
+
+    def attempt(index: int) -> int:
+        try:
+            usage.consume("tenant-a", str(index), 1, 1)
+            return 1
+        except LimitExceeded as error:
+            assert error.code == "monthly_call_quota_exceeded"
+            return 0
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        assert sum(pool.map(attempt, range(100))) == 7
+    assert len(usage.rows) == 7
+    usage.consume("tenant-b", "1", 1, 1)
+
+
+def test_shared_tokens_rejection_preserves_balance() -> None:
+    usage = InMemoryUsageStore(ServiceLimits(default_monthly_tokens=5))
+    usage.consume("tenant-a", "first", 2, 1)
+    try:
+        usage.consume("tenant-a", "second", 1, 2)
+    except LimitExceeded as error:
+        assert error.code == "monthly_token_quota_exceeded"
+    else:
+        raise AssertionError("limite consolidado de tokens deveria ter sido aplicado")
+    usage.consume("tenant-a", "second", 1, 1)
+    assert sorted(usage.rows.values()) == [(1, 1, 1), (1, 2, 1)]
