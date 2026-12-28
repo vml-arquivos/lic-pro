@@ -1,10 +1,10 @@
-fix: unificar análise e relatório por sessão e consolidar a cota de IA por tenant
+fix: reservar e confirmar créditos da Hexa com idempotência por operação
 
-Base: main 8299990bae57f344cc36004cbe4bdbd9234355cd
-Candidato local para homologação. Commit e push manuais pelo proprietário.
-- Compartilhar parecer entre análise e relatório na mesma aba e conferir o escopo no servidor.
-- Serializar o consumo mensal de IA por tenant, preservando o detalhamento por usuário.
-- Corrigir os dois documentos apontados pelo Prettier e a supressão obsoleta do Mypy.
-- Incluir testes e relatório em docs/CONTINUIDADE-2026-12-28.md.
+Base de referência: f055b740e9134768f8a61d241728140fdc897614
+- Separar reservas de uso confirmado, com liberação em falhas e limite consolidado.
+- Reaproveitar a resposta da mesma operação e sessão sem nova geração.
+- Propagar Idempotency-Key no chat, edital, diagnóstico e Reader.
+- Incluir migration 0048, verificação de inicialização e testes de concorrência.
 
-Sem novas migrations ou dependências. Não publicar antes de concluir a homologação.
+Commit e push manuais pelo proprietário. Antes do deploy, verificar CI e homologação.
+Ordem e rollback em docs/CREDITOS-HEXA-0048.md. A nova IA exige a migration 0048.

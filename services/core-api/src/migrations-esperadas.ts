@@ -4,7 +4,7 @@
  * quando o banco está atrás do código: telas que dependem de tabelas novas falham até a
  * migration rodar.
  */
-export const ULTIMA_MIGRATION_ESPERADA = '0047_site_conteudo.sql';
+export const ULTIMA_MIGRATION_ESPERADA = '0048_operacoes_ia.sql';
 
 export type EstadoMigrations = {
   esperada: string;
