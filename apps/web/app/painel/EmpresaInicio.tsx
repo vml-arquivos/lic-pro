@@ -37,12 +37,14 @@ export function EmpresaInicio({
   nichos,
   hub,
   operacao = false,
+  comEstrategia = false,
 }: Readonly<{
   nome: string;
   nichos: readonly string[];
   hub?: React.ReactNode;
   /** Colaborador da operação: mesmo painel de trabalho, com os nichos travados pela Administração. */
   operacao?: boolean;
+  comEstrategia?: boolean;
 }>) {
   const [home] = useResource<Home>('/empresa/inicio');
   return (
@@ -158,7 +160,19 @@ export function EmpresaInicio({
                   )}
                 </Panel>
 
-                <Panel title="Pipeline" actions={<Link href="/oportunidades">Abrir pipeline</Link>}>
+                <Panel
+                  title="Pipeline"
+                  actions={
+                    <div className="ui-table-actions">
+                      {comEstrategia ? (
+                        <Link href="/oportunidades?visao=estrategica#carteira-gerencial">
+                          Visão estratégica
+                        </Link>
+                      ) : null}
+                      <Link href="/oportunidades">Abrir pipeline</Link>
+                    </div>
+                  }
+                >
                   <ul className="op-pipeline-mini">
                     {COLUMNS.map((column) => (
                       <li key={column.key}>

@@ -58,7 +58,9 @@ function useHelpFlag(): [boolean, () => void] {
   ];
 }
 
-export function OportunidadesApp() {
+export function OportunidadesApp({
+  iniciarEstrategia = false,
+}: Readonly<{ iniciarEstrategia?: boolean }>) {
   const [list, reload] = useResource<{ data: Opportunity[] }>('/opportunities');
   const [revisaoCarteira, setRevisaoCarteira] = useState(0);
   const [helpClosed, closeHelp] = useHelpFlag();
@@ -115,7 +117,7 @@ export function OportunidadesApp() {
       {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
       <CentralPrioridades />
       <MonitorAlteracoes />
-      <CarteiraGerencial revisao={revisaoCarteira} />
+      <CarteiraGerencial revisao={revisaoCarteira} iniciarEstrategia={iniciarEstrategia} />
       <Resource value={list}>
         {({ data }) => (
           <Board

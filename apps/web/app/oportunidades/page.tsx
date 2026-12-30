@@ -5,6 +5,8 @@ export const metadata = {
   description: 'Seu pipeline de licitações, da busca à decisão.',
 };
 
-export default function OportunidadesPage() {
-  return <OportunidadesApp />;
+export default function OportunidadesPage({
+  searchParams,
+}: Readonly<{ searchParams?: { visao?: string | string[] } }>) {
+  return <OportunidadesApp iniciarEstrategia={searchParams?.visao === 'estrategica'} />;
 }
