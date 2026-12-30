@@ -1,9 +1,9 @@
-feat: apresentar cenários históricos de valor homologado no Hexa
+feat: mostrar experiência empresarial nas indicações do Hexa
 
-- Nova consulta somente leitura em lote com o mesmo escopo do ranking.
-- Amostra pública PNCP deduplicada, órgão e modalidade, 365 dias e pelo menos 12 contratações válidas.
-- Quartis observados escalados pelo valor estimado; ausência de dados sem valores fictícios.
-- Isola dados privados de assinantes e não muda nota, ordenação, lucro ou simulação.
-- Interface das Indicações do Hexa com estados de falha e carregamento independentes.
-- Testes PostgreSQL, Shared e Web; nenhuma migration ou dependência nova.
-- Após CI verde, redeploy Core API primeiro e Web depois; validar smoke e latência.
+- Consulta em lote de resultados finais da carteira da empresa vinculada, mesma UF e modalidade do edital.
+- Revalida vínculo ativo de usuário, empresa e tenant; sem vínculo não retorna resultados.
+- Exclui o edital atual, propostas, arquivos e resultados de outras empresas; mostra ausência de dados.
+- Complemento somente leitura, separado dos cenários públicos, sem alterar nota, ranking, lucro ou créditos.
+- Testes PostgreSQL e Web para isolamento, escopos, resultados vazios, falhas e vínculo revogado.
+- Sem migration, configuração, dependência ou alteração dos componentes de cobrança/IA.
+- Após CI verde, redeploy Core API e depois Web; validar /ready e Indicações do Hexa.

@@ -18,6 +18,11 @@ import { api, errorText } from '../../lib/api';
 import { Alert, Empty } from '../components/ui';
 import { FaixaHistorica, type EstadoFaixaHistorica } from './FaixaHistorica';
 import {
+  ExperienciaEmpresa,
+  type EstadoExperiencia,
+  type RespostaDesempenho,
+} from './ExperienciaEmpresa';
+import {
   moeda,
   prazoCurto,
   tomDaNota,
@@ -173,12 +178,14 @@ function Documentacao({
 function Cartao({
   item,
   faixa,
+  experiencia,
   estado,
   documentos,
   onConferir,
 }: Readonly<{
   item: ItemRanking;
   faixa: EstadoFaixaHistorica;
+  experiencia: EstadoExperiencia | null;
   estado: EstadoDocumentacao;
   documentos: DocumentoEmpresa[] | null;
   onConferir: () => void;
@@ -219,6 +226,7 @@ function Cartao({
       </dl>
 
       <FaixaHistorica faixa={faixa} />
+      {experiencia ? <ExperienciaEmpresa experiencia={experiencia} /> : null}
 
       <div className="rc-motivos">
         {motivos.length ? (
@@ -303,12 +311,19 @@ async function lerHabilitacao(id: string): Promise<FatoHabilitacao[] | null> {
   return null;
 }
 
-export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: boolean }>) {
+export function RecomendacoesApp({
+  comDocumentos,
+  comExperiencia,
+}: Readonly<{ comDocumentos: boolean; comExperiencia: boolean }>) {
   const [foco, setFoco] = useState<Foco>('interessantes');
   const [ranking, setRanking] = useState<RankingResposta | null>(null);
   const [faixas, setFaixas] = useState<{
     ranking: RankingResposta;
     porId: Record<string, ProjecaoHistorica>;
+  } | null>(null);
+  const [desempenho, setDesempenho] = useState<{
+    ranking: RankingResposta;
+    resposta: RespostaDesempenho | null;
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -397,6 +412,36 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
     return projecao ? { estado: 'pronto', projecao } : { estado: 'indisponivel' };
   }
 
+  // Consulta independente, apenas na área empresarial. Não muda a análise nem a ordenação.
+  useEffect(() => {
+    if (!comExperiencia || !ranking?.itens.length) return;
+    let ativo = true;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ ids: ranking.itens.map((item) => item.id).join(',') });
+    void api<RespostaDesempenho>(`/analise/desempenho-empresa?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then((resposta) => {
+        if (ativo) setDesempenho({ ranking, resposta });
+      })
+      .catch(() => {
+        if (ativo) setDesempenho({ ranking, resposta: null });
+      });
+    return () => {
+      ativo = false;
+      controller.abort();
+    };
+  }, [ranking, comExperiencia]);
+
+  function experienciaDoEdital(id: string): EstadoExperiencia | null {
+    if (!comExperiencia) return null;
+    if (!desempenho || desempenho.ranking !== ranking) return { estado: 'carregando' };
+    const resposta = desempenho.resposta;
+    if (resposta?.estado === 'sem_empresa') return { estado: 'sem_empresa' };
+    const resultado = resposta?.data.find((item) => item.edital_id === id);
+    return resultado ? { estado: 'pronto', resultado } : { estado: 'indisponivel' };
+  }
+
   // Só depois do ranking, que traz os nichos liberados para a pessoa.
   const lacunas =
     perfil && ranking
@@ -483,6 +528,7 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
                   key={item.id}
                   item={item}
                   faixa={faixaDoEdital(item.id)}
+                  experiencia={experienciaDoEdital(item.id)}
                   estado={docs[item.id] ?? { estado: 'parado' }}
                   documentos={comDocumentos ? documentos : null}
                   onConferir={() => conferir(item.id)}

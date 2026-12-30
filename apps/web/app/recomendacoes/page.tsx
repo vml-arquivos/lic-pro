@@ -23,6 +23,10 @@ export default async function RecomendacoesPage() {
       {/* Só empresa e colaborador têm documentos da empresa para conferir. */}
       <RecomendacoesApp
         comDocumentos={session.area === 'empresa' || session.area === 'colaborador'}
+        comExperiencia={
+          (session.area === 'empresa' || session.area === 'colaborador') &&
+          ['admin', 'operador', 'colaborador'].includes(session.papel)
+        }
       />
     </main>
   );
