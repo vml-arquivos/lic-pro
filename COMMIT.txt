@@ -1,8 +1,10 @@
-feat: gestao pos-vitoria de contratos e atas
+feat: acompanhamento de execucao contratual
 
-- Cadastro manual de instrumentos a partir de oportunidades ganhas.
-- Controle de vigencias e valores informados, consulta paginada e filtros.
-- RLS por tenant e empresa da sessao, origem preservada, auditoria e versionamento.
-- Migration aditiva 0050; 49 migrations anteriores preservadas.
-- 1.361 testes JS/TS aprovados; upgrade preservou 91 tabelas locais.
+- Entregas, medicoes e recebimentos manuais por contrato ou ata.
+- Indicadores de prazos e recebimentos realizados, filtros e paginacao.
+- RLS por tenant e empresa explicita, conferir instrumento pai.
+- Referencia unica, versao otimista, auditoria, sem exclusao pela API.
+- Migration aditiva 0051; 50 migrations anteriores preservadas.
+- 1.371 testes JS/TS aprovados; upgrade preservou 92 tabelas locais.
+- Backup/restauracao isolados com 94 tabelas e hashes identicos.
 - Publicar somente apos CI, backup verificado e migration antes de Core/Web.

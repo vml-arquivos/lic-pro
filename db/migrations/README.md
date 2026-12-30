@@ -187,3 +187,18 @@ Antes de publicar o Core e o Web que usam esta tabela, validar backup/restauraç
 em ambiente apropriado e executar o recurso de migrations. Confirmar 0050 em
 `schema_migrations` (total de 50 migrations). Uma reversão de código não requer
 apagar a tabela nem seus registros. Ver `docs/GESTAO-CONTRATUAL-2026-12-30.md`.
+
+## 0051 — execução contratual
+
+Acrescenta `registros_execucao_contratual` para entrega, medição e recebimento
+manual, vinculado ao instrumento de 0050. O escopo do pai, tenant e empresa
+explícita são conferidos pela API e pelas policies RLS habilitadas e forçadas.
+Sem DELETE para o Core; referências declaradas são únicas por instrumento/tipo.
+O histórico permanece quando a oportunidade de origem é removida. A exclusão
+administrativa da empresa mantém a semântica de cascade das tabelas existentes.
+
+A nova tabela começa vazia. Não altera instrumentos, oportunidades, cobranças
+ou outras tabelas legadas. Aplicar e conferir 51 migrations antes de publicar
+Core e Web, após backup verificado e teste de restauração separado. Para rollback
+de código, preservar a tabela e seus registros.
+Ver `docs/EXECUCAO-CONTRATUAL-2026-12-30.md`.
