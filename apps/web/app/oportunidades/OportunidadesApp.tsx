@@ -14,6 +14,7 @@ import {
   useResource,
 } from '../components/ui';
 import { MonitorAlteracoes } from './MonitorAlteracoes';
+import { CentralPrioridades } from '../agenda/CentralPrioridades';
 import { COLUMNS, DECISION_LABEL, STATUS_LABEL, STATUS_ORDER, dueLabel } from './pipeline-lib';
 
 export type Opportunity = {
@@ -104,6 +105,7 @@ export function OportunidadesApp() {
         </section>
       ) : null}
       {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
+      <CentralPrioridades />
       <MonitorAlteracoes />
       <Resource value={list}>
         {({ data }) => (

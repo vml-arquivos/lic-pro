@@ -2199,3 +2199,22 @@
 .ce-acoes .ui-acoes-usuario {
   flex-wrap: wrap;
 }
+
+/* Central de prioridades: reutiliza cartões e listas do pipeline. */
+.op-prioridades-grupo {
+  border-top: 1px solid var(--workspace-line);
+  padding: 0.7rem 0;
+}
+.op-prioridades-grupo summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.op-prioridades-grupo .op-list {
+  margin-top: 0.5rem;
+}
+.op-prioridades-grupo .op-list li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

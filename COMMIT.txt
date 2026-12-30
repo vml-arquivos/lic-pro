@@ -1,8 +1,7 @@
-fix: reforçar confiança dos dados e central de oportunidades
+feat: central de prioridades e acompanhamento da agenda
 
-Base: main 3ff1541, migration 0049.
-- Corrige conciliação de pagamentos, modos de disputa, proveniência documental e valores de referência.
-- Retoma páginas de coletas agendadas na mesma janela; sinaliza cobertura parcial.
-- Central operacional de oportunidades, com indicadores e atalhos dos módulos existentes.
-- Sem migrations novas, dependências novas, mudança de preços ou ativação comercial.
-- CI oficial obrigatória, depois redeploy Core e Web, com verificaçao de saúde.
+- Central operacional agregada, com vencidos antigos, próximos prazos e tarefas prioritárias.
+- Consulta com escopo autenticado de tenant e empresa, sem duplicar registros.
+- Filtro opt-in de atrasados na agenda, preservando a visualização padrão.
+- Proteção contra respostas de filtros antigos e Core ainda não atualizado.
+- 1.341 testes JS/TS aprovados; 49 migrations e lockfile intactos.

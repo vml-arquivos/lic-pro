@@ -13,6 +13,7 @@ import {
   type DbClient,
 } from './request-context.js';
 import { OPERATION_ROLES } from './auth.js';
+import { agendaPrioridades } from './agenda-prioridades.js';
 import { documentosDoEdital, escolherParaLer, leituras } from './leitura-edital.js';
 import {
   itensDeConferencia,
@@ -726,6 +727,15 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
 
   // ------------------------------------------------------ Agenda e tarefas
 
+  app.get('/agenda/prioridades', async (request, reply) => {
+    if (!guard(request, reply)) return reply;
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const resumo = await withTenant(pool, authContext(request), (client) =>
+      agendaPrioridades(client, request.user.tenantId, request.user.empresaId ?? null),
+    );
+    return reply.header('cache-control', 'private, no-store').send(resumo);
+  });
+
   app.get('/agenda', async (request, reply) => {
     if (!guard(request, reply)) return reply;
     if (!pool) return sendDatabaseUnavailable(reply);
@@ -735,35 +745,62 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
         incluir_concluidos: z
           .preprocess((v) => v === 'true' || v === true, z.boolean())
           .default(false),
+        somente_atrasados: z
+          .preprocess((v) => v === 'true' || v === true, z.boolean())
+          .default(false),
       })
       .parse(request.query);
     const result = await withTenant(pool, authContext(request), async (client) => {
       const deadlines = await client.query(
-        `SELECT p.id, p.titulo, p.tipo, p.vence_em, p.status, p.fonte, p.oportunidade_id,
+        `SELECT p.id, p.titulo, p.tipo, p.vence_em, p.status, p.fonte,
+                CASE WHEN $4::boolean THEN o.id ELSE p.oportunidade_id END AS oportunidade_id,
                 e.titulo AS edital_titulo
            FROM prazos_agenda p
            LEFT JOIN oportunidades_salvas o ON o.id = p.oportunidade_id
+             AND (NOT $4::boolean OR (o.tenant_id = p.tenant_id AND o.empresa_id = p.empresa_id))
            LEFT JOIN editais e ON e.id = o.edital_id
           WHERE p.tenant_id = $1
             AND p.vence_em <= now() + ($2::int * interval '1 day')
-            AND ($3::boolean OR p.status = 'aberto')
-            AND ($3::boolean OR p.vence_em >= now() - interval '7 days')
-          ORDER BY p.vence_em LIMIT 500`,
-        [request.user.tenantId, query.dias, query.incluir_concluidos],
+            AND (
+              ($4::boolean AND p.status IN ('aberto', 'atrasado') AND p.vence_em < now()
+                AND ($5::uuid IS NULL OR p.empresa_id = $5))
+              OR (NOT $4::boolean AND ($3::boolean OR p.status = 'aberto')
+                AND ($3::boolean OR p.vence_em >= now() - interval '7 days'))
+            )
+          ORDER BY p.vence_em, p.id LIMIT 500`,
+        [
+          request.user.tenantId,
+          query.dias,
+          query.incluir_concluidos,
+          query.somente_atrasados,
+          request.user.empresaId ?? null,
+        ],
       );
       const tasks = await client.query(
-        `SELECT t.id, t.titulo, t.descricao, t.prioridade, t.status, t.vence_em, t.oportunidade_id,
+        `SELECT t.id, t.titulo, t.descricao, t.prioridade, t.status, t.vence_em,
+                CASE WHEN $3::boolean THEN o.id ELSE t.oportunidade_id END AS oportunidade_id,
                 e.titulo AS edital_titulo
            FROM tarefas t
            LEFT JOIN oportunidades_salvas o ON o.id = t.oportunidade_id
+             AND (NOT $3::boolean OR (o.tenant_id = t.tenant_id AND o.empresa_id = t.empresa_id))
            LEFT JOIN editais e ON e.id = o.edital_id
-          WHERE t.tenant_id = $1 AND ($2::boolean OR t.status IN ('aberta', 'em_andamento'))
-          ORDER BY t.vence_em NULLS LAST, t.created_at LIMIT 500`,
-        [request.user.tenantId, query.incluir_concluidos],
+          WHERE t.tenant_id = $1
+            AND (
+              ($3::boolean AND t.status IN ('aberta', 'em_andamento') AND t.vence_em < now()
+                AND ($4::uuid IS NULL OR t.empresa_id = $4))
+              OR (NOT $3::boolean AND ($2::boolean OR t.status IN ('aberta', 'em_andamento')))
+            )
+          ORDER BY t.vence_em NULLS LAST, t.created_at, t.id LIMIT 500`,
+        [
+          request.user.tenantId,
+          query.incluir_concluidos,
+          query.somente_atrasados,
+          request.user.empresaId ?? null,
+        ],
       );
       return { prazos: deadlines.rows, tarefas: tasks.rows };
     });
-    return reply.send(result);
+    return reply.send(query.somente_atrasados ? { ...result, somente_atrasados: true } : result);
   });
 
   app.post('/agenda/prazos', async (request, reply) => {
