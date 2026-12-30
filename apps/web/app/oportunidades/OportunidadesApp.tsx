@@ -14,6 +14,7 @@ import {
   useResource,
 } from '../components/ui';
 import { MonitorAlteracoes } from './MonitorAlteracoes';
+import { CarteiraGerencial } from './CarteiraGerencial';
 import { CentralPrioridades } from '../agenda/CentralPrioridades';
 import { COLUMNS, DECISION_LABEL, STATUS_LABEL, STATUS_ORDER, dueLabel } from './pipeline-lib';
 
@@ -59,6 +60,7 @@ function useHelpFlag(): [boolean, () => void] {
 
 export function OportunidadesApp() {
   const [list, reload] = useResource<{ data: Opportunity[] }>('/opportunities');
+  const [revisaoCarteira, setRevisaoCarteira] = useState(0);
   const [helpClosed, closeHelp] = useHelpFlag();
   const [filter, setFilter] = useState<'todas' | 'participar' | 'nao_participar'>('todas');
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -74,6 +76,7 @@ export function OportunidadesApp() {
       await send('PATCH', `/opportunities/${item.id}`, { status });
       setNotice({ kind: 'success', text: `Movida para “${STATUS_LABEL[status]}”.` });
       reload();
+      setRevisaoCarteira((v) => v + 1);
     } catch (error) {
       setNotice({ kind: 'error', text: errorText(error) });
     }
@@ -107,6 +110,7 @@ export function OportunidadesApp() {
       {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
       <CentralPrioridades />
       <MonitorAlteracoes />
+      <CarteiraGerencial revisao={revisaoCarteira} />
       <Resource value={list}>
         {({ data }) => (
           <Board
@@ -125,6 +129,7 @@ export function OportunidadesApp() {
             setDeciding(null);
             setNotice({ kind: 'success', text: 'Decisão registrada no histórico.' });
             reload();
+            setRevisaoCarteira((v) => v + 1);
           }}
         />
       ) : null}
@@ -173,7 +178,10 @@ function Board({
             <option value="nao_participar">Decididas para não participar</option>
           </select>
         </label>
-        <span>{visible.length} oportunidade(s)</span>
+        <span>
+          {visible.length} oportunidade(s) no quadro
+          {items.length === 500 ? ' · quadro limitado a 500; consulte a carteira completa' : ''}
+        </span>
       </div>
       <div className="op-board">
         {COLUMNS.map((column) => {

@@ -14,6 +14,7 @@ import {
 } from './request-context.js';
 import { OPERATION_ROLES } from './auth.js';
 import { agendaPrioridades } from './agenda-prioridades.js';
+import { carteiraGerencial } from './carteira-gerencial.js';
 import { documentosDoEdital, escolherParaLer, leituras } from './leitura-edital.js';
 import {
   itensDeConferencia,
@@ -202,6 +203,24 @@ export function registerCompanyRoutes(app: FastifyInstance, { pool }: Deps): voi
       ),
     );
     return reply.send({ data: result.rows });
+  });
+
+  // Visão gerencial opt-in; escopo da sessão, não do filtro informado pelo cliente.
+  app.get('/opportunities/carteira', async (request, reply) => {
+    if (!guard(request, reply)) return reply;
+    if (!pool) return sendDatabaseUnavailable(reply);
+    const filtro = z
+      .object({
+        status: statusSchema.optional(),
+        decisao: z.enum(['participar', 'nao_participar', 'sem_decisao']).optional(),
+        pagina: z.coerce.number().int().min(1).max(1_000_000).default(1),
+      })
+      .strict()
+      .parse(request.query);
+    const resumo = await withTenant(pool, authContext(request), (client) =>
+      carteiraGerencial(client, request.user.tenantId, request.user.empresaId ?? null, filtro),
+    );
+    return reply.header('cache-control', 'private, no-store').send(resumo);
   });
 
   // Histórico já existente: consulta delimitada, sem modificar oportunidades ou prazos.

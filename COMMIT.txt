@@ -1,7 +1,7 @@
-feat: central de prioridades e acompanhamento da agenda
+feat: carteira gerencial completa do pipeline de licitacoes
 
-- Central operacional agregada, com vencidos antigos, próximos prazos e tarefas prioritárias.
-- Consulta com escopo autenticado de tenant e empresa, sem duplicar registros.
-- Filtro opt-in de atrasados na agenda, preservando a visualização padrão.
-- Proteção contra respostas de filtros antigos e Core ainda não atualizado.
-- 1.341 testes JS/TS aprovados; 49 migrations e lockfile intactos.
+- Indicadores integrais da carteira, etapas, decisoes e resultados registrados.
+- Consulta autenticada paginada com filtros por etapa e decisao, sem teto de 500.
+- Interface opt-in preserva quadro, central de prioridades e monitor de alteracoes.
+- Tratamento de falhas sem confundir indisponibilidade com carteira vazia.
+- 1.350 testes JS/TS aprovados; 49 migrations e lockfile intactos.
