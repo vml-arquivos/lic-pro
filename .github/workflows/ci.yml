@@ -212,14 +212,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test concurrent reservations against disposable PostgreSQL
+      - name: Test concurrent reservations and chat isolation against disposable PostgreSQL
         working-directory: services/ai
         env:
           LICITAI_TEST_POSTGRES: postgresql://licite_admin:change-me-ci-only@127.0.0.1:5432/licite_comigo
           LICITAI_TEST_REDIS: redis://127.0.0.1:6379/0
         run: |
           python -m pip install -e '.[dev]'
-          python -m pytest -q tests/test_usage_concurrent.py tests/test_rate_redis.py
+          python -m pytest -q tests/test_usage_concurrent.py tests/test_rate_redis.py tests/test_chat_persistence.py
 
   python:
     name: Python (${{ matrix.service }})

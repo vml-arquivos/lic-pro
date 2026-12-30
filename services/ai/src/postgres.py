@@ -9,7 +9,7 @@ from typing import Any
 from psycopg import connect
 from psycopg.rows import dict_row
 
-from .ana import ChatMessage, ConversationStore, ToolCallAuditor
+from .ana import ChatMessage, ConversationStore, ConversationUnavailable, ToolCallAuditor
 from .models import DocumentChunk, ReaderResult, StoredAnalysis
 from .privacy import mask_sensitive
 from .reader import AnalysisStore, ChunkStore
@@ -120,32 +120,39 @@ class PostgresConversationStore(ConversationStore):
     def __init__(self, database_url: str) -> None:
         self.database_url = database_url
 
-    def append(self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str) -> None:
+    def append(
+        self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str, *, create: bool = False
+    ) -> None:
         message_type = "usuario" if role == "usuario" else "assistente"
         with connect(self.database_url) as connection:
             _set_context(connection, tenant_id, user_id)
+            # Só a primeira mensagem, com ID criado no servidor, pode abrir uma conversa.
+            if create:
+                if role != "usuario":
+                    raise ConversationUnavailable()
+                created = connection.execute(
+                    """
+                    INSERT INTO ana_conversas (id, tenant_id, usuario_id)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (id) DO NOTHING
+                    RETURNING id
+                    """,
+                    (conversa_id, tenant_id, user_id),
+                ).fetchone()
+                if created is None:
+                    raise ConversationUnavailable()
+            # UPDATE trava a linha e verifica o dono e a exclusão na mesma transação.
+            # Se outra sessão apagar a conversa, não gravamos nem ressuscitamos o histórico.
             owner = connection.execute(
                 """
-                SELECT 1 FROM ana_conversas
-                 WHERE id = %s AND tenant_id = %s AND usuario_id = %s
+                UPDATE ana_conversas SET updated_at = clock_timestamp()
+                 WHERE id = %s AND tenant_id = %s AND usuario_id = %s AND apagada_em IS NULL
+                 RETURNING id
                 """,
                 (conversa_id, tenant_id, user_id),
             ).fetchone()
             if owner is None:
-                exists = connection.execute(
-                    "SELECT 1 FROM ana_conversas WHERE id = %s AND tenant_id = %s",
-                    (conversa_id, tenant_id),
-                ).fetchone()
-                if exists is not None:
-                    raise PermissionError("conversa pertence a outro usuário")
-                connection.execute(
-                    """
-                INSERT INTO ana_conversas (id, tenant_id, usuario_id)
-                VALUES (%s, %s, %s)
-                ON CONFLICT (id) DO NOTHING
-                """,
-                    (conversa_id, tenant_id, user_id),
-                )
+                raise ConversationUnavailable()
             connection.execute(
                 """
                 INSERT INTO ana_mensagens (tenant_id, conversa_id, tipo, conteudo)
@@ -153,6 +160,17 @@ class PostgresConversationStore(ConversationStore):
                 """,
                 (tenant_id, conversa_id, message_type, text),
             )
+
+    def is_active(self, tenant_id: str, user_id: str, conversa_id: str) -> bool:
+        with connect(self.database_url) as connection:
+            _set_context(connection, tenant_id, user_id)
+            return connection.execute(
+                """
+                SELECT 1 FROM ana_conversas
+                 WHERE id = %s AND tenant_id = %s AND usuario_id = %s AND apagada_em IS NULL
+                """,
+                (conversa_id, tenant_id, user_id),
+            ).fetchone() is not None
 
     def recent(self, tenant_id: str, user_id: str, conversa_id: str, limit: int = 12) -> list[ChatMessage]:
         with connect(self.database_url, row_factory=dict_row) as connection:
@@ -162,7 +180,7 @@ class PostgresConversationStore(ConversationStore):
                 SELECT m.tipo::text AS role, m.conteudo AS text
                   FROM ana_mensagens m
                   JOIN ana_conversas c ON c.id = m.conversa_id AND c.tenant_id = m.tenant_id
-                 WHERE m.tenant_id = %s AND m.conversa_id = %s AND c.usuario_id = %s
+                 WHERE m.tenant_id = %s AND m.conversa_id = %s AND c.usuario_id = %s AND c.apagada_em IS NULL
                  ORDER BY m.created_at DESC
                  LIMIT %s
                 """,
@@ -175,9 +193,19 @@ class PostgresToolCallAuditor(ToolCallAuditor):
     def __init__(self, database_url: str) -> None:
         self.database_url = database_url
 
-    def record(self, tenant_id: str, conversa_id: str, tool: str, argument: str) -> None:
+    def record(self, tenant_id: str, user_id: str, conversa_id: str, tool: str, argument: str) -> None:
         with connect(self.database_url) as connection:
-            _set_context(connection, tenant_id)
+            _set_context(connection, tenant_id, user_id)
+            owner = connection.execute(
+                """
+                SELECT 1 FROM ana_conversas
+                 WHERE id = %s AND tenant_id = %s AND usuario_id = %s AND apagada_em IS NULL
+                 FOR UPDATE
+                """,
+                (conversa_id, tenant_id, user_id),
+            ).fetchone()
+            if owner is None:
+                raise ConversationUnavailable()
             connection.execute(
                 """
                 INSERT INTO ana_tool_calls
@@ -189,6 +217,6 @@ class PostgresToolCallAuditor(ToolCallAuditor):
 
 
 def _set_context(connection: Any, tenant_id: str, user_id: str | None = None) -> None:
-    connection.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant_id,))
+    connection.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant_id,))
     if user_id:
-        connection.execute("SELECT set_config('app.user_id', %s, false)", (user_id,))
+        connection.execute("SELECT set_config('app.user_id', %s, true)", (user_id,))

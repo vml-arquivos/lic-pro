@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel
 
-from .ana import AnaService, AnaSession, InMemoryConversationStore, InMemoryToolCallAuditor
+from .ana import AnaService, AnaSession, ConversationUnavailable, InMemoryConversationStore, InMemoryToolCallAuditor
 from .auth import AuthContext, AuthDependency
 from .core_client import CoreClient
 from .dependencies import check_dependencies
@@ -168,6 +168,8 @@ def _metered(
     except Conflict as error:
         headers = {"Retry-After": "3"} if str(error) == "operation_in_progress" else None
         raise HTTPException(status_code=409, detail=str(error), headers=headers) from error
+    except ConversationUnavailable as error:
+        raise HTTPException(status_code=404, detail="conversation_not_found") from error
     except DatabaseError as error:
         raise HTTPException(status_code=503, detail="usage_unavailable") from error
     except (LLMProviderError, TimeoutError, ValueError) as error:
@@ -188,15 +190,22 @@ def reader_analyze(request: ReaderAnalyzeRequest, auth: AuthDependency, key: Ope
 
 @app.post("/ana/chat/stream")
 def ana_chat_stream(request: AnaChatRequest, auth: AuthDependency, key: OperationKey = None) -> StreamingResponse:
-    if request.conversa_id:
-        _uuid(request.conversa_id, "conversa_id")
+    conversation_id = str(_uuid(request.conversa_id, "conversa_id")) if request.conversa_id is not None else None
 
     def generate() -> dict[str, Any]:
         session = AnaSession(role=auth.role, token=auth.token, acting_as=auth.acting_as, page=request.pagina)
-        response = ana.chat(auth.tenant_id, auth.user_id, request.conversa_id, request.mensagem, session)
+        response = ana.chat(auth.tenant_id, auth.user_id, conversation_id, request.mensagem, session)
         return response.model_dump(mode="json")
 
     result = _metered(auth, key, "chat", request.model_dump(), request.mensagem, generate)
+
+    # Replays criptografados podem sobreviver à exclusão do histórico. Nunca devolver
+    # uma resposta de uma conversa apagada, mesmo com a chave e a sessão originais.
+    try:
+        if not ana.history.is_active(auth.tenant_id, auth.user_id, result["conversa_id"]):
+            raise HTTPException(status_code=404, detail="conversation_not_found")
+    except DatabaseError as error:
+        raise HTTPException(status_code=503, detail="usage_unavailable") from error
 
     def stream() -> Iterator[str]:
         yield f"data: {json.dumps(result, ensure_ascii=False)}\n\n"

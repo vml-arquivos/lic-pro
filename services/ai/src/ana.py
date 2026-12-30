@@ -9,6 +9,7 @@ import unicodedata
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Protocol, cast
 
 from .agent import AGENT_RULES, AREAS_COM_EDITAL, AgentTools, tools_for
@@ -81,14 +82,23 @@ class SearchEditaisTool:
         )
 
 
+class ConversationUnavailable(Exception):
+    """A conversa não está ativa para este usuário; não distinguir ausência de acesso."""
+
+
 class ConversationStore(Protocol):
-    def append(self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str) -> None:
-        """Persist chat history in tenant scope."""
+    def append(
+        self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str, *, create: bool = False
+    ) -> None:
+        """Persist chat history in the active user's conversation."""
+
+    def is_active(self, tenant_id: str, user_id: str, conversa_id: str) -> bool:
+        """Check current ownership before returning even a replay."""
 
 
 class ToolCallAuditor(Protocol):
-    def record(self, tenant_id: str, conversa_id: str, tool: str, argument: str) -> None:
-        """Record a read-only tool call in tenant scope."""
+    def record(self, tenant_id: str, user_id: str, conversa_id: str, tool: str, argument: str) -> None:
+        """Record a read-only tool call in the active user's conversation."""
 
 
 @dataclass(frozen=True)
@@ -100,19 +110,35 @@ class ChatMessage:
 class InMemoryConversationStore:
     def __init__(self) -> None:
         self.messages: dict[tuple[str, str, str], list[ChatMessage]] = {}
+        self.lock = Lock()
 
-    def append(self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str) -> None:
-        self.messages.setdefault((tenant_id, user_id, conversa_id), []).append(ChatMessage(role, text))
+    def append(
+        self, tenant_id: str, user_id: str, conversa_id: str, role: str, text: str, *, create: bool = False
+    ) -> None:
+        key = (tenant_id, user_id, conversa_id)
+        with self.lock:
+            if create:
+                if role != "usuario" or any(k[2] == conversa_id for k in self.messages):
+                    raise ConversationUnavailable()
+                self.messages[key] = []
+            elif key not in self.messages:
+                raise ConversationUnavailable()
+            self.messages[key].append(ChatMessage(role, text))
+
+    def is_active(self, tenant_id: str, user_id: str, conversa_id: str) -> bool:
+        with self.lock:
+            return (tenant_id, user_id, conversa_id) in self.messages
 
     def recent(self, tenant_id: str, user_id: str, conversa_id: str, limit: int = 12) -> list[ChatMessage]:
-        return self.messages.get((tenant_id, user_id, conversa_id), [])[-limit:]
+        with self.lock:
+            return self.messages.get((tenant_id, user_id, conversa_id), [])[-limit:]
 
 
 class InMemoryToolCallAuditor:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, str, str]] = []
 
-    def record(self, tenant_id: str, conversa_id: str, tool: str, argument: str) -> None:
+    def record(self, tenant_id: str, user_id: str, conversa_id: str, tool: str, argument: str) -> None:
         self.calls.append((tenant_id, conversa_id, tool, argument))
 
 
@@ -250,7 +276,7 @@ class AnaService:
         session: AnaSession | None = None,
     ) -> AnaChatResponse:
         conversation = conversa_id or str(uuid.uuid4())
-        self.history.append(tenant_id, user_id, conversation, "usuario", message)
+        self.history.append(tenant_id, user_id, conversation, "usuario", message, create=conversa_id is None)
         active = session or AnaSession()
         area = resolve_area(active.role, active.acting_as)
         agent_response = self._agent_chat(tenant_id, user_id, conversation, message, active, area)
@@ -260,7 +286,7 @@ class AnaService:
         context = self.core.context(active.token, user_id, active.acting_as) if active.token else None
         tool_name, argument = self._intent(message, area)
         if self.auditor is not None:
-            self.auditor.record(tenant_id, conversation, tool_name, argument)
+            self.auditor.record(tenant_id, user_id, conversation, tool_name, argument)
         links: list[AnaLink] = []
         if tool_name == "resumo_do_painel":
             text, evidence, links = self._summary(area, context)
@@ -498,13 +524,15 @@ class AnaService:
 
         def execute(name: str, arguments: str) -> str:
             if self.auditor is not None:
-                self.auditor.record(tenant_id, conversation, name, arguments[:500])
+                self.auditor.record(tenant_id, user_id, conversation, name, arguments[:500])
             return tools.execute(name, arguments)
 
         try:
             text = cast(Callable[..., str], complete)(
                 system=system, messages=messages, tools=tools_for(area), execute=execute, max_steps=8
             )
+        except ConversationUnavailable:
+            raise
         except Exception:  # noqa: BLE001 - qualquer falha volta ao caminho antigo
             logger.warning("agente do Hexa indisponível; usando o caminho simples", exc_info=True)
             return None

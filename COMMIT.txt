@@ -1,9 +1,10 @@
-fix: reconciliar cobertura PNCP e validar confiabilidade operacional
+fix: proteger titularidade e ciclo de vida das conversas Hexa
 
-- Checkpoint diario duravel por feed/modalidade; reconcilia paginas mutaveis e pendencias antigas.
-- Evita retrocesso de dados datados, preserva janelas nao consultadas apos HTTP 429.
-- Painel Fontes com pendencias, CATMAT informado e verificacao SMTP sem envio.
-- CI exige openpyxl e valida backup/restore isolado com RLS, ACLs e constraints.
-- Mantem as 52 migrations e o lockfile sem alteracoes.
-- Publicar Core/Web somente apos CI e backup; validar producao e configuracoes externas.
-- Validacao local: 1.396 testes Vitest + 6 Node; builds e restore aprovados.
+- Apenas conversa nova sem ID abre histórico; IDs alheios, apagados ou desconhecidos retornam 404.
+- Mensagens e auditoria vinculadas ao dono ativo, com trava na transação e atividade atualizada.
+- Replay de conversa apagada bloqueado; a interface reinicia sem nova operação automática.
+- Testes PostgreSQL e Redis com roles da aplicação, incluindo exclusão durante resposta e corrida de UUID.
+- Mantém correções aprovadas do CI: runner Ubuntu 24.04 e cliente PostgreSQL 16; amplia gate de integração.
+- Mantém as 52 migrations e lockfile. Bases e credenciais de produção não alteradas.
+- Validação: 89 testes Python, 1.128 Core, 110 Web; build, tipos e lint Web aprovados.
+- Após push e CI verde, redeploy licite-ai e licite-web; smoke final.

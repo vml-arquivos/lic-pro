@@ -137,5 +137,15 @@ suite('histórico da Ana', () => {
       headers,
     });
     expect(deleted.statusCode).toBe(204);
+
+    const afterDeletion = await app.inject({
+      method: 'GET',
+      url: `/ana/conversations/${conversationA}/messages`,
+      headers,
+    });
+    expect(afterDeletion.statusCode).toBe(200);
+    expect(afterDeletion.json().data).toEqual([]);
+    const remaining = await app.inject({ method: 'GET', url: '/ana/conversations', headers });
+    expect(remaining.json().data).toEqual([]);
   });
 });

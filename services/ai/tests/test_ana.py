@@ -59,9 +59,9 @@ def test_ana_records_messages_and_read_only_tool_call() -> None:
     analyses = InMemoryAnalysisStore()
     ana = AnaService(analyses, history, auditor)
 
-    response = ana.chat("tenant-a", "user-a", "conversation-a", "Explique o conceito de edital.")
+    response = ana.chat("tenant-a", "user-a", None, "Explique o conceito de edital.")
 
-    messages = history.messages[("tenant-a", "user-a", "conversation-a")]
+    messages = history.messages[("tenant-a", "user-a", response.conversa_id)]
     assert [message.role for message in messages] == ["usuario", "assistente"]
-    assert auditor.calls == [("tenant-a", "conversation-a", "explicar_conceito", "edital")]
+    assert auditor.calls == [("tenant-a", response.conversa_id, "explicar_conceito", "edital")]
     assert response.somente_leitura is True

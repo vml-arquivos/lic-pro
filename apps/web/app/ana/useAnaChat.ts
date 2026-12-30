@@ -105,6 +105,16 @@ export function useAnaChat(greeting: string, escopo: string | null) {
           setMessages([assistantMessage(aviso ?? 'Sua sessão mudou. Recarregue a página.')]);
           return;
         }
+        if (response.status === 404 && payload.detail === 'conversation_not_found') {
+          concluir();
+          setConversationId(undefined);
+          setMessages([
+            assistantMessage(
+              'Essa conversa não está mais disponível. Envie uma nova pergunta para começar outra.',
+            ),
+          ]);
+          return;
+        }
         const text =
           payload.detail === 'llm_unavailable'
             ? 'Estou com um probleminha para responder agora. Tente de novo daqui a pouco.'
