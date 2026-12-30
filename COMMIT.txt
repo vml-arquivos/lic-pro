@@ -1,7 +1,8 @@
-feat: carteira gerencial completa do pipeline de licitacoes
+feat: gestao pos-vitoria de contratos e atas
 
-- Indicadores integrais da carteira, etapas, decisoes e resultados registrados.
-- Consulta autenticada paginada com filtros por etapa e decisao, sem teto de 500.
-- Interface opt-in preserva quadro, central de prioridades e monitor de alteracoes.
-- Tratamento de falhas sem confundir indisponibilidade com carteira vazia.
-- 1.350 testes JS/TS aprovados; 49 migrations e lockfile intactos.
+- Cadastro manual de instrumentos a partir de oportunidades ganhas.
+- Controle de vigencias e valores informados, consulta paginada e filtros.
+- RLS por tenant e empresa da sessao, origem preservada, auditoria e versionamento.
+- Migration aditiva 0050; 49 migrations anteriores preservadas.
+- 1.361 testes JS/TS aprovados; upgrade preservou 91 tabelas locais.
+- Publicar somente apos CI, backup verificado e migration antes de Core/Web.

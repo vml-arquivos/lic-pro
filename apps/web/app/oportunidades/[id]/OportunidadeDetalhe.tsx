@@ -14,6 +14,7 @@ import {
   useResource,
 } from '../../components/ui';
 import { DecisionForm } from '../OportunidadesApp';
+import { ContratosDaOportunidade } from '../contratos/ContratosApp';
 import { EsteiraPanel } from './Esteira';
 import { ChecklistEvidencias } from './ChecklistEvidencias';
 import { resumoOperacional } from './resumo-operacional';
@@ -137,6 +138,10 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
             />
             {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
             <CentralOperacional data={data} />
+            <ContratosDaOportunidade
+              id={data.oportunidade.id}
+              ganha={data.oportunidade.status === 'ganha'}
+            />
             <div className="op-detail">
               <div className="op-detail-main">
                 <EsteiraPanel

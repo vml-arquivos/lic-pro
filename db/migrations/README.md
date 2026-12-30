@@ -173,3 +173,17 @@ reescrever os contratos), a tabela `hexa_execucoes` com RLS obrigatório, métri
 provedor, e uma função restrita para limpar respostas cifradas vencidas. Mantém os recibos e
 `uso_ia`, o limite técnico de tokens e as permissões compatíveis com a 0046. Aplicar antes de
 atualizar o Core, a IA ou a Web. Ver `docs/CREDITOS-HEXA-0049.md`.
+
+## 0050 — instrumentos contratuais
+
+Cria a tabela `instrumentos_contratuais` de forma aditiva, sem converter resultados
+de oportunidades nem modificar registros existentes. RLS habilitada e forçada
+para a empresa explícita da sessão; somente o Core recebe grants de leitura,
+criação e atualização das colunas editáveis (sem DELETE). Remover a oportunidade
+mantém o instrumento e seu contexto histórico, com vínculo nulo. O estado do
+instrumento é manual; não há alteração automática de etapa ou validação jurídica.
+
+Antes de publicar o Core e o Web que usam esta tabela, validar backup/restauração
+em ambiente apropriado e executar o recurso de migrations. Confirmar 0050 em
+`schema_migrations` (total de 50 migrations). Uma reversão de código não requer
+apagar a tabela nem seus registros. Ver `docs/GESTAO-CONTRATUAL-2026-12-30.md`.

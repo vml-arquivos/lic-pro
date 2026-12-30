@@ -88,9 +88,14 @@ export function OportunidadesApp() {
         eyebrow="Oportunidades"
         title="Pipeline"
         actions={
-          <Link className="ui-btn" href="/radar">
-            Buscar licitações
-          </Link>
+          <>
+            <Link className="ui-btn ui-btn-ghost" href="/oportunidades/contratos">
+              Contratos e atas
+            </Link>
+            <Link className="ui-btn" href="/radar">
+              Buscar licitações
+            </Link>
+          </>
         }
       />
       {!helpClosed ? (

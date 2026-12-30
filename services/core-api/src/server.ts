@@ -66,6 +66,7 @@ import { leadPertenceAoModulo, moduloSchema } from './modulo.js';
 import { applyNicheScope, readUserNiches } from './niche-scope.js';
 import { registerAlertRoutes } from './alerts-routes.js';
 import { registerCompanyRoutes } from './empresa.js';
+import { registerInstrumentosContratuais } from './instrumentos-contratuais.js';
 import { registerEsteiraRoutes } from './esteira.js';
 import { registerPerfilEmpresaRoutes, salvarPerfil } from './clientes.js';
 import { registerLearningRoutes } from './learning.js';
@@ -2302,6 +2303,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerLearningRoutes(app, { pool });
   registerStudentSupportRoutes(app, { pool });
   registerCompanyRoutes(app, { pool });
+  registerInstrumentosContratuais(app, { pool });
   registerEsteiraRoutes(app, { pool });
   registerPerfilEmpresaRoutes(app, { pool, config });
   registerCollectionRoutes(app, {
