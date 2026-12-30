@@ -16,6 +16,7 @@ import {
 import { DecisionForm } from '../OportunidadesApp';
 import { EsteiraPanel } from './Esteira';
 import { ChecklistEvidencias } from './ChecklistEvidencias';
+import { resumoOperacional } from './resumo-operacional';
 import {
   DEADLINE_TYPES,
   DECISION_LABEL,
@@ -135,6 +136,7 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
               }
             />
             {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
+            <CentralOperacional data={data} />
             <div className="op-detail">
               <div className="op-detail-main">
                 <EsteiraPanel
@@ -163,8 +165,12 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
                     reload();
                   }}
                 />
-                <ChecklistPanel data={data} run={run} />
-                <AgendaPanel data={data} run={run} />
+                <div id="checklists">
+                  <ChecklistPanel data={data} run={run} />
+                </div>
+                <div id="agenda-oportunidade">
+                  <AgendaPanel data={data} run={run} />
+                </div>
               </div>
               <aside className="op-detail-side">
                 <NotesPanel data={data} run={run} />
@@ -175,6 +181,85 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
         )}
       </Resource>
     </div>
+  );
+}
+
+function CentralOperacional({ data }: Readonly<{ data: Detail }>) {
+  const resumo = resumoOperacional(data, Date.now());
+  const edital = `/radar/${data.oportunidade.edital_id}`;
+  return (
+    <Panel title="Central da oportunidade">
+      <dl className="op-facts">
+        <div>
+          <dt>Etapa registrada</dt>
+          <dd>{STATUS_LABEL[data.oportunidade.status] ?? data.oportunidade.status}</dd>
+        </div>
+        <div>
+          <dt>Decisão</dt>
+          <dd>
+            {data.oportunidade.decisao
+              ? (DECISION_LABEL[data.oportunidade.decisao] ?? data.oportunidade.decisao)
+              : 'Não registrada'}
+          </dd>
+        </div>
+        <div>
+          <dt>Checklist</dt>
+          <dd>
+            {resumo.itens
+              ? `${resumo.concluidos}/${resumo.itens} marcados · ${resumo.obrigatoriosPendentes} obrigatórios pendentes`
+              : 'Checklist ainda não criado'}
+          </dd>
+        </div>
+        <div>
+          <dt>Tarefas abertas</dt>
+          <dd>
+            {resumo.tarefasAbertas} · {resumo.tarefasAtrasadas} atrasadas
+          </dd>
+        </div>
+        <div>
+          <dt>Próximo prazo da agenda</dt>
+          <dd>
+            {resumo.proximoPrazo
+              ? formatDate(resumo.proximoPrazo, true)
+              : 'Sem prazo futuro registrado'}
+          </dd>
+        </div>
+        <div>
+          <dt>Prazos vencidos em aberto</dt>
+          <dd>{resumo.prazosVencidos}</dd>
+        </div>
+      </dl>
+      <p>
+        Os indicadores refletem registros da oportunidade; não confirmam habilitação. Confira o
+        edital e as alterações antes de decidir.
+      </p>
+      <div className="op-status-row" aria-label="Atalhos da oportunidade">
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}#analise-ia`}>
+          Parecer IA
+        </Link>
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}#documentacao`}>
+          Documentação
+        </Link>
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}#precos`}>
+          Mercado
+        </Link>
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}#mesa-proposta`}>
+          Mesa de proposta
+        </Link>
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}#historico`}>
+          Alterações do edital
+        </Link>
+        <Link className="ui-btn ui-btn-ghost ui-btn-small" href={`${edital}/relatorio`}>
+          Relatório
+        </Link>
+        <a className="ui-btn ui-btn-ghost ui-btn-small" href="#checklists">
+          Checklists
+        </a>
+        <a className="ui-btn ui-btn-ghost ui-btn-small" href="#agenda-oportunidade">
+          Agenda e tarefas
+        </a>
+      </div>
+    </Panel>
   );
 }
 

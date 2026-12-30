@@ -48,7 +48,11 @@ function CompatBadge({ item }: Readonly<{ item: Tender }>) {
           </li>
         ))}
       </ul>
-      <small>Estimativa de aderência ao perfil, não probabilidade de vitória.</small>
+      <small>
+        Estimativa de aderência aos critérios cadastrados. Se poucos critérios estão preenchidos,
+        100% significa apenas que esses critérios combinam. Não confirma habilitação, capacidade ou
+        probabilidade de vitória.
+      </small>
     </details>
   );
 }

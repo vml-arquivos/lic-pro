@@ -285,6 +285,43 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
     expect(result.ultimo_erro).toContain('HTTP 500');
   });
 
+  it('retoma a página seguinte da mesma janela e reinicia na primeira ao terminar', async () => {
+    const now = () => new Date('2026-12-22T15:00:00Z');
+    const estado = { calls: [] as string[] };
+    const opts = { origem: 'agendada' as const, dias: 2, maxPaginas: 1 };
+    const primeiro = await runPncpSync({ ...deps(estado), now }, opts);
+    expect(primeiro.status).toBe('parcial');
+    expect(
+      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=1')),
+    ).toBe(true);
+    estado.calls.length = 0;
+    const segundo = await runPncpSync({ ...deps(estado), now }, opts);
+    expect(segundo.status).toBe('parcial');
+    expect(
+      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=2')),
+    ).toBe(true);
+    estado.calls.length = 0;
+    await runPncpSync({ ...deps(estado), now }, opts);
+    expect(
+      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=1')),
+    ).toBe(true);
+    await setup.query('DELETE FROM cache_fontes WHERE chave LIKE $1', [
+      `pncp:cursor:v1:${platformTenant}:%`,
+    ]);
+  });
+
+  it('resposta malformada da fonte não vira coleta completa de zero registros', async () => {
+    const result = await runPncpSync(
+      {
+        ...deps({ calls: [] }),
+        fetchImpl: async () => Response.json({ mensagem: 'manutenção' }),
+      },
+      { origem: 'manual', dias: 1 },
+    );
+    expect(result.status).toBe('erro');
+    expect(result.erros).toBeGreaterThan(0);
+  });
+
   it('sem conta da plataforma avisa em vez de gravar', async () => {
     const result = await runPncpSync(
       { ...deps({ calls: [] }), tenantId: randomUUID() },

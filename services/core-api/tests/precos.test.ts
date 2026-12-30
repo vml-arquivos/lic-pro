@@ -43,6 +43,20 @@ describe('preços de referência: cálculo', () => {
     expect(normalizePreco({ nomeFornecedor: 'X' })).toBeNull();
     expect(normalizePreco('texto')).toBeNull();
   });
+  it.each([
+    ['1234.56', 1234.56],
+    ['0.05', 0.05],
+    ['1.234,56', 1234.56],
+    ['12,50', 12.5],
+    ['42', 42],
+  ])('interpreta preço decimal %s sem multiplicar o valor', (entrada, esperado) => {
+    expect(normalizePreco({ valorUnitario: entrada })?.preco).toBe(esperado);
+  });
+
+  it('não interpreta valor malformado ou ausente como dinheiro', () => {
+    expect(normalizePreco({ valorUnitario: '1.2.3' })).toBeNull();
+    expect(normalizePreco({ valorUnitario: '  ' })).toBeNull();
+  });
 });
 
 const NOW = new Date('2026-11-06T12:00:00-03:00');
@@ -171,5 +185,37 @@ describe('consulta ao Compras.gov.br (fonte simulada)', () => {
     expect(ok.statusCode).toBe(200);
     expect(ok.json().todas.amostras).toBeGreaterThan(0);
     await app.close();
+  });
+});
+
+describe('cobertura da pesquisa de preços', () => {
+  it('indica paginação parcial quando o limite da amostra ou erro impede cobertura', async () => {
+    const result = await consultarPrecos(
+      {
+        config: { comprasBaseUrl: 'https://example.test' },
+        now: () => NOW,
+        fetchImpl: async (input) => {
+          const pagina = Number(new URL(String(input)).searchParams.get('pagina'));
+          return pagina === 2
+            ? new Response('falha', { status: 502 })
+            : Response.json({ resultado: [row(20, '2026-11-01')], totalPaginas: 4 });
+        },
+      },
+      { catmat: '460789', meses: 12 },
+    );
+    expect(result.fonte).toMatchObject({ paginas: 2, paginas_previstas: 4, parcial: true });
+    expect(result.todas?.amostras).toBe(2);
+  });
+  it('uma resposta 200 sem lista não se transforma em nenhuma compra', async () => {
+    await expect(
+      consultarPrecos(
+        {
+          config: { comprasBaseUrl: 'https://example.test' },
+          now: () => NOW,
+          fetchImpl: async () => Response.json({ erro: 'manutenção' }),
+        },
+        { catmat: '460789', meses: 12 },
+      ),
+    ).rejects.toMatchObject({ code: 'fonte_resposta_invalida' });
   });
 });

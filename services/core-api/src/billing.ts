@@ -652,6 +652,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
   const handleEvent = async (
     pool: Pool,
     event: WebhookEvent,
+    providerPayment?: AsaasPayment,
   ): Promise<{ outcome: EventOutcome; fulfilment: Fulfilment }> => {
     const payment = event.payment;
     const key =
@@ -661,19 +662,73 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
     let fulfilment: Fulfilment = {};
     let alvo: CobrancaRow | null = null;
     const resultado = await withBilling(pool, async (db) => {
+      await db.query('SAVEPOINT billing_event');
       const fresh = await db.query(
         'INSERT INTO cobranca_eventos (chave, evento) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING chave',
         [key, event.event.slice(0, 100)],
       );
       if (!fresh.rows[0]) return 'duplicado';
 
+      // O aviso pode chegar antes da confirmação ou antes de o vínculo ser gravado.
+      // Não consuma a chave nesses casos: um aviso posterior pode completar a operação.
+      const retryable = async (resultado: string) => {
+        await db.query('ROLLBACK TO SAVEPOINT billing_event');
+        return resultado;
+      };
+      const isPaidEvent = [
+        'PAYMENT_CONFIRMED',
+        'PAYMENT_RECEIVED',
+        'PAYMENT_APPROVED_BY_RISK_ANALYSIS',
+      ].includes(event.event);
+      let confirmed: AsaasPayment | undefined;
+      if (isPaidEvent) {
+        if (!payment) return retryable('ignorado');
+        // Para MP, o pagamento e eventual autorização da assinatura já foram
+        // consultados. Para Asaas, busque o registro diretamente no gateway.
+        confirmed = providerPayment ?? (await asaas().getPayment(payment.id));
+        if (confirmed.id !== payment.id || !PAID_STATUSES.has(confirmed.status)) {
+          return retryable('nao_confirmado');
+        }
+      }
       const cobranca = await findCobranca(db, {
-        externalReference:
-          payment?.externalReference ?? event.subscription?.externalReference ?? null,
-        ...(payment ? { paymentId: payment.id } : {}),
-        subscriptionId: payment?.subscription ?? event.subscription?.id ?? null,
+        externalReference: isPaidEvent
+          ? (confirmed?.externalReference ?? null)
+          : (payment?.externalReference ?? event.subscription?.externalReference ?? null),
+        ...(payment ? { paymentId: confirmed?.id ?? payment.id } : {}),
+        subscriptionId: isPaidEvent
+          ? (confirmed?.subscription ?? null)
+          : (payment?.subscription ?? event.subscription?.id ?? null),
       });
-      if (!cobranca) return 'ignorado';
+      if (!cobranca) return isPaidEvent ? retryable('ignorado') : 'ignorado';
+      if (confirmed) {
+        // Referências enviadas no webhook jamais determinam a cobrança paga.
+        // Mesmo referências confirmadas não podem contradizer o vínculo já registrado.
+        const linked =
+          confirmed.externalReference === cobranca.id ||
+          (!!confirmed.subscription && confirmed.subscription === cobranca.asaas_subscription_id) ||
+          confirmed.id === cobranca.asaas_payment_id;
+        if (
+          !linked ||
+          (confirmed.externalReference && confirmed.externalReference !== cobranca.id) ||
+          (confirmed.subscription &&
+            cobranca.asaas_subscription_id &&
+            confirmed.subscription !== cobranca.asaas_subscription_id) ||
+          (payment?.externalReference && payment.externalReference !== cobranca.id) ||
+          (payment?.subscription &&
+            cobranca.asaas_subscription_id &&
+            payment.subscription !== cobranca.asaas_subscription_id)
+        ) {
+          return retryable('vinculo_invalido');
+        }
+        const valueCents = Math.round(confirmed.value * 100);
+        if (
+          !Number.isSafeInteger(valueCents) ||
+          valueCents <= 0 ||
+          valueCents < cobranca.valor_centavos
+        ) {
+          return retryable('valor_invalido');
+        }
+      }
       alvo = cobranca;
       await db.query('UPDATE cobrancas SET ultimo_evento = $2, updated_at = now() WHERE id = $1', [
         cobranca.id,
@@ -684,16 +739,15 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
         case 'PAYMENT_CONFIRMED':
         case 'PAYMENT_RECEIVED':
         case 'PAYMENT_APPROVED_BY_RISK_ANALYSIS': {
-          if (!payment) return 'ignorado';
-          // Confere direto no Asaas: o webhook sozinho não libera acesso.
-          const confirmed = await asaas().getPayment(payment.id);
-          if (!PAID_STATUSES.has(confirmed.status)) return 'nao_confirmado';
-          const valueCents = Math.round((confirmed.value ?? payment.value ?? 0) * 100);
-          await db.query(
+          if (!confirmed) return retryable('ignorado');
+          const valueCents = Math.round(confirmed.value * 100);
+          const recorded = await db.query(
             `INSERT INTO cobranca_pagamentos (cobranca_id, asaas_payment_id, status, valor_centavos, vencimento, pago_em)
              VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))
              ON CONFLICT (asaas_payment_id) DO UPDATE SET status = EXCLUDED.status,
-               pago_em = COALESCE(cobranca_pagamentos.pago_em, EXCLUDED.pago_em), updated_at = now()`,
+               pago_em = COALESCE(cobranca_pagamentos.pago_em, EXCLUDED.pago_em), updated_at = now()
+             WHERE cobranca_pagamentos.cobranca_id = EXCLUDED.cobranca_id
+             RETURNING asaas_payment_id`,
             [
               cobranca.id,
               confirmed.id,
@@ -703,10 +757,16 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
               confirmed.paymentDate ?? null,
             ],
           );
+          if (!recorded.rows[0]) return retryable('vinculo_invalido');
+          // Recebimento tardio deve constar no financeiro, mas não reativar
+          // automaticamente uma adesão cancelada ou já reembolsada.
+          if (cobranca.status === 'cancelada' || cobranca.status === 'reembolsada') {
+            return 'pagamento_tardio';
+          }
           await db.query(
             `UPDATE cobrancas SET status = 'paga', pago_em = COALESCE(pago_em, now()),
                     asaas_payment_id = COALESCE(asaas_payment_id, $2), updated_at = now()
-              WHERE id = $1 AND status <> 'reembolsada'`,
+              WHERE id = $1 AND status NOT IN ('cancelada', 'reembolsada')`,
             [cobranca.id, confirmed.id],
           );
           const current = await findCobranca(db, { externalReference: cobranca.id });
@@ -714,6 +774,9 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
           return 'pago';
         }
         case 'PAYMENT_OVERDUE': {
+          if (cobranca.status === 'cancelada' || cobranca.status === 'reembolsada') {
+            return 'ignorado';
+          }
           if (cobranca.tipo === 'assinatura') {
             await db.query(
               "UPDATE cobrancas SET status = 'vencida', updated_at = now() WHERE id = $1 AND status <> 'cancelada'",
@@ -740,7 +803,11 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
             "UPDATE cobrancas SET status = 'reembolsada', updated_at = now() WHERE id = $1",
             [cobranca.id],
           );
-          if (cobranca.tipo === 'assinatura') {
+          if (
+            cobranca.tipo === 'assinatura' &&
+            cobranca.status !== 'cancelada' &&
+            cobranca.status !== 'reembolsada'
+          ) {
             await db.query('SELECT billing_definir_assinatura($1, $2)', [cobranca.id, 'cancelada']);
           }
           return 'reembolsada';
@@ -756,6 +823,9 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
         }
         case 'SUBSCRIPTION_DELETED':
         case 'SUBSCRIPTION_INACTIVATED': {
+          if (cobranca.status === 'cancelada' || cobranca.status === 'reembolsada') {
+            return 'ignorado';
+          }
           if (cobranca.tipo === 'assinatura') {
             await db.query(
               "UPDATE cobrancas SET status = 'cancelada', updated_at = now() WHERE id = $1",
@@ -833,11 +903,18 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
     const mp = mercadopago();
 
     let event: WebhookEvent | null = null;
+    let providerPayment: AsaasPayment | undefined;
     const fromPayment = async (
       paymentId: string,
       extra?: { sub?: string | null; ref?: string | null },
     ) => {
       const p = await mp.getPayment(paymentId);
+      if (
+        p.id !== paymentId ||
+        (p.subscription && extra?.sub && p.subscription !== extra.sub) ||
+        (p.externalReference && extra?.ref && p.externalReference !== extra.ref)
+      )
+        return null;
       const name =
         p.status === 'RECEIVED'
           ? 'PAYMENT_CONFIRMED'
@@ -845,6 +922,11 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
             ? 'PAYMENT_REFUNDED'
             : null;
       if (!name) return null;
+      providerPayment = {
+        ...p,
+        subscription: p.subscription ?? extra?.sub ?? null,
+        externalReference: p.externalReference ?? extra?.ref ?? null,
+      };
       return {
         id: `mp:payment:${p.id}:${p.status}`,
         event: name,
@@ -889,7 +971,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: Deps): void {
       throw error;
     }
     if (!event) return reply.send({ ok: true, resultado: 'ignorado' });
-    const { outcome, fulfilment } = await handleEvent(pool, event);
+    const { outcome, fulfilment } = await handleEvent(pool, event, providerPayment);
     await sendAccessEmail(config, fulfilment);
     await sendStatusEmail(config, outcome);
     return reply.send({ ok: true, resultado: outcome.resultado });

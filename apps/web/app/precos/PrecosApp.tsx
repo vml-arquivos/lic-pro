@@ -37,7 +37,13 @@ type Result = {
     uf: string | null;
     municipio: string | null;
   }>;
-  fonte: { nome: string; consultado_em: string; paginas: number };
+  fonte: {
+    nome: string;
+    consultado_em: string;
+    paginas: number;
+    paginas_previstas?: number;
+    parcial?: boolean;
+  };
 };
 type ItemDoNicho = {
   catmat: string;
@@ -137,28 +143,31 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
     };
   }, [nicho, uf, meses]);
 
-  async function search(code: string) {
-    if (!code) {
-      setResult(null);
+  // Ignora respostas antigas quando a empresa troca rapidamente o item ou os filtros.
+  useEffect(() => {
+    let ativo = true;
+    setResult(null);
+    setError('');
+    if (!catmat) {
+      setBusy(false);
       return;
     }
     setBusy(true);
-    setError('');
-    try {
-      const query = new URLSearchParams({ catmat: code.trim(), meses });
-      if (uf) query.set('uf', uf);
-      setResult(await api<Result>(`/precos/referencia?${query.toString()}`));
-    } catch (cause) {
-      setResult(null);
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Escolher o item, o estado ou o período já consulta, sem botão extra.
-  useEffect(() => {
-    if (catmat) void search(catmat);
+    const query = new URLSearchParams({ catmat: catmat.trim(), meses });
+    if (uf) query.set('uf', uf);
+    api<Result>(`/precos/referencia?${query.toString()}`)
+      .then((dados) => {
+        if (ativo) setResult(dados);
+      })
+      .catch((cause: unknown) => {
+        if (ativo) setError(errorText(cause));
+      })
+      .finally(() => {
+        if (ativo) setBusy(false);
+      });
+    return () => {
+      ativo = false;
+    };
   }, [catmat, uf, meses]);
 
   // Vindo do detalhe do edital: /precos?catmat=460789
@@ -174,7 +183,12 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
 
   return (
     <>
-      <Panel title="Quanto o governo pagou">
+      <Panel title="Pesquisa de preços de referência">
+        <p>
+          O catálogo mostra valores unitários estimados. A consulta ao Compras.gov.br pesquisa
+          referências de materiais; resultados de compra e valores homologados não comprovam
+          pagamento.
+        </p>
         <div className="ui-form precos-form">
           <label>
             Nicho
@@ -222,12 +236,14 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
                     ? 'Selecione o item'
                     : 'Nenhum item encontrado'}
               </option>
-              {outsideList ? <option value={catmat}>CATMAT {catmat}</option> : null}
+              {outsideList ? <option value={catmat}>Código {catmat}</option> : null}
               {lista.itens.map((item) => (
                 <option key={item.catmat} value={item.catmat}>
                   {item.descricao.length > 70 ? `${item.descricao.slice(0, 67)}…` : item.descricao}{' '}
                   · {item.catmat}
-                  {item.mediana_estimada ? ` · típico ${reais(item.mediana_estimada)}` : ''}
+                  {item.mediana_estimada
+                    ? ` · estimado (mediana) ${reais(item.mediana_estimada)}`
+                    : ''}
                 </option>
               ))}
             </select>
@@ -261,7 +277,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
           </Alert>
         ) : null}
         <details className="ui-details">
-          <summary>Já sabe o código CATMAT? Consulte direto</summary>
+          <summary>Já sabe o código CATMAT de um material? Consulte direto</summary>
           <form
             className="ui-form"
             onSubmit={(event) => {
@@ -270,7 +286,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
             }}
           >
             <label>
-              Código CATMAT
+              Código CATMAT (material)
               <input
                 inputMode="numeric"
                 pattern="\d{4,9}"
@@ -291,6 +307,13 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
         {error ? <Alert kind="error">{error}</Alert> : null}
       </Panel>
 
+      {result?.fonte.parcial ? (
+        <Alert kind="info">
+          Consulta parcial: {result.fonte.paginas} de {result.fonte.paginas_previstas ?? '—'}{' '}
+          páginas. A fonte pode conter outras compras; a amostra não comprova ausência de
+          resultados.
+        </Alert>
+      ) : null}
       {result ? (
         stats ? (
           <>
@@ -311,7 +334,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
                   hint={
                     variacao.coeficiente > 25
                       ? 'Preços muito espalhados: use a mediana, não a média'
-                      : 'Preços parecidos entre si: a média é confiável'
+                      : 'Preços pouco dispersos na amostra; confira unidades e comparabilidade'
                   }
                   tone={variacao.coeficiente > 25 ? 'warn' : 'ok'}
                 />
@@ -379,14 +402,17 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
         ) : (
           <Panel title="Sem resultados">
             <Empty>
-              Nenhuma compra encontrada para o CATMAT {result.catmat} neste período. Tente ampliar o
-              período ou tirar o filtro de estado.
+              Nenhuma referência encontrada na amostra consultada para o código {result.catmat}.
+              Confira se é um CATMAT de material, amplie o período ou retire o filtro de estado.
             </Empty>
           </Panel>
         )
       ) : null}
 
-      <Panel title="Pregões já fechados no nicho">
+      <Panel title="Resultados homologados no nicho">
+        <p>
+          Os valores homologados representam resultados das compras, não valores efetivamente pagos.
+        </p>
         {fechados.state === 'loading' ? <p className="ui-loading">Carregando…</p> : null}
         {fechados.state === 'error' ? <Alert kind="error">{fechados.message}</Alert> : null}
         {fechados.state === 'ready' ? (
@@ -397,7 +423,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
                 <Kpi label="Estimado" value={reais(fechados.data.resumo.total_estimado)} />
                 <Kpi label="Homologado" value={reais(fechados.data.resumo.total_homologado)} />
                 <Kpi
-                  label="Economia média"
+                  label="Diferença estimado × homologado"
                   value={pct(fechados.data.resumo.economia_pct)}
                   tone="ok"
                 />
@@ -437,7 +463,7 @@ export function PrecosApp({ nichos }: Readonly<{ nichos: readonly NichoOption[] 
                 {(visiveis) => (
                   <Table
                     label="Pregões fechados"
-                    head={['Licitação', 'Órgão', 'UF', 'Estimado', 'Fechou em', 'Economia']}
+                    head={['Licitação', 'Órgão', 'UF', 'Estimado', 'Homologado', 'Economia']}
                   >
                     {visiveis.map((item) => (
                       <tr key={item.id}>

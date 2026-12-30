@@ -388,14 +388,18 @@ export function registerHistoricoRoutes(
 
   /** Preços do CATMAT: um resultado por código para toda a plataforma. */
   const precosDoCatmat = (catmat: string, prazoMs: number = prazoDaTelaMs()) =>
-    cache.obter<PrecosResultado>(`compras:precos:${catmat}:${MESES}`, {
+    cache.obter<PrecosResultado>(`compras:precos:v2:${catmat}:${MESES}`, {
       validadeMs: 6 * 3_600_000,
       retencaoMs: 7 * 86_400_000,
       servirVelhoEAtualizar: true,
       prazoMs,
-      buscar: async () => ({
-        valor: await consultarPrecos({ config, fetchImpl: fetchCompras }, { catmat, meses: MESES }),
-      }),
+      buscar: async () => {
+        const valor = await consultarPrecos(
+          { config, fetchImpl: fetchCompras },
+          { catmat, meses: MESES },
+        );
+        return { valor, parcial: valor.fonte.parcial };
+      },
     });
 
   /** Contratos do órgão: um resultado por órgão, usado por todos os editais dele. */
@@ -608,7 +612,11 @@ export function registerHistoricoRoutes(
           uf: preco.uf,
         })),
         extremos_removidos: resultado.extremos_removidos,
-        motivo: estatistica ? null : 'Nenhuma compra deste item nos últimos 12 meses nesta fonte.',
+        motivo: resultado.fonte.parcial
+          ? 'Amostra parcial da fonte de preços; podem existir outras referências.'
+          : estatistica
+            ? null
+            : 'Nenhuma referência encontrada na amostra consultada desta fonte.',
       };
     });
     const sem = itens
@@ -618,7 +626,7 @@ export function registerHistoricoRoutes(
         motivo:
           item.catmat_catser && CATMAT.test(item.catmat_catser)
             ? 'Fora dos 8 itens de maior valor comparados.'
-            : 'Sem código CATMAT no edital: não dá para comparar com precisão.',
+            : 'Sem código CATMAT/CATSER no edital: não dá para comparar com precisão.',
       }));
     const value = {
       itens: comparados,
@@ -641,7 +649,7 @@ export function registerHistoricoRoutes(
       uf: edital.uf,
       aviso: AVISO_HISTORICO,
       estado:
-        falhas > 0 || carregando > 0
+        falhas > 0 || carregando > 0 || idades.some((dado) => dado.parcial)
           ? 'parcial'
           : escolhidos.length
             ? 'completo'

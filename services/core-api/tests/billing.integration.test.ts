@@ -216,6 +216,7 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
 
   let claim = '';
   let courseCobranca = '';
+  let retryPaymentEvent = '';
   it('checkout do curso: valida documento e devolve link de pagamento e acompanhamento', async () => {
     const bad = await app.inject({
       method: 'POST',
@@ -291,12 +292,71 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
     expect(state.rows[0]).toMatchObject({ status: 'pendente', liberado_em: null });
   });
 
+  it('recusa valor insuficiente e vínculo de outra cobrança sem liberar o curso', async () => {
+    const paymentId = (
+      await setup.query('SELECT asaas_payment_id FROM cobrancas WHERE id = $1', [courseCobranca])
+    ).rows[0].asaas_payment_id;
+    const original = asaas.payments.get(paymentId)!;
+    const foreign = `pay_foreign_${suffix}`;
+    asaas.payments.set(foreign, {
+      id: foreign,
+      status: 'RECEIVED',
+      value: 497,
+      externalReference: randomUUID(),
+    });
+    expect(
+      (await hook('PAYMENT_RECEIVED', { id: foreign, externalReference: courseCobranca })).json()
+        .resultado,
+    ).toBe('ignorado');
+    const retryId = randomUUID();
+    retryPaymentEvent = retryId;
+    original.status = 'RECEIVED';
+    original.value = 1;
+    expect(
+      (
+        await hook(
+          'PAYMENT_RECEIVED',
+          { id: paymentId, externalReference: courseCobranca },
+          retryId,
+        )
+      ).json().resultado,
+    ).toBe('valor_invalido');
+    original.value = 497;
+    expect(
+      (await hook('PAYMENT_RECEIVED', { id: paymentId, externalReference: randomUUID() })).json()
+        .resultado,
+    ).toBe('vinculo_invalido');
+    expect(
+      (
+        await setup.query('SELECT status, liberado_em FROM cobrancas WHERE id = $1', [
+          courseCobranca,
+        ])
+      ).rows[0],
+    ).toMatchObject({ status: 'pendente', liberado_em: null });
+    expect(
+      (
+        await setup.query(
+          'SELECT count(*)::int AS n FROM cobranca_pagamentos WHERE cobranca_id = $1',
+          [courseCobranca],
+        )
+      ).rows[0].n,
+    ).toBe(0);
+    expect(
+      (
+        await setup.query('SELECT count(*)::int AS n FROM cobranca_eventos WHERE chave = $1', [
+          retryId,
+        ])
+      ).rows[0].n,
+    ).toBe(0);
+    original.status = 'PENDING';
+  });
+
   it('pagamento confirmado libera o convite do aluno; a conta é criada e a compra não repete', async () => {
     const paymentId = (
       await setup.query('SELECT asaas_payment_id FROM cobrancas WHERE id = $1', [courseCobranca])
     ).rows[0].asaas_payment_id;
     asaas.payments.get(paymentId)!.status = 'RECEIVED';
-    const eventId = randomUUID();
+    const eventId = retryPaymentEvent;
     const paid = await hook(
       'PAYMENT_RECEIVED',
       { id: paymentId, externalReference: courseCobranca },
@@ -571,6 +631,47 @@ suite('cobrança, curso e assinatura (PostgreSQL real, Asaas simulado)', () => {
       headers: company(),
     });
     expect(status.json().assinatura.status).toBe('cancelada');
+    const delayedId = `pay_after_cancel_${suffix}`;
+    asaas.payments.set(delayedId, {
+      id: delayedId,
+      status: 'RECEIVED',
+      value: 97,
+      subscription: cobranca.asaas_subscription_id,
+      externalReference: cobranca.id,
+    });
+    expect(
+      (
+        await hook('PAYMENT_RECEIVED', {
+          id: delayedId,
+          subscription: cobranca.asaas_subscription_id,
+        })
+      ).json().resultado,
+    ).toBe('pagamento_tardio');
+    expect(
+      (
+        await app.inject({ method: 'GET', url: '/billing/minha-assinatura', headers: company() })
+      ).json().assinatura.status,
+    ).toBe('cancelada');
+    expect(
+      (
+        await setup.query('SELECT status FROM cobranca_pagamentos WHERE asaas_payment_id = $1', [
+          delayedId,
+        ])
+      ).rows[0].status,
+    ).toBe('RECEIVED');
+    expect(
+      (
+        await hook('PAYMENT_OVERDUE', {
+          id: delayedId,
+          subscription: cobranca.asaas_subscription_id,
+        })
+      ).json().resultado,
+    ).toBe('ignorado');
+    expect(
+      (
+        await app.inject({ method: 'GET', url: '/billing/minha-assinatura', headers: company() })
+      ).json().assinatura.status,
+    ).toBe('cancelada');
     const blocked = await save('Terceira');
     expect(blocked.statusCode).toBe(402);
     expect(blocked.json().error).toBe('assinatura_inativa');

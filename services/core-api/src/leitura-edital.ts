@@ -486,16 +486,16 @@ export class CacheDeLeitura {
     // Releitura (vencida): a leitura anterior continua valendo se a nova ficar pior.
     const anterior = atual?.estado === 'pronta' && atual.assinatura === assinatura ? atual : null;
     // Com leitura anterior, a tela continua vendo ela enquanto a nova é feita por baixo.
-    this.entradas.set(
-      editalId,
-      anterior
-        ? { ...anterior, atualizando: true }
-        : { estado: 'lendo', assinatura, inicio: this.agora() },
-    );
+    const trabalho: Entrada = anterior
+      ? { ...anterior, atualizando: true }
+      : { estado: 'lendo', assinatura, inicio: this.agora() };
+    this.entradas.set(editalId, trabalho);
     this.limpar();
     this.empurrar(editalId, prioridade, async () => {
       try {
         const leitura = await this.lerOuReaproveitar(editalId, assinatura, documentos, anterior);
+        // Se os anexos mudaram durante a fila (ou a entrada foi removida), ignore esta versão.
+        if (this.entradas.get(editalId) !== trabalho) return;
         if (anterior && lidosDe(leitura) < lidosDe(anterior.leitura)) {
           this.entradas.set(editalId, {
             ...anterior,
@@ -506,6 +506,7 @@ export class CacheDeLeitura {
         }
         this.entradas.set(editalId, { estado: 'pronta', assinatura, em: this.agora(), leitura });
       } catch {
+        if (this.entradas.get(editalId) !== trabalho) return;
         if (anterior) {
           this.entradas.set(editalId, {
             ...anterior,
@@ -604,9 +605,26 @@ export class CacheDeLeitura {
     return [...atual.leitura.textos.values()].map((paginas) => paginas.join('\n')).join('\n\n');
   }
 
-  paginas(editalId: string, chave: string): string[] | null {
+  paginasLidas(editalId: string, documentos: readonly DocumentoParaLer[]) {
     const atual = this.entradas.get(editalId);
-    return atual?.estado === 'pronta' ? (atual.leitura.textos.get(chave) ?? null) : null;
+    if (atual?.estado !== 'pronta' || atual.assinatura !== assinaturaDe(documentos)) return [];
+    return atual.leitura.documentos.flatMap((doc) =>
+      (atual.leitura.textos.get(doc.chave) ?? []).flatMap((texto, indice) =>
+        texto.trim() ? [{ documento: doc.nome, pagina: indice + 1, texto }] : [],
+      ),
+    );
+  }
+
+  paginas(
+    editalId: string,
+    chave: string,
+    documentos?: readonly DocumentoParaLer[],
+  ): string[] | null {
+    const atual = this.entradas.get(editalId);
+    return atual?.estado === 'pronta' &&
+      (!documentos || atual.assinatura === assinaturaDe(documentos))
+      ? (atual.leitura.textos.get(chave) ?? null)
+      : null;
   }
 
   private limpar(): void {
@@ -713,7 +731,7 @@ export function registerLeituraRoutes(
       documentosDoEdital(client, id),
     );
     if (!carregado) return reply.code(404).send({ error: 'edital_not_found' });
-    const paginas = cache.paginas(id, chave);
+    const paginas = cache.paginas(id, chave, escolherParaLer(carregado.documentos));
     if (!paginas) return reply.code(404).send({ error: 'texto_indisponivel' });
     return reply.send({
       paginas: paginas.map((texto, indice) => ({ numero: indice + 1, texto })),

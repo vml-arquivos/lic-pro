@@ -52,7 +52,13 @@ export type PrecosResultado = {
   sem_extremos: PrecoStats | null;
   extremos_removidos: number;
   itens: PrecoItem[];
-  fonte: { nome: string; consultado_em: string; paginas: number };
+  fonte: {
+    nome: string;
+    consultado_em: string;
+    paginas: number;
+    paginas_previstas: number;
+    parcial: boolean;
+  };
 };
 
 export class PrecosError extends Error {
@@ -68,10 +74,13 @@ export class PrecosError extends Error {
 function num(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string') {
-    const parsed = Number(value.replace(/\./g, '').replace(',', '.'));
-    if (Number.isFinite(parsed)) return parsed;
-    const plain = Number(value);
-    if (Number.isFinite(plain)) return plain;
+    const entrada = value.trim();
+    // JSON de API usa ponto decimal; formato brasileiro com vírgula é aceito explicitamente.
+    if (!/^-?(?:\d+|\d+\.\d+|\d+(?:\.\d{3})*,\d+)$/.test(entrada)) return null;
+    const parsed = Number(
+      entrada.includes(',') ? entrada.replace(/\./g, '').replace(',', '.') : entrada,
+    );
+    return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
 }
@@ -221,7 +230,7 @@ export async function consultarPrecos(
     throw new PrecosError(
       502,
       'fonte_recusou',
-      'O Compras.gov.br recusou a consulta para este código. Confira o CATMAT.',
+      'O Compras.gov.br recusou a consulta para este código de material. Confira o CATMAT; serviços podem exigir uma fonte específica.',
     );
   }
 
@@ -229,10 +238,18 @@ export async function consultarPrecos(
   let pages = 1;
   const pick = (body: unknown): { items: unknown[]; totalPages: number } => {
     const object = (body ?? {}) as Record<string, unknown>;
-    const list = object.resultado ?? object.data ?? object.itens ?? [];
+    const list = object.resultado ?? object.data ?? object.itens;
+    if (!Array.isArray(list)) {
+      throw new PrecosError(
+        502,
+        'fonte_resposta_invalida',
+        'O Compras.gov.br não devolveu uma lista de preços válida.',
+      );
+    }
+    const totalPages = num(object.totalPaginas) ?? 1;
     return {
-      items: Array.isArray(list) ? list : [],
-      totalPages: num(object.totalPaginas) ?? 1,
+      items: list,
+      totalPages: Number.isSafeInteger(totalPages) && totalPages >= 0 ? totalPages : 1,
     };
   };
   const firstPage = pick(first.body);
@@ -245,8 +262,13 @@ export async function consultarPrecos(
   );
   for (const next of more) {
     if (!next || next.status >= 400) continue;
-    pages += 1;
-    rows.push(...pick(next.body).items);
+    try {
+      const page = pick(next.body);
+      pages += 1;
+      rows.push(...page.items);
+    } catch {
+      // Um resultado parcial não é uma prova de inexistência de outras compras.
+    }
   }
 
   const since = new Date(now.getTime() - input.meses * 30.4375 * 86_400_000);
@@ -271,6 +293,8 @@ export async function consultarPrecos(
       nome: 'Compras.gov.br — Dados Abertos (pesquisa de preços)',
       consultado_em: now.toISOString(),
       paginas: pages,
+      paginas_previstas: Math.max(1, firstPage.totalPages),
+      parcial: pages < Math.max(1, firstPage.totalPages),
     },
   };
 }
@@ -451,7 +475,8 @@ export function registerPriceRoutes(app: FastifyInstance, deps: Deps): void {
     const query = querySchema.parse(request.query);
     const key = `${query.catmat}|${query.uf ?? ''}|${query.meses}`;
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < 10 * 60_000) return reply.send(hit.value);
+    if (hit && Date.now() - hit.at < (hit.value.fonte.parcial ? 60_000 : 10 * 60_000))
+      return reply.send(hit.value);
     try {
       const value = await consultarPrecos(deps, query);
       cache.set(key, { at: Date.now(), value });

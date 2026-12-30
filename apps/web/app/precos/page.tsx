@@ -7,8 +7,8 @@ import { LicitacoesNav } from '../components/LicitacoesNav';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Preços pagos | LicitAI Pro',
-  description: 'O que o governo pagou por item e como fecharam os pregões do seu nicho.',
+  title: 'Preços e resultados | LicitAI Pro',
+  description: 'Referências estimadas, pesquisa de preços e resultados homologados por nicho.',
 };
 
 export default async function PrecosPage() {
@@ -22,7 +22,7 @@ export default async function PrecosPage() {
   return (
     <main className="ui-page">
       <LicitacoesNav atual="/precos" area={session?.area} />
-      <PageHeader eyebrow="Ferramentas" title="Preços pagos" />
+      <PageHeader eyebrow="Ferramentas" title="Preços e resultados" />
       <PrecosApp nichos={nichos} />
     </main>
   );

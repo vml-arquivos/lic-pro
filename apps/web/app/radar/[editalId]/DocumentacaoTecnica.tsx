@@ -88,6 +88,7 @@ export function DocumentacaoTecnica({
         </ul>
       ) : null}
 
+      <p className="dt-resumo">{doc.aviso}</p>
       {doc.grupos.map((grupo, indice) => (
         <details key={grupo.grupo} className="dt-grupo dt-dobra" open={indice === 0}>
           <summary>
@@ -95,7 +96,7 @@ export function DocumentacaoTecnica({
             <small>
               {grupo.exigencias.length} {grupo.exigencias.length === 1 ? 'exigência' : 'exigências'}
               {grupo.exigencias.some((item) => item.mencionado)
-                ? ` · ${grupo.exigencias.filter((item) => item.mencionado).length} no edital`
+                ? ` · ${grupo.exigencias.filter((item) => item.mencionado).length} com menção textual`
                 : ''}
             </small>
           </summary>
@@ -104,9 +105,20 @@ export function DocumentacaoTecnica({
               <li key={item.id} className={item.mencionado ? 'dt-item dt-item-edital' : 'dt-item'}>
                 <div className="dt-item-topo">
                   <strong>{item.titulo}</strong>
-                  {item.mencionado ? <Badge tone="ok">No edital</Badge> : null}
+                  {item.evidencia?.fonte === 'documento' ? (
+                    <Badge tone="ok">{`Menção na página ${item.evidencia.pagina}`}</Badge>
+                  ) : item.evidencia?.fonte === 'pncp' ? (
+                    <Badge tone="warn">Menção no PNCP</Badge>
+                  ) : item.evidencia?.fonte === 'metadados' || item.mencionado ? (
+                    <Badge tone="warn">Indício a conferir</Badge>
+                  ) : null}
                 </div>
                 <p>{item.detalhe}</p>
+                {item.evidencia?.fonte === 'documento' ? (
+                  <small>
+                    Fonte: {item.evidencia.documento} · página {item.evidencia.pagina}
+                  </small>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -263,6 +263,31 @@ suite('Mercado Pago: assinatura, aviso e contrato (PostgreSQL real, MP simulado)
     ).toBe('pendente');
   });
 
+  it('recusa valor abaixo do contratado e não perde autorização quando payment chega primeiro', async () => {
+    mp.payments.set(pid(5003), {
+      id: pid(5003),
+      status: 'RECEIVED',
+      value: 1,
+      externalReference: cobrancaId,
+    });
+    expect((await notify('payment', pid(5003))).json().resultado).toBe('valor_invalido');
+    expect(
+      (await setup.query('SELECT status FROM cobrancas WHERE id = $1', [cobrancaId])).rows[0]
+        .status,
+    ).toBe('pendente');
+    // Pagamento sem referência chega antes do evento de autorização.
+    mp.payments.set(pid(5002), { id: pid(5002), status: 'RECEIVED', value: 149 });
+    expect((await notify('payment', pid(5002))).json().resultado).toBe('ignorado');
+    expect(
+      (
+        await setup.query(
+          'SELECT count(*)::int AS n FROM cobranca_pagamentos WHERE cobranca_id = $1',
+          [cobrancaId],
+        )
+      ).rows[0].n,
+    ).toBe(0);
+  });
+
   it('pagamento aprovado (via autorização da assinatura) ativa o plano uma vez só', async () => {
     mp.payments.set(pid(5002), {
       id: pid(5002),

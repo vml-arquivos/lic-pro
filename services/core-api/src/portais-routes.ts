@@ -11,7 +11,7 @@ import { withTenant } from './db.js';
 import { searchContext, scopedFilters } from './radar.js';
 import { authContext, sendDatabaseUnavailable } from './request-context.js';
 import { buildEditalSearchQuery } from './search.js';
-import { leituras } from './leitura-edital.js';
+import { escolherParaLer, leituras } from './leitura-edital.js';
 
 type Deps = { pool: Pool | undefined };
 
@@ -165,9 +165,10 @@ export function registerPortaisRoutes(app: FastifyInstance, { pool }: Deps): voi
         tipo: string | null;
         nome_arquivo: string | null;
         url: string | null;
+        versao: string | null;
       }>(
-        `SELECT tipo, nome_arquivo, url FROM edital_documentos
-          WHERE edital_id = $1 ORDER BY created_at LIMIT 100`,
+        `SELECT tipo, nome_arquivo, url, estado AS versao FROM edital_documentos
+          WHERE edital_id = $1 ORDER BY (url IS NULL), created_at LIMIT 100`,
         [id],
       );
       return { edital, itens: itens.rows, documentos: documentos.rows };
@@ -183,7 +184,15 @@ export function registerPortaisRoutes(app: FastifyInstance, { pool }: Deps): voi
     const info = infoDoPortal(edital.portal_slug ?? portal?.slug ?? '');
     const documentacao = gerarDocumentacaoTecnica({
       titulo: edital.titulo,
-      texto: [edital.conteudo_texto, leituras.textoLido(id)].filter(Boolean).join('\n\n') || null,
+      texto: edital.conteudo_texto,
+      paginas_lidas: leituras.paginasLidas(
+        id,
+        escolherParaLer(
+          carregado.documentos.flatMap(({ tipo, nome_arquivo, url, versao }) =>
+            url ? [{ tipo, nome: nome_arquivo, url, versao }] : [],
+          ),
+        ),
+      ),
       modalidade: edital.modalidade,
       modo_disputa: edital.modo_disputa,
       instrumento: edital.instrumento,

@@ -337,7 +337,7 @@ export async function getJson(
         headers: { accept: 'application/json', 'user-agent': 'LicitAIPro/1.0 (coleta PNCP)' },
         signal: AbortSignal.timeout(30_000),
       });
-      if (response.status === 204) return {};
+      if (response.status === 204) return { data: [], totalPaginas: 0, paginasRestantes: 0 };
       if (!response.ok) {
         const retryAfter = esperaPedida(response.headers.get('retry-after'));
         await response.body?.cancel().catch(() => undefined);
@@ -348,8 +348,8 @@ export async function getJson(
         );
       }
       const body: unknown = await response.json();
-      if (!isObject(body))
-        throw new SourceError('PNCP devolveu um corpo que não é objeto JSON', null);
+      if (!isObject(body) || !Array.isArray(body.data))
+        throw new SourceError('PNCP devolveu uma resposta sem lista de registros válida', null);
       return body;
     } catch (error) {
       const sourceError =
@@ -440,6 +440,13 @@ export async function runPncpSync(
       [options.origem, result.janela_inicio, result.janela_fim, modalidades],
     );
     runId = started.rows[0]?.id ?? null;
+    if (options.origem === 'agendada') {
+      await pool
+        .query(
+          "DELETE FROM cache_fontes WHERE chave LIKE 'pncp:cursor:v1:%' AND expira_em <= now()",
+        )
+        .catch(() => undefined);
+    }
 
     const fail = (error: unknown, scope: string) => {
       result.erros += 1;
@@ -465,7 +472,38 @@ export async function runPncpSync(
     };
     /** Uma modalidade em um dos feeds do PNCP, página por página. */
     const coletar = async (feed: 'publicacao' | 'atualizacao', modalidade: number) => {
-      for (let pagina = 1; pagina <= maxPaginas; pagina += 1) {
+      // Cache público de fontes já persiste no PostgreSQL (0040). A chave inclui catálogo,
+      // janela, feed e modalidade. A coleta manual/acesso continua começando na primeira página.
+      // A retomada de paginação mutável é aproximada, nunca certifica cobertura integral.
+      const chave = `pncp:cursor:v1:${tenantId}:${inicio}:${fim}:${feed}:${modalidade}`;
+      const retomar = options.origem === 'agendada';
+      let inicial = 1;
+      if (retomar) {
+        try {
+          const anterior = await pool.query<{ valor: string }>(
+            'SELECT valor FROM cache_fontes WHERE chave = $1 AND expira_em > now()',
+            [chave],
+          );
+          const pagina = Number(anterior.rows[0]?.valor);
+          if (Number.isSafeInteger(pagina) && pagina > 1 && pagina <= 1_000_000) inicial = pagina;
+        } catch (error) {
+          fail(error, 'leitura do checkpoint público');
+        }
+      }
+      const gravarCursor = async (pagina: number | null) => {
+        if (!retomar) return;
+        if (pagina === null) {
+          await pool.query('DELETE FROM cache_fontes WHERE chave = $1', [chave]);
+        } else {
+          await pool.query(
+            `INSERT INTO cache_fontes (chave, valor, expira_em)
+             VALUES ($1, $2, now() + interval '30 hours')
+             ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, expira_em = EXCLUDED.expira_em`,
+            [chave, String(pagina)],
+          );
+        }
+      };
+      for (let pagina = inicial; pagina < inicial + maxPaginas; pagina += 1) {
         if (suspender) return;
         const query = new URLSearchParams({
           dataInicial: inicio,
@@ -525,8 +563,28 @@ export async function runPncpSync(
         }
         const totalPaginas = Number(body.totalPaginas ?? 0);
         const restantes = Number(body.paginasRestantes ?? 0);
-        if (!rows.length || (restantes <= 0 && (!totalPaginas || pagina >= totalPaginas))) return;
-        if (pagina === maxPaginas) {
+        const terminou =
+          !rows.length || (restantes <= 0 && (!totalPaginas || pagina >= totalPaginas));
+        // Só avança depois da gravação dos registros. Um crash no intervalo repete a página
+        // de maneira idempotente. Ao terminar, volta à frente na rodada seguinte.
+        try {
+          await gravarCursor(terminou ? null : pagina + 1);
+        } catch (error) {
+          fail(error, `checkpoint (${feed}, modalidade ${modalidade}, página ${pagina})`);
+          return;
+        }
+        if (terminou) {
+          if (inicial > 1) {
+            fail(
+              new Error(
+                'retomada concluída; cobertura da janela precisa ser reconciliada a partir da primeira página',
+              ),
+              `${feed} modalidade ${modalidade}`,
+            );
+          }
+          return;
+        }
+        if (pagina === inicial + maxPaginas - 1) {
           fail(
             new Error('limite de páginas atingido; há registros restantes'),
             `${feed} modalidade ${modalidade}`,
@@ -560,6 +618,8 @@ export async function runPncpSync(
       }),
     );
 
+    if (suspender && result.erros === 0)
+      fail(new Error('rodada interrompida por limitação da fonte'), 'PNCP');
     if (suspender) result.tentar_apos_ms = Math.max(60_000, limitarAte - Date.now());
     result.status =
       result.erros === 0 ? 'ok' : result.paginas > 0 && result.lidos > 0 ? 'parcial' : 'erro';

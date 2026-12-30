@@ -131,4 +131,51 @@ describe('gerarDocumentacaoTecnica', () => {
     expect(pontos).toContain('Registro de preços');
     expect(pontos).toContain('disputa fechado');
   });
+  it.each(['Aberto-Fechado', 'Fechado-Aberto', 'Aberto – Fechado', 'Aberto e Fechado'])(
+    'separa disputa mista %s da fechada',
+    (modo_disputa) => {
+      const doc = gerarDocumentacaoTecnica({ titulo: 'Serviço', modo_disputa });
+      expect(doc.pontos_de_atencao.join(' ')).toContain('disputa misto');
+      expect(doc.pontos_de_atencao.join(' ')).not.toContain('Modo de disputa fechado informado');
+    },
+  );
+
+  it('não afirma exigência a partir do mero nome do anexo', () => {
+    const doc = gerarDocumentacaoTecnica({
+      titulo: 'Aquisição de material',
+      documentos: [{ nome_arquivo: 'Modelo de garantia de proposta.pdf' }],
+    });
+    expect(todas(doc).find((item) => item.id === 'garantia-proposta')).toMatchObject({
+      mencionado: false,
+      evidencia: { fonte: 'metadados' },
+      origem: 'dados',
+    });
+    expect(doc.total_mencionadas).toBe(0);
+  });
+
+  it('preserva a página de uma menção real e distingue de descrição do PNCP', () => {
+    const doc = gerarDocumentacaoTecnica({
+      titulo: 'Serviço',
+      texto: 'Visita técnica',
+      paginas_lidas: [
+        { documento: 'TR.pdf', pagina: 7, texto: 'Não será exigida garantia de proposta.' },
+      ],
+    });
+    expect(todas(doc).find((item) => item.id === 'garantia-proposta')).toMatchObject({
+      mencionado: true,
+      evidencia: { fonte: 'documento', documento: 'TR.pdf', pagina: 7 },
+    });
+    expect(todas(doc).find((item) => item.id === 'visita-tecnica')?.evidencia).toEqual({
+      fonte: 'pncp',
+    });
+    expect(doc.resumo).not.toContain('confirmada');
+  });
+
+  it('não deduz exclusividade de ME/EPP apenas pelo valor total ou benefício negado', () => {
+    for (const itens of [[], [{ beneficio: 'Não exclusiva' }]]) {
+      const doc = gerarDocumentacaoTecnica({ titulo: 'Aquisição', valor_estimado: 30_000, itens });
+      expect(todas(doc).some((item) => item.id === 'exclusivo-me-epp')).toBe(false);
+      expect(todas(doc).some((item) => item.id === 'verificar-beneficio-me-epp')).toBe(true);
+    }
+  });
 });

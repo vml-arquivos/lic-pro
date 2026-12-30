@@ -36,6 +36,13 @@ export const GRUPOS_EXIGENCIA: Record<GrupoExigencia, { titulo: string; ordem: n
 
 export type OrigemExigencia = 'lei' | 'edital' | 'dados';
 
+export type EvidenciaDeMencao =
+  | { fonte: 'documento'; documento: string; pagina: number }
+  | { fonte: 'pncp' }
+  | { fonte: 'metadados' };
+
+export type PaginaDeDocumento = { documento: string; pagina: number; texto: string };
+
 export type Exigencia = {
   id: string;
   grupo: GrupoExigencia;
@@ -44,8 +51,9 @@ export type Exigencia = {
   /** Base legal ou do edital, para a pessoa conferir. */
   base: string;
   origem: OrigemExigencia;
-  /** `true` quando o texto do edital/PNCP menciona o requisito (não é só o padrão da lei). */
+  /** Menção textual (não certifica exigência nem habilitação). Metadados isolados não contam. */
   mencionado: boolean;
+  evidencia?: EvidenciaDeMencao;
 };
 
 export type TipoObjeto =
@@ -125,8 +133,10 @@ export type ItemEntrada = {
 
 export type DocTecnicaEntrada = {
   titulo: string;
-  /** Texto do edital no PNCP (informação complementar, órgão, unidade…). */
+  /** Texto publicado no PNCP, que pode conter apenas informações complementares. */
   texto?: string | null;
+  /** Páginas efetivamente extraídas de documentos da versão consultada. */
+  paginas_lidas?: readonly PaginaDeDocumento[];
   modalidade?: string | null;
   modo_disputa?: string | null;
   instrumento?: string | null;
@@ -154,7 +164,7 @@ export type DocumentacaoTecnica = {
   resumo: string;
   grupos: { grupo: GrupoExigencia; titulo: string; exigencias: Exigencia[] }[];
   total_exigencias: number;
-  /** Quantas linhas o texto do edital confirmou (as demais são o padrão para o tipo de compra). */
+  /** Quantas linhas têm menção textual, sem afirmar obrigatoriedade. */
   total_mencionadas: number;
   documentos: DocumentoClassificado[];
   pontos_de_atencao: string[];
@@ -390,9 +400,11 @@ export function classificarDocumento(doc: DocumentoEntrada): DocumentoClassifica
   };
 }
 
-function exclusivoMeEpp(itens: readonly ItemEntrada[], valor: number | null): boolean {
-  if (itens.some((item) => /exclusiv/.test(normalizar(item.beneficio)))) return true;
-  return valor !== null && valor > 0 && valor <= LIMITE_ME_EPP;
+function exclusivoMeEpp(itens: readonly ItemEntrada[]): boolean {
+  return itens.some((item) => {
+    const beneficio = normalizar(item.beneficio);
+    return /exclusiv/.test(beneficio) && !/nao exclusiv|sem exclusiv|nao se aplica/.test(beneficio);
+  });
 }
 
 /** Gera a documentação técnica. Função pura: o mesmo edital sempre dá o mesmo resultado. */
@@ -400,15 +412,27 @@ export function gerarDocumentacaoTecnica(entrada: DocTecnicaEntrada): Documentac
   const itens = entrada.itens ?? [];
   const documentos = (entrada.documentos ?? []).map(classificarDocumento);
   const tipo = classificarObjeto(entrada.titulo, itens);
-  const texto = normalizar(
+  const metadados = normalizar(
     [
       entrada.titulo,
-      entrada.texto,
       entrada.amparo_legal,
       entrada.instrumento,
       ...(entrada.documentos ?? []).map((doc) => `${doc.tipo ?? ''} ${doc.nome_arquivo ?? ''}`),
     ].join('\n'),
   );
+  const textoPncp = normalizar(entrada.texto);
+  const paginas = (entrada.paginas_lidas ?? []).map((pagina) => ({
+    ...pagina,
+    texto: normalizar(pagina.texto),
+  }));
+  const texto = [textoPncp, ...paginas.map((pagina) => pagina.texto), metadados].join('\n');
+  const evidenciaDe = (id: string): EvidenciaDeMencao | undefined => {
+    const pagina = paginas.find((item) => mencionou(item.texto, id));
+    if (pagina) return { fonte: 'documento', documento: pagina.documento, pagina: pagina.pagina };
+    if (mencionou(textoPncp, id)) return { fonte: 'pncp' };
+    if (mencionou(metadados, id)) return { fonte: 'metadados' };
+    return undefined;
+  };
   const valor =
     entrada.valor_estimado !== null && entrada.valor_estimado !== undefined
       ? Number(entrada.valor_estimado)
@@ -434,13 +458,13 @@ export function gerarDocumentacaoTecnica(entrada: DocTecnicaEntrada): Documentac
       ),
     );
   }
-  if (exclusivoMeEpp(itens, valor)) {
+  if (exclusivoMeEpp(itens)) {
     adicionar(
       exigencia(
         'exclusivo-me-epp',
         'participacao',
-        'Participação exclusiva de ME/EPP',
-        'Itens de até R$ 80 mil são reservados a microempresas e empresas de pequeno porte. Grande empresa não pode disputar esses itens.',
+        'Itens com benefício de participação exclusiva ME/EPP',
+        'A fonte indica exclusividade em um ou mais itens. Confira quais itens, as condições e as exceções no edital oficial.',
         'LC 123/2006, art. 48, I',
         'dados',
       ),
@@ -453,6 +477,18 @@ export function gerarDocumentacaoTecnica(entrada: DocTecnicaEntrada): Documentac
         'Cota reservada para ME/EPP',
         'Parte da quantidade é reservada a microempresas e empresas de pequeno porte; a outra parte é de ampla participação.',
         'LC 123/2006, art. 48, III',
+        'dados',
+      ),
+    );
+  }
+  if (!exclusivoMeEpp(itens) && valor !== null && valor > 0 && valor <= LIMITE_ME_EPP) {
+    adicionar(
+      exigencia(
+        'verificar-beneficio-me-epp',
+        'participacao',
+        'Verificar benefícios de ME/EPP por item',
+        'O valor informado, por si só, não confirma exclusividade. Confira o benefício por item e as regras do edital.',
+        'Valor estimado do PNCP; LC 123/2006',
         'dados',
       ),
     );
@@ -626,9 +662,30 @@ export function gerarDocumentacaoTecnica(entrada: DocTecnicaEntrada): Documentac
     );
   }
 
-  const ordenada = [...lista].sort(
-    (a, b) => GRUPOS_EXIGENCIA[a.grupo].ordem - GRUPOS_EXIGENCIA[b.grupo].ordem,
-  );
+  // O detector identifica termos, não obrigações: uma cláusula pode negar ou dispensar o requisito.
+  const detectoresPorExigencia: Record<string, string> = {
+    'balanco-falencia': 'balanco',
+    'certidoes-fiscais': 'cnd-certidoes',
+    'composicao-preco': 'planilha-custos',
+  };
+  const ordenada = lista
+    .map((item): Exigencia => {
+      const evidencia = evidenciaDe(detectoresPorExigencia[item.id] ?? item.id);
+      if (!evidencia) return item;
+      const mencionado = evidencia.fonte !== 'metadados';
+      const detalhe =
+        evidencia.fonte === 'metadados'
+          ? 'Indício no título ou nos dados dos arquivos, sem confirmação no conteúdo. Confira a cláusula no edital oficial.'
+          : item.detalhe.replace(/^O edital (cita|pede|exige)/, 'Foi encontrada menção a');
+      return {
+        ...item,
+        detalhe,
+        mencionado,
+        origem: !mencionado && item.origem === 'edital' ? 'dados' : item.origem,
+        evidencia,
+      };
+    })
+    .sort((a, b) => GRUPOS_EXIGENCIA[a.grupo].ordem - GRUPOS_EXIGENCIA[b.grupo].ordem);
   const grupos = (Object.keys(GRUPOS_EXIGENCIA) as GrupoExigencia[])
     .sort((a, b) => GRUPOS_EXIGENCIA[a].ordem - GRUPOS_EXIGENCIA[b].ordem)
     .map((grupo) => ({
@@ -650,7 +707,7 @@ export function gerarDocumentacaoTecnica(entrada: DocTecnicaEntrada): Documentac
     pontos_de_atencao: pontosDeAtencao(entrada, itens, valor, documentos, tipo),
     como_foi_montada: [
       'Tipo do objeto: identificado pelas palavras do objeto e das descrições dos itens.',
-      'Linhas marcadas “o edital menciona”: o requisito aparece no texto do edital ou nos nomes dos arquivos publicados no PNCP.',
+      'As menções são indícios: distinguimos página lida, texto do PNCP e metadados. Nenhuma delas confirma sozinha a obrigatoriedade do requisito.',
       'Demais linhas: o que a Lei 14.133/2021 e a LC 123/2006 costumam exigir para esse tipo de compra. Cada edital pode pedir mais ou menos.',
       'Itens, benefícios de ME/EPP, valor, modalidade e portal: vêm dos dados oficiais do PNCP.',
     ],
@@ -770,7 +827,7 @@ function exigenciasTecnicas(tipo: TipoObjeto, texto: string): Exigencia[] {
 function resumoDe(total: number, mencionadas: number): string {
   const base = `${total} exigências previstas para este tipo de compra`;
   return mencionadas > 0
-    ? `${base}, ${mencionadas} confirmada${mencionadas === 1 ? '' : 's'} no texto do edital.`
+    ? `${base}, ${mencionadas} com menção textual (confira a exigência no edital).`
     : `${base} (padrão da lei; o texto disponível no PNCP não detalha exigências).`;
 }
 
@@ -794,9 +851,22 @@ function pontosDeAtencao(
       'Registro de preços: a ata não obriga o órgão a comprar tudo. Considere o risco de pouca demanda e o prazo de validade da ata.',
     );
   }
-  if (/fechado/.test(normalizar(entrada.modo_disputa))) {
+  const modo = normalizar(entrada.modo_disputa)
+    .trim()
+    .replace(/\s*[-–—/]\s*/g, '-');
+  if (modo === 'fechado' || modo === 'modo fechado') {
     pontos.push(
-      'Modo de disputa fechado: o preço é um lance único, sem chance de ajuste durante a disputa.',
+      'Modo de disputa fechado informado na fonte: confira no edital as regras de apresentação e julgamento da proposta.',
+    );
+  } else if (
+    /^(?:modo )?(aberto-fechado|fechado-aberto|aberto e fechado|fechado e aberto)$/.test(modo)
+  ) {
+    pontos.push(
+      'Modo de disputa misto informado na fonte: confira a ordem, as etapas e os prazos no edital. Não o trate como exclusivamente fechado.',
+    );
+  } else if (modo && modo !== 'aberto' && modo !== 'modo aberto') {
+    pontos.push(
+      'Modo de disputa não classificado automaticamente: confirme as etapas no edital oficial.',
     );
   }
   if (valor !== null && valor > 0 && valor <= 50_000) {

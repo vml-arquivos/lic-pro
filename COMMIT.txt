@@ -1,8 +1,8 @@
-fix: reforçar isolamento e revogação de sessão no SaaS
+fix: reforçar confiança dos dados e central de oportunidades
 
-Base: main e196ba7, migration 0049 já implantada.
-- Revalidação de conta ativa, tenant e papel no Core; proxy Hexa falha fechado.
-- Comparação e cache de busca por escopo de sessão; saída limpa caches transitórios.
-- Testes de duas empresas, revogação, papel vigente, proxy e isolamento no navegador.
-- Sem migration, dependências ou alterações comerciais; redeploy Core e Web após CI.
-Commit e push manuais. Consulte docs/TRANSFORMACAO-SAAS-2026-12-28.md.
+Base: main 3ff1541, migration 0049.
+- Corrige conciliação de pagamentos, modos de disputa, proveniência documental e valores de referência.
+- Retoma páginas de coletas agendadas na mesma janela; sinaliza cobertura parcial.
+- Central operacional de oportunidades, com indicadores e atalhos dos módulos existentes.
+- Sem migrations novas, dependências novas, mudança de preços ou ativação comercial.
+- CI oficial obrigatória, depois redeploy Core e Web, com verificaçao de saúde.

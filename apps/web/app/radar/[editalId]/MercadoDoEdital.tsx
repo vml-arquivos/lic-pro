@@ -97,11 +97,11 @@ type RespostaConcorrentes = {
 };
 
 const POSICAO: Record<PosicaoDoPreco, { rotulo: string; tom: string }> = {
-  abaixo_do_minimo: { rotulo: 'Abaixo do menor preço pago', tom: 'danger' },
+  abaixo_do_minimo: { rotulo: 'Abaixo do menor preço de referência', tom: 'danger' },
   abaixo_da_faixa: { rotulo: 'Abaixo da faixa usual', tom: 'warn' },
   na_faixa: { rotulo: 'Dentro da faixa usual', tom: 'ok' },
   acima_da_faixa: { rotulo: 'Acima da faixa usual', tom: 'ok' },
-  acima_do_maximo: { rotulo: 'Acima do maior preço pago', tom: 'ok' },
+  acima_do_maximo: { rotulo: 'Acima do maior preço de referência', tom: 'ok' },
 };
 
 /** Conferência automática enquanto a página está aberta. */
@@ -332,7 +332,7 @@ export function PrecosDoEdital({
                   ) : null}
                 </div>
                 <small>
-                  CATMAT {item.catmat}
+                  Código CATMAT/CATSER {item.catmat}
                   {item.quantidade
                     ? ` · ${quantidade(item.quantidade)} ${item.unidade ?? 'un.'}`
                     : ''}

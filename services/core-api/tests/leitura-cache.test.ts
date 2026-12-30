@@ -162,4 +162,38 @@ describe('leitura dos documentos: fila, falhas e cache compartilhado', () => {
     expect(baixou).toBe(1);
     expect(depoisDoReinicio.textoLido(id)).toContain('texto do edital');
   });
+  it('não serve página ou evidência de uma versão substituída mesmo com o URL igual', async () => {
+    const cache = new CacheDeLeitura(async () => leituraFalsa(1));
+    const id = randomUUID();
+    const antiga = [{ tipo: 'Edital', nome: 'E', url: URL_A, versao: '1' }];
+    const atual = [{ ...antiga[0]!, versao: '2' }];
+    cache.consultar(id, antiga);
+    await pausa();
+    expect(cache.paginasLidas(id, antiga)).toHaveLength(1);
+    expect(cache.paginasLidas(id, atual)).toEqual([]);
+    expect(cache.paginas(id, 'c0'.padEnd(12, '0'), atual)).toBeNull();
+  });
+
+  it('descarta conclusão antiga enquanto uma versão nova está na fila', async () => {
+    let liberar!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      liberar = resolve;
+    });
+    let chamada = 0;
+    const cache = new CacheDeLeitura(async () => {
+      chamada++;
+      if (chamada === 1) await espera;
+      return leituraFalsa(1);
+    });
+    const id = randomUUID();
+    const antiga = [{ tipo: 'Edital', nome: 'E', url: URL_A, versao: '1' }];
+    const atual = [{ ...antiga[0]!, versao: '2' }];
+    cache.consultar(id, antiga);
+    cache.consultar(id, atual);
+    liberar();
+    await pausa(30);
+    expect(cache.paginasLidas(id, antiga)).toEqual([]);
+    expect(cache.paginasLidas(id, atual)).toHaveLength(1);
+    expect(chamada).toBe(2);
+  });
 });
