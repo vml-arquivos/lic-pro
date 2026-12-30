@@ -12,9 +12,11 @@ import {
   type FatoHabilitacao,
   type ItemDocumentacao,
   type SituacaoDocumento,
+  type ProjecaoHistorica,
 } from '@licitecomigo/shared';
 import { api, errorText } from '../../lib/api';
 import { Alert, Empty } from '../components/ui';
+import { FaixaHistorica, type EstadoFaixaHistorica } from './FaixaHistorica';
 import {
   moeda,
   prazoCurto,
@@ -30,6 +32,8 @@ const FOCOS = [
   { id: 'faceis', rotulo: 'Mais fáceis de ganhar' },
 ] as const;
 type Foco = (typeof FOCOS)[number]['id'];
+
+type RespostaProjecoes = { data: Array<{ edital_id: string; projecao: ProjecaoHistorica }> };
 
 const LIMITE = 8;
 /** As primeiras já chegam com a documentação conferida; as outras, ao pedir. */
@@ -168,11 +172,13 @@ function Documentacao({
 
 function Cartao({
   item,
+  faixa,
   estado,
   documentos,
   onConferir,
 }: Readonly<{
   item: ItemRanking;
+  faixa: EstadoFaixaHistorica;
   estado: EstadoDocumentacao;
   documentos: DocumentoEmpresa[] | null;
   onConferir: () => void;
@@ -211,6 +217,8 @@ function Cartao({
           <dd>{prazoCurto(item.data_encerramento_proposta)}</dd>
         </div>
       </dl>
+
+      <FaixaHistorica faixa={faixa} />
 
       <div className="rc-motivos">
         {motivos.length ? (
@@ -298,6 +306,10 @@ async function lerHabilitacao(id: string): Promise<FatoHabilitacao[] | null> {
 export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: boolean }>) {
   const [foco, setFoco] = useState<Foco>('interessantes');
   const [ranking, setRanking] = useState<RankingResposta | null>(null);
+  const [faixas, setFaixas] = useState<{
+    ranking: RankingResposta;
+    porId: Record<string, ProjecaoHistorica>;
+  } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [perfil, setPerfil] = useState<PerfilRadar | null>(null);
@@ -352,6 +364,38 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
       ativo = false;
     };
   }, [foco, conferir]);
+
+  // A consulta histórica é independente da nota. Falhas não bloqueiam a lista,
+  // e o vínculo com a resposta evita exibir dados de uma consulta anterior.
+  useEffect(() => {
+    if (!ranking?.itens.length) return;
+    let ativo = true;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ ids: ranking.itens.map((item) => item.id).join(',') });
+    void api<RespostaProjecoes>(`/analise/projecoes?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (ativo)
+          setFaixas({
+            ranking,
+            porId: Object.fromEntries(data.map((item) => [item.edital_id, item.projecao])),
+          });
+      })
+      .catch(() => {
+        if (ativo) setFaixas({ ranking, porId: {} });
+      });
+    return () => {
+      ativo = false;
+      controller.abort();
+    };
+  }, [ranking]);
+
+  function faixaDoEdital(id: string): EstadoFaixaHistorica {
+    if (!faixas || faixas.ranking !== ranking) return { estado: 'carregando' };
+    const projecao = faixas.porId[id];
+    return projecao ? { estado: 'pronto', projecao } : { estado: 'indisponivel' };
+  }
 
   // Só depois do ranking, que traz os nichos liberados para a pessoa.
   const lacunas =
@@ -438,6 +482,7 @@ export function RecomendacoesApp({ comDocumentos }: Readonly<{ comDocumentos: bo
                 <Cartao
                   key={item.id}
                   item={item}
+                  faixa={faixaDoEdital(item.id)}
                   estado={docs[item.id] ?? { estado: 'parado' }}
                   documentos={comDocumentos ? documentos : null}
                   onConferir={() => conferir(item.id)}

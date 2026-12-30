@@ -514,3 +514,41 @@
     justify-content: center;
   }
 }
+
+/* Cenários históricos — informação complementar, sem alterar a nota. */
+.rc-faixa {
+  background: var(--lc-primary-soft);
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-r-sm);
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+}
+
+.rc-faixa h3 {
+  color: var(--lc-ink);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.rc-faixa-valores {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  margin: 0;
+}
+
+.rc-faixa-valores dt {
+  color: var(--lc-muted-text);
+  font-size: 0.74rem;
+}
+
+.rc-faixa-valores dd {
+  color: var(--lc-ink);
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+}

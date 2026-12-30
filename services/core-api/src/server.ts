@@ -74,6 +74,7 @@ import { registerPerfilEmpresaRoutes, salvarPerfil } from './clientes.js';
 import { registerLearningRoutes } from './learning.js';
 import { registerStudentSupportRoutes } from './aluno-apoio.js';
 import { registerAnaliseRoutes } from './analise.js';
+import { registerProjecaoHistoricaRoutes } from './projecao-historica.js';
 import {
   areasDoEscopo,
   haSuperadmin,
@@ -2301,6 +2302,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerAnaContextoRoutes(app);
   registerDossieRoutes(app);
   registerAnaliseRoutes(app, { pool });
+  registerProjecaoHistoricaRoutes(app, pool);
   registerAlertRoutes(app, { pool, config });
   registerLearningRoutes(app, { pool });
   registerStudentSupportRoutes(app, { pool });

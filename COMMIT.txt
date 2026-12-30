@@ -1,9 +1,9 @@
-fix: reaproveitar orçamento PNCP para reconciliar pendências
+feat: apresentar cenários históricos de valor homologado no Hexa
 
-- Aproveita a sobra de páginas sem elevar o teto original por feed/modalidade.
-- Preserva quota dos dias planejados e atende histórico por antiguidade com saldo.
-- Debita tentativas de página e sondagens mesmo se houver falha.
-- Preserva limite de 31 dias, concorrência, HTTP 429, checkpoint e convergência.
-- Dois testes de regressão com PostgreSQL falharam antes da mudança e passaram depois.
-- Mantém as 52 migrations, lockfile, IA, Web e configurações anteriores.
-- Após CI verde, redeploy somente licite-core-api, smoke e monitoramento de cobertura.
+- Nova consulta somente leitura em lote com o mesmo escopo do ranking.
+- Amostra pública PNCP deduplicada, órgão e modalidade, 365 dias e pelo menos 12 contratações válidas.
+- Quartis observados escalados pelo valor estimado; ausência de dados sem valores fictícios.
+- Isola dados privados de assinantes e não muda nota, ordenação, lucro ou simulação.
+- Interface das Indicações do Hexa com estados de falha e carregamento independentes.
+- Testes PostgreSQL, Shared e Web; nenhuma migration ou dependência nova.
+- Após CI verde, redeploy Core API primeiro e Web depois; validar smoke e latência.
