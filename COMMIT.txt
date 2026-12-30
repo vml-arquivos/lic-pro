@@ -1,10 +1,9 @@
-feat: acompanhamento de execucao contratual
+feat: historico de aditivos, prorrogacoes e renovacoes contratuais
 
-- Entregas, medicoes e recebimentos manuais por contrato ou ata.
-- Indicadores de prazos e recebimentos realizados, filtros e paginacao.
-- RLS por tenant e empresa explicita, conferir instrumento pai.
-- Referencia unica, versao otimista, auditoria, sem exclusao pela API.
-- Migration aditiva 0051; 50 migrations anteriores preservadas.
-- 1.371 testes JS/TS aprovados; upgrade preservou 92 tabelas locais.
-- Backup/restauracao isolados com 94 tabelas e hashes identicos.
+- Registros documentais, comparacao de vigencia/valor, indicadores e filtros.
+- Formalizacao imutavel, cancelamento justificado preservando termos e data.
+- RLS por tenant, empresa e instrumento; grants restritos, versao e auditoria.
+- Migration aditiva 0052; 51 migrations anteriores preservadas.
+- 1.382 testes JS/TS aprovados; upgrade preservou 93 tabelas locais.
+- Backup/restauracao isolados: 95 tabelas com hashes identicos.
 - Publicar somente apos CI, backup verificado e migration antes de Core/Web.

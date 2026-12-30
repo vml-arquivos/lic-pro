@@ -263,6 +263,12 @@ function Lista({
                       >
                         Execução
                       </Link>
+                      <Link
+                        className="ui-btn ui-btn-ghost ui-btn-small"
+                        href={`/oportunidades/contratos/${r.id}/alteracoes`}
+                      >
+                        Aditivos e renovações
+                      </Link>
                     </td>
                   </tr>
                 ))}

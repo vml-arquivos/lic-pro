@@ -202,3 +202,18 @@ ou outras tabelas legadas. Aplicar e conferir 51 migrations antes de publicar
 Core e Web, após backup verificado e teste de restauração separado. Para rollback
 de código, preservar a tabela e seus registros.
 Ver `docs/EXECUCAO-CONTRATUAL-2026-12-30.md`.
+
+## 0052 — aditivos, prorrogações e renovações
+
+Acrescenta `alteracoes_contratuais`, com referência documental única por
+instrumento, termos informados antes/depois, datas, situação e cancelamento
+justificado. RLS habilitada e forçada por tenant, empresa explícita e
+instrumento pai; grants restritos ao Core sem DELETE. Trigger impede edição
+dos termos formalizados, reabertura, alteração de escopo e cancelamento que
+reescreva o histórico. O instrumento original e a execução permanecem
+inalterados; a tabela começa vazia. Não implica autorização jurídica, alteração
+de vigência efetiva nem movimentação financeira.
+
+Aplicar e conferir 52 migrations antes de publicar Core e Web, após backup
+verificado e teste de restauração separado. Reverter código sem apagar a tabela.
+Ver `docs/ADITIVOS-RENOVACOES-2026-12-30.md`.
