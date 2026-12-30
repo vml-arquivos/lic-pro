@@ -92,7 +92,7 @@ jobs:
 
   production-migration:
     name: Production migration path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       redis:
         image: redis:7-alpine
