@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { hashPassword } from '../src/password.js';
+import { newCoverage } from '../src/pncp-cobertura.js';
 import { normalizePncp, pncpDate, runPncpSync } from '../src/pncp-sync.js';
 import { buildApp } from '../src/server.js';
 
@@ -354,6 +355,85 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
       ),
     ).toBe(true);
     await clearCoverage();
+  });
+
+  it('reaproveita a quota diária não consumida para concluir a pendência antiga sem elevar o orçamento', async () => {
+    await clearCoverage();
+    try {
+      const key = `pncp:cursor:v2:${platformTenant}:publicacao:6:20261220`;
+      await setup.query(
+        "INSERT INTO cache_fontes (chave, valor, expira_em) VALUES ($1, $2, 'infinity')",
+        [key, JSON.stringify(newCoverage())],
+      );
+      const calls: string[] = [];
+      const source: typeof fetch = async (input) => {
+        const url = new URL(String(input));
+        const day = url.searchParams.get('dataInicial')!;
+        const page = Number(url.searchParams.get('pagina'));
+        if (!url.pathname.endsWith('/publicacao'))
+          return Response.json({ data: [], totalPaginas: 0, paginasRestantes: 0, numeroPagina: 1 });
+        calls.push(day + ':' + page);
+        const total = day === '20261220' ? 4 : 1;
+        return Response.json({
+          data: [sample(`REDISTRIBUIR-${suffix}-${day}-${page}`)],
+          totalPaginas: total,
+          totalRegistros: total,
+          paginasRestantes: total - page,
+          numeroPagina: page,
+        });
+      };
+      const result = await runPncpSync(
+        { ...deps({ calls: [] }), now: () => new Date('2026-12-22T15:00:00Z'), fetchImpl: source },
+        { origem: 'agendada', dias: 2, maxPaginas: 6, reconciliarPendencias: true },
+      );
+      expect(calls).toEqual([
+        '20261222:1',
+        '20261221:1',
+        '20261220:1',
+        '20261220:2',
+        '20261220:3',
+        '20261220:4',
+      ]);
+      expect(result.status).toBe('ok');
+      expect(result.paginas).toBe(8); // seis de publicação, duas de atualização
+      expect(
+        (await setup.query('SELECT 1 FROM cache_fontes WHERE chave = $1', [key])).rowCount,
+      ).toBe(0);
+    } finally {
+      await clearCoverage();
+    }
+  });
+
+  it('atende outras pendências históricas em ordem de antiguidade usando apenas a sobra real', async () => {
+    await clearCoverage();
+    try {
+      const prefix = `pncp:cursor:v2:${platformTenant}:publicacao:6:`;
+      for (const day of ['20261217', '20261218', '20261219', '20261220'])
+        await setup.query(
+          "INSERT INTO cache_fontes (chave, valor, expira_em) VALUES ($1, $2, 'infinity')",
+          [prefix + day, JSON.stringify(newCoverage())],
+        );
+      const calls: string[] = [];
+      const source: typeof fetch = async (input) => {
+        const url = new URL(String(input));
+        const day = url.searchParams.get('dataInicial')!;
+        if (url.pathname.endsWith('/publicacao')) calls.push(day);
+        return Response.json({ data: [], totalPaginas: 0, paginasRestantes: 0, numeroPagina: 1 });
+      };
+      const result = await runPncpSync(
+        { ...deps({ calls: [] }), now: () => new Date('2026-12-22T15:00:00Z'), fetchImpl: source },
+        { origem: 'agendada', dias: 2, maxPaginas: 5, reconciliarPendencias: true },
+      );
+      expect(calls).toEqual(['20261222', '20261221', '20261217', '20261218', '20261219']);
+      expect(result.paginas).toBe(7);
+      const pending = await setup.query<{ chave: string }>(
+        'SELECT chave FROM cache_fontes WHERE chave LIKE $1 ORDER BY chave',
+        [prefix + '%'],
+      );
+      expect(pending.rows.map((r) => r.chave)).toEqual([prefix + '20261220']);
+    } finally {
+      await clearCoverage();
+    }
   });
 
   it('preserva dias não consultados em caso de HTTP 429 e reabre cursores v1', async () => {

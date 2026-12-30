@@ -611,7 +611,7 @@ export async function runPncpSync(
       ate: string,
       quota: number,
       chave?: string,
-    ) => {
+    ): Promise<number> => {
       const scope = `${feed} modalidade ${modalidade} ${isoDay(de)}${de === ate ? '' : ' a ' + isoDay(ate)}`;
       let state = newCoverage();
       const gravarCursor = async (value: CoverageState | null) => {
@@ -641,7 +641,7 @@ export async function runPncpSync(
         }
       } catch (error) {
         fail(error, 'checkpoint ' + scope);
-        return;
+        return 0;
       }
       const resumed = state.next > 1;
       let used = 0;
@@ -649,8 +649,9 @@ export async function runPncpSync(
         // Atualiza a frente enquanto continua a cauda. A sondagem conta no orçamento;
         // com quota 1, prioriza o progresso e exige duas leituras segmentadas convergentes.
         if (resumed && quota > 1 && !suspender) {
-          const head = await lerPagina(feed, modalidade, de, ate, 1);
+          // Debite a tentativa mesmo se a fonte ou a gravação falhar.
           used++;
+          const head = await lerPagina(feed, modalidade, de, ate, 1);
           if (!headMatches(state, head.info, head.fingerprint)) {
             state = { ...state, consistent: false };
             await gravarCursor(state);
@@ -659,14 +660,14 @@ export async function runPncpSync(
         }
         while (used < quota && !suspender) {
           const pagina = state.next;
-          const page = await lerPagina(feed, modalidade, de, ate, pagina);
           used++;
+          const page = await lerPagina(feed, modalidade, de, ate, pagina);
           state = advanceCoverage(state, pagina, page.info, page.fingerprint, page.length);
           if (page.info.done) {
             const finished = finishCoverage(state, resumed);
             await gravarCursor(finished.settled ? null : finished.next);
             if (!finished.settled) fail(new Error(finished.reason!), scope);
-            return;
+            return used;
           }
           await gravarCursor(state);
           if (used < quota) await sleep(pause);
@@ -685,12 +686,14 @@ export async function runPncpSync(
         if (error instanceof SourceError && error.status === 429) suspender = true;
         fail(error, scope + ' página ' + state.next);
       }
+      return used;
     };
 
     /** Em rodadas agendadas, o dia é a menor janela pública disponível neste endpoint.
      * Rápida e completa compartilham o mesmo progresso diário. Nenhuma janela antiga
      * desaparece à meia-noite: a completa atende também a pendência mais antiga por feed/modalidade.
-     * A quota total por feed é max(maxPaginas, número de dias), sem elevar a concorrência.
+     * Reservamos a quota de todos os dias planejados; a sobra real passa às janelas seguintes.
+     * Outras pendências antigas só avançam com saldo, e o teto continua igual ao anterior.
      */
     const coletar = async (feed: 'publicacao' | 'atualizacao', modalidade: number) => {
       if (!persistirCobertura) {
@@ -699,16 +702,18 @@ export async function runPncpSync(
       }
       const prefix = `${PREFIXO_COBERTURA}${tenantId}:${feed}:${modalidade}:`;
       const diasPlano = coverageDays(inicio, fim);
+      let historicos: string[] = [];
       if (options.reconciliarPendencias ?? dias > 1) {
         try {
           const older = await pool.query<{ chave: string }>(
             `SELECT chave FROM cache_fontes
               WHERE chave LIKE $1 AND chave < $2 AND length(chave) = length($2)
                 AND right(chave, 8) ~ '^[0-9]{8}$'
-              ORDER BY chave LIMIT 1`,
-            [prefix + '%', prefix + inicio],
+              ORDER BY chave LIMIT $3`,
+            [prefix + '%', prefix + inicio, 31 - diasPlano.length],
           );
-          const day = older.rows[0]?.chave.slice(-8);
+          historicos = older.rows.map((row) => row.chave.slice(-8));
+          const day = historicos.shift();
           if (day) diasPlano.push(day);
         } catch (error) {
           fail(error, 'seleção de pendências históricas ' + feed + ' modalidade ' + modalidade);
@@ -717,9 +722,19 @@ export async function runPncpSync(
       const budget = Math.max(maxPaginas, diasPlano.length);
       const each = Math.floor(budget / diasPlano.length);
       const extra = budget % diasPlano.length;
+      let saldo = 0;
       for (const [i, day] of diasPlano.entries()) {
         if (suspender) return;
-        await coletarJanela(feed, modalidade, day, day, each + (i < extra ? 1 : 0), prefix + day);
+        const quota = each + (i < extra ? 1 : 0) + saldo;
+        const usado = await coletarJanela(feed, modalidade, day, day, quota, prefix + day);
+        saldo = quota - usado;
+        await sleep(pause);
+      }
+      // Não reabrir dias concluídos nem gastar o orçamento reservado aos dias correntes.
+      // No máximo 31 dias ao todo e nunca mais que o orçamento efetivo original.
+      for (const day of historicos) {
+        if (suspender || saldo <= 0) return;
+        saldo -= await coletarJanela(feed, modalidade, day, day, saldo, prefix + day);
         await sleep(pause);
       }
     };
