@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import type { RuntimeConfig } from './config.js';
+import { PREFIXO_COBERTURA } from './pncp-cobertura.js';
 import { MODALIDADES_PNCP, runPncpSync } from './pncp-sync.js';
 import { withTenant } from './db.js';
 import {
@@ -125,7 +126,24 @@ export function registerCollectionRoutes(
            FROM editais WHERE tenant_id = $1 AND fonte = 'pncp'`,
         [request.user.tenantId],
       );
-      return { execucoes: runs.rows, catalogo: catalog.rows[0] };
+      const pending = await client.query<{ pendencias: number; dia_mais_antigo: string | null }>(
+        `SELECT count(*)::int AS pendencias, min(right(chave, 8)) AS dia_mais_antigo
+           FROM cache_fontes
+          WHERE chave LIKE $1 AND right(chave, 8) ~ '^[0-9]{8}$'`,
+        [`${PREFIXO_COBERTURA}${request.user.tenantId}:%`],
+      );
+      const coverage = pending.rows[0] ?? { pendencias: 0, dia_mais_antigo: null };
+      return {
+        execucoes: runs.rows,
+        catalogo: catalog.rows[0],
+        cobertura: {
+          estrategia: 'diaria_v2',
+          pendencias: coverage.pendencias,
+          dia_mais_antigo: coverage.dia_mais_antigo
+            ? coverage.dia_mais_antigo.replace(/^(....)(..)(..)$/, '$1-$2-$3')
+            : null,
+        },
+      };
     });
     return reply.send({
       ligada: config.pncpSyncEnabled,
@@ -164,7 +182,7 @@ export function registerCollectionRoutes(
     // A rodada pode levar minutos: responde na hora e o painel acompanha pelo status.
     void runPncpSync(
       { pool, config, tenantId: request.user.tenantId },
-      { origem: 'manual', dias: body.dias },
+      { origem: 'manual', dias: body.dias, reconciliarPendencias: true },
     ).catch((error: unknown) => request.log.error({ err: error }, 'coleta manual falhou'));
     return reply.code(202).send({ iniciada: true, dias: body.dias });
   });

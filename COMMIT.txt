@@ -1,9 +1,9 @@
-feat: historico de aditivos, prorrogacoes e renovacoes contratuais
+fix: reconciliar cobertura PNCP e validar confiabilidade operacional
 
-- Registros documentais, comparacao de vigencia/valor, indicadores e filtros.
-- Formalizacao imutavel, cancelamento justificado preservando termos e data.
-- RLS por tenant, empresa e instrumento; grants restritos, versao e auditoria.
-- Migration aditiva 0052; 51 migrations anteriores preservadas.
-- 1.382 testes JS/TS aprovados; upgrade preservou 93 tabelas locais.
-- Backup/restauracao isolados: 95 tabelas com hashes identicos.
-- Publicar somente apos CI, backup verificado e migration antes de Core/Web.
+- Checkpoint diario duravel por feed/modalidade; reconcilia paginas mutaveis e pendencias antigas.
+- Evita retrocesso de dados datados, preserva janelas nao consultadas apos HTTP 429.
+- Painel Fontes com pendencias, CATMAT informado e verificacao SMTP sem envio.
+- CI exige openpyxl e valida backup/restore isolado com RLS, ACLs e constraints.
+- Mantem as 52 migrations e o lockfile sem alteracoes.
+- Publicar Core/Web somente apos CI e backup; validar producao e configuracoes externas.
+- Validacao local: 1.396 testes Vitest + 6 Node; builds e restore aprovados.

@@ -10,6 +10,9 @@ function hasOpenpyxl(): boolean {
     execFileSync('python3', ['-I', '-c', 'import openpyxl'], { stdio: 'ignore' });
     return true;
   } catch {
+    if (process.env.REQUIRE_OPENPYXL_TESTS === '1') {
+      throw new Error('openpyxl obrigatório: instale a dependência no ambiente Python do CI');
+    }
     return false;
   }
 }

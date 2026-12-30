@@ -4,6 +4,18 @@ import type { Pool } from 'pg';
 import type { RuntimeConfig } from './config.js';
 import { withTenant } from './db.js';
 import { esperaPedida } from './fonte-http.js';
+import {
+  advanceCoverage,
+  coverageDays,
+  finishCoverage,
+  headMatches,
+  newCoverage,
+  pageInfo,
+  PREFIXO_COBERTURA,
+  readCoverage,
+  sha,
+  type CoverageState,
+} from './pncp-cobertura.js';
 
 /**
  * Coleta do PNCP (Portal Nacional de Contratações Públicas) dentro do core-api.
@@ -295,6 +307,8 @@ export type PncpSyncOptions = {
   dias?: number;
   modalidades?: number[];
   maxPaginas?: number;
+  /** A rodada completa também atende dias anteriores à janela corrente. */
+  reconciliarPendencias?: boolean;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -391,6 +405,10 @@ export async function runPncpSync(
     ? options.modalidades
     : config.pncpSyncModalidades;
   const maxPaginas = Math.min(200, Math.max(1, options.maxPaginas ?? config.pncpSyncMaxPages));
+  const persistirCobertura =
+    options.origem === 'agendada' ||
+    options.origem === 'acesso' ||
+    options.reconciliarPendencias === true;
   const fim = pncpDate(now);
   const inicio = pncpDate(new Date(now.getTime() - (dias - 1) * 86_400_000));
 
@@ -434,18 +452,60 @@ export async function runPncpSync(
       };
     }
 
+    // Com a trava exclusiva obtida, nenhuma outra rodada do coletor está ativa. Apenas
+    // finalize registros órfãos de crash/redeploy, preservando o progresso já gravado.
+    await pool.query(`UPDATE coleta_pncp_execucoes
+       SET finalizado_em = now(), status = CASE WHEN lidos > 0 THEN 'parcial' ELSE 'erro' END,
+           erros = erros + 1, ultimo_erro = 'Rodada interrompida antes de concluir; retomar/reprocessar a cobertura.'
+       WHERE status = 'rodando'`);
     const started = await pool.query<{ id: string }>(
       `INSERT INTO coleta_pncp_execucoes (origem, janela_inicio, janela_fim, modalidades)
        VALUES ($1, $2, $3, $4) RETURNING id`,
       [options.origem, result.janela_inicio, result.janela_fim, modalidades],
     );
     runId = started.rows[0]?.id ?? null;
-    if (options.origem === 'agendada') {
-      await pool
-        .query(
-          "DELETE FROM cache_fontes WHERE chave LIKE 'pncp:cursor:v1:%' AND expira_em <= now()",
-        )
-        .catch(() => undefined);
+    if (persistirCobertura) {
+      // Registre todas as janelas antes de consultar a fonte: um 429 pode interromper
+      // a rodada antes das outras tarefas começarem, inclusive na virada do dia.
+      const chaves = ['publicacao', 'atualizacao'].flatMap((feed) =>
+        modalidades.flatMap((modalidade) =>
+          coverageDays(inicio, fim).map(
+            (day) => `${PREFIXO_COBERTURA}${tenantId}:${feed}:${modalidade}:${day}`,
+          ),
+        ),
+      );
+      await pool.query(
+        `INSERT INTO cache_fontes (chave, valor, expira_em)
+         SELECT chave, $2, 'infinity'::timestamptz FROM unnest($1::text[]) AS chave
+         ON CONFLICT (chave) DO NOTHING`,
+        [chaves, JSON.stringify(newCoverage())],
+      );
+      // A v1 não tinha evidência que permitisse confiar na próxima página. Reabra
+      // as janelas ainda registradas, desde a página 1, inclusive após o upgrade.
+      const legacy = await pool.query<{ chave: string }>(
+        'SELECT chave FROM cache_fontes WHERE chave LIKE $1',
+        [`pncp:cursor:v1:${tenantId}:%`],
+      );
+      for (const { chave } of legacy.rows) {
+        const match = /:(\d{8}):(\d{8}):(publicacao|atualizacao):(\d+)$/.exec(chave);
+        if (!match) continue;
+        const [, de, ate, feed, mod] = match;
+        const days = coverageDays(de!, ate!);
+        if (days.length === 0 || days.length > 30) continue;
+        await pool.query(
+          `WITH reabertas AS (
+            INSERT INTO cache_fontes (chave, valor, expira_em)
+            SELECT chave, $2, 'infinity'::timestamptz FROM unnest($1::text[]) AS chave
+            ON CONFLICT (chave) DO NOTHING
+          )
+          DELETE FROM cache_fontes WHERE chave = $3`,
+          [
+            days.map((day) => `${PREFIXO_COBERTURA}${tenantId}:${feed}:${mod}:${day}`),
+            JSON.stringify(newCoverage()),
+            chave,
+          ],
+        );
+      }
     }
 
     const fail = (error: unknown, scope: string) => {
@@ -470,127 +530,196 @@ export async function runPncpSync(
         if (ms > 120_000) suspender = true;
       },
     };
-    /** Uma modalidade em um dos feeds do PNCP, página por página. */
-    const coletar = async (feed: 'publicacao' | 'atualizacao', modalidade: number) => {
-      // Cache público de fontes já persiste no PostgreSQL (0040). A chave inclui catálogo,
-      // janela, feed e modalidade. A coleta manual/acesso continua começando na primeira página.
-      // A retomada de paginação mutável é aproximada, nunca certifica cobertura integral.
-      const chave = `pncp:cursor:v1:${tenantId}:${inicio}:${fim}:${feed}:${modalidade}`;
-      const retomar = options.origem === 'agendada';
-      let inicial = 1;
-      if (retomar) {
-        try {
-          const anterior = await pool.query<{ valor: string }>(
-            'SELECT valor FROM cache_fontes WHERE chave = $1 AND expira_em > now()',
-            [chave],
-          );
-          const pagina = Number(anterior.rows[0]?.valor);
-          if (Number.isSafeInteger(pagina) && pagina > 1 && pagina <= 1_000_000) inicial = pagina;
-        } catch (error) {
-          fail(error, 'leitura do checkpoint público');
-        }
+    /** Lê e grava uma página idempotente antes de qualquer avanço do checkpoint. */
+    const lerPagina = async (
+      feed: 'publicacao' | 'atualizacao',
+      modalidade: number,
+      de: string,
+      ate: string,
+      pagina: number,
+    ) => {
+      const query = new URLSearchParams({
+        dataInicial: de,
+        dataFinal: ate,
+        codigoModalidadeContratacao: String(modalidade),
+        pagina: String(pagina),
+        tamanhoPagina: String(PAGE_SIZE),
+      });
+      const body = await getJson(
+        fetchImpl,
+        `${config.pncpBaseUrl}/v1/contratacoes/${feed}?${query}`,
+        sleep,
+        controle,
+      );
+      result.paginas += 1;
+      const rows = Array.isArray(body.data) ? body.data : [];
+      const normalized = new Map<string, PncpEdital>();
+      for (const row of rows) {
+        const item = normalizePncp(row);
+        if (item) normalized.set(item.id_externo, item);
+        else result.ignorados += 1;
       }
-      const gravarCursor = async (pagina: number | null) => {
-        if (!retomar) return;
-        if (pagina === null) {
+      result.lidos += rows.length;
+      if (normalized.size) {
+        const saved = await withTenant(pool, { tenantId, userId: NIL_UUID }, async (client) => {
+          // Serializa a escrita das páginas concorrentes para que uma versão mais
+          // antiga, lida durante a reconciliação, não sobrescreva outra mais recente.
+          await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+            `pncp:gravar:${tenantId}`,
+          ]);
+          const written = await client.query<{ inseridos: number; atualizados: number }>(
+            `SELECT inseridos, atualizados FROM coleta_gravar_editais(
+              COALESCE(
+                (SELECT jsonb_agg(registro)
+                   FROM jsonb_array_elements($1::jsonb) AS registro
+                  WHERE NOT EXISTS (
+                    SELECT 1 FROM editais e
+                     WHERE e.tenant_id = $2::uuid AND e.fonte = 'pncp'
+                       AND e.id_externo = registro->>'id_externo'
+                       AND e.data_atualizacao > (registro->>'data_atualizacao')::timestamptz
+                  )), '[]'::jsonb
+              )
+            )`,
+            [JSON.stringify([...normalized.values()]), tenantId],
+          );
+          return written.rows[0] ?? { inseridos: 0, atualizados: 0 };
+        });
+        result.inseridos += saved.inseridos;
+        result.atualizados += saved.atualizados;
+      }
+      if (runId) {
+        await pool
+          .query(
+            `UPDATE coleta_pncp_execucoes
+                SET paginas = $2, lidos = $3, inseridos = $4, atualizados = $5
+              WHERE id = $1 AND status = 'rodando'`,
+            [runId, result.paginas, result.lidos, result.inseridos, result.atualizados],
+          )
+          .catch(() => undefined);
+      }
+      return {
+        info: pageInfo(body, pagina, rows.length),
+        fingerprint: sha(JSON.stringify(sortKeys(rows))),
+        length: rows.length,
+      };
+    };
+
+    const coletarJanela = async (
+      feed: 'publicacao' | 'atualizacao',
+      modalidade: number,
+      de: string,
+      ate: string,
+      quota: number,
+      chave?: string,
+    ) => {
+      const scope = `${feed} modalidade ${modalidade} ${isoDay(de)}${de === ate ? '' : ' a ' + isoDay(ate)}`;
+      let state = newCoverage();
+      const gravarCursor = async (value: CoverageState | null) => {
+        if (!chave) return;
+        if (value === null) {
           await pool.query('DELETE FROM cache_fontes WHERE chave = $1', [chave]);
         } else {
+          // Pendência operacional pública não expira silenciosamente pela limpeza do cache.
+          // A chave é removida depois de uma cobertura observada coerente.
           await pool.query(
             `INSERT INTO cache_fontes (chave, valor, expira_em)
-             VALUES ($1, $2, now() + interval '30 hours')
-             ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, expira_em = EXCLUDED.expira_em`,
-            [chave, String(pagina)],
+               VALUES ($1, $2, 'infinity'::timestamptz)
+               ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, expira_em = EXCLUDED.expira_em`,
+            [chave, JSON.stringify(value)],
           );
         }
       };
-      for (let pagina = inicial; pagina < inicial + maxPaginas; pagina += 1) {
-        if (suspender) return;
-        const query = new URLSearchParams({
-          dataInicial: inicio,
-          dataFinal: fim,
-          codigoModalidadeContratacao: String(modalidade),
-          pagina: String(pagina),
-          tamanhoPagina: String(PAGE_SIZE),
-        });
-        let body: Json;
-        try {
-          body = await getJson(
-            fetchImpl,
-            `${config.pncpBaseUrl}/v1/contratacoes/${feed}?${query}`,
-            sleep,
-            controle,
+      try {
+        if (chave) {
+          const anterior = await pool.query<{ valor: string }>(
+            'SELECT valor FROM cache_fontes WHERE chave = $1',
+            [chave],
           );
-        } catch (error) {
-          if (error instanceof SourceError && error.status === 429) suspender = true;
-          fail(error, `${feed} modalidade ${modalidade} página ${pagina}`);
-          return;
+          state = readCoverage(anterior.rows[0]?.valor);
+          // Registre inclusive uma janela que falhar logo na primeira requisição.
+          await gravarCursor(state);
         }
-        result.paginas += 1;
-        const rows = Array.isArray(body.data) ? body.data : [];
-        const normalized = new Map<string, PncpEdital>();
-        for (const row of rows) {
-          const item = normalizePncp(row);
-          if (item) normalized.set(item.id_externo, item);
-          else result.ignorados += 1;
+      } catch (error) {
+        fail(error, 'checkpoint ' + scope);
+        return;
+      }
+      const resumed = state.next > 1;
+      let used = 0;
+      try {
+        // Atualiza a frente enquanto continua a cauda. A sondagem conta no orçamento;
+        // com quota 1, prioriza o progresso e exige duas leituras segmentadas convergentes.
+        if (resumed && quota > 1 && !suspender) {
+          const head = await lerPagina(feed, modalidade, de, ate, 1);
+          used++;
+          if (!headMatches(state, head.info, head.fingerprint)) {
+            state = { ...state, consistent: false };
+            await gravarCursor(state);
+          }
+          await sleep(pause);
         }
-        result.lidos += rows.length;
-        if (normalized.size) {
-          try {
-            const saved = await withTenant(pool, { tenantId, userId: NIL_UUID }, async (client) => {
-              const written = await client.query<{ inseridos: number; atualizados: number }>(
-                'SELECT inseridos, atualizados FROM coleta_gravar_editais($1::jsonb)',
-                [JSON.stringify([...normalized.values()])],
-              );
-              return written.rows[0] ?? { inseridos: 0, atualizados: 0 };
-            });
-            result.inseridos += saved.inseridos;
-            result.atualizados += saved.atualizados;
-          } catch (error) {
-            fail(error, `gravação (${feed}, modalidade ${modalidade}, página ${pagina})`);
+        while (used < quota && !suspender) {
+          const pagina = state.next;
+          const page = await lerPagina(feed, modalidade, de, ate, pagina);
+          used++;
+          state = advanceCoverage(state, pagina, page.info, page.fingerprint, page.length);
+          if (page.info.done) {
+            const finished = finishCoverage(state, resumed);
+            await gravarCursor(finished.settled ? null : finished.next);
+            if (!finished.settled) fail(new Error(finished.reason!), scope);
             return;
           }
+          await gravarCursor(state);
+          if (used < quota) await sleep(pause);
         }
-        // Progresso da rodada: a tela mostra os editais novos sem esperar o fim.
-        if (runId) {
-          await pool
-            .query(
-              `UPDATE coleta_pncp_execucoes
-                  SET paginas = $2, lidos = $3, inseridos = $4, atualizados = $5
-                WHERE id = $1 AND status = 'rodando'`,
-              [runId, result.paginas, result.lidos, result.inseridos, result.atualizados],
-            )
-            .catch(() => undefined);
-        }
-        const totalPaginas = Number(body.totalPaginas ?? 0);
-        const restantes = Number(body.paginasRestantes ?? 0);
-        const terminou =
-          !rows.length || (restantes <= 0 && (!totalPaginas || pagina >= totalPaginas));
-        // Só avança depois da gravação dos registros. Um crash no intervalo repete a página
-        // de maneira idempotente. Ao terminar, volta à frente na rodada seguinte.
-        try {
-          await gravarCursor(terminou ? null : pagina + 1);
-        } catch (error) {
-          fail(error, `checkpoint (${feed}, modalidade ${modalidade}, página ${pagina})`);
-          return;
-        }
-        if (terminou) {
-          if (inicial > 1) {
-            fail(
-              new Error(
-                'retomada concluída; cobertura da janela precisa ser reconciliada a partir da primeira página',
-              ),
-              `${feed} modalidade ${modalidade}`,
-            );
-          }
-          return;
-        }
-        if (pagina === inicial + maxPaginas - 1) {
+        if (!suspender) {
           fail(
-            new Error('limite de páginas atingido; há registros restantes'),
-            `${feed} modalidade ${modalidade}`,
+            new Error(
+              chave
+                ? 'orçamento de páginas atingido; progresso preservado para reconciliação diária'
+                : 'limite de páginas atingido; há registros restantes',
+            ),
+            scope,
           );
-          return;
         }
+      } catch (error) {
+        if (error instanceof SourceError && error.status === 429) suspender = true;
+        fail(error, scope + ' página ' + state.next);
+      }
+    };
+
+    /** Em rodadas agendadas, o dia é a menor janela pública disponível neste endpoint.
+     * Rápida e completa compartilham o mesmo progresso diário. Nenhuma janela antiga
+     * desaparece à meia-noite: a completa atende também a pendência mais antiga por feed/modalidade.
+     * A quota total por feed é max(maxPaginas, número de dias), sem elevar a concorrência.
+     */
+    const coletar = async (feed: 'publicacao' | 'atualizacao', modalidade: number) => {
+      if (!persistirCobertura) {
+        await coletarJanela(feed, modalidade, inicio, fim, maxPaginas);
+        return;
+      }
+      const prefix = `${PREFIXO_COBERTURA}${tenantId}:${feed}:${modalidade}:`;
+      const diasPlano = coverageDays(inicio, fim);
+      if (options.reconciliarPendencias ?? dias > 1) {
+        try {
+          const older = await pool.query<{ chave: string }>(
+            `SELECT chave FROM cache_fontes
+              WHERE chave LIKE $1 AND chave < $2 AND length(chave) = length($2)
+                AND right(chave, 8) ~ '^[0-9]{8}$'
+              ORDER BY chave LIMIT 1`,
+            [prefix + '%', prefix + inicio],
+          );
+          const day = older.rows[0]?.chave.slice(-8);
+          if (day) diasPlano.push(day);
+        } catch (error) {
+          fail(error, 'seleção de pendências históricas ' + feed + ' modalidade ' + modalidade);
+        }
+      }
+      const budget = Math.max(maxPaginas, diasPlano.length);
+      const each = Math.floor(budget / diasPlano.length);
+      const extra = budget % diasPlano.length;
+      for (const [i, day] of diasPlano.entries()) {
+        if (suspender) return;
+        await coletarJanela(feed, modalidade, day, day, each + (i < extra ? 1 : 0), prefix + day);
         await sleep(pause);
       }
     };
@@ -618,6 +747,14 @@ export async function runPncpSync(
       }),
     );
 
+    if (persistirCobertura && result.erros === 0) {
+      const pending = await pool.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM cache_fontes WHERE chave LIKE $1 AND split_part(chave, ':', 6) = ANY($2::text[])`,
+        [`${PREFIXO_COBERTURA}${tenantId}:%`, modalidades.map(String)],
+      );
+      if ((pending.rows[0]?.total ?? 0) > 0)
+        fail(new Error('há janelas diárias pendentes de reconciliação; a coleta continua'), 'PNCP');
+    }
     if (suspender && result.erros === 0)
       fail(new Error('rodada interrompida por limitação da fonte'), 'PNCP');
     if (suspender) result.tentar_apos_ms = Math.max(60_000, limitarAte - Date.now());
@@ -680,7 +817,9 @@ export function startPncpSync(deps: PncpSyncDeps, log: (message: string) => void
     if (completa) ultimaCompleta = Date.now();
     runPncpSync(
       deps,
-      completa ? { origem: 'agendada' } : { origem: 'agendada', dias: 1, maxPaginas: 20 },
+      completa
+        ? { origem: 'agendada', reconciliarPendencias: true }
+        : { origem: 'agendada', dias: 1, maxPaginas: 20, reconciliarPendencias: false },
     )
       .then((result) => {
         if (result.tentar_apos_ms) tentarApos = Date.now() + result.tentar_apos_ms;

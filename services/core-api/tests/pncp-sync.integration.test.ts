@@ -153,6 +153,12 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
     pauseMs: 0,
   });
 
+  const clearCoverage = () =>
+    setup.query('DELETE FROM cache_fontes WHERE chave LIKE $1 OR chave LIKE $2', [
+      `pncp:cursor:v1:${platformTenant}:%`,
+      `pncp:cursor:v2:${platformTenant}:%`,
+    ]);
+
   beforeAll(async () => {
     pool = new Pool({ connectionString: connectionString! });
     setup = new Pool({ connectionString: setupConnectionString! });
@@ -193,6 +199,7 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
     // O catálogo é compartilhado entre as suítes: não deixa edital de teste para trás.
     await setup.query('DELETE FROM editais WHERE tenant_id = $1', [platformTenant]);
     await setup.query('DELETE FROM coleta_pncp_execucoes');
+    await clearCoverage();
     await app.close();
     await pool.end();
     await setup.end();
@@ -285,29 +292,153 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
     expect(result.ultimo_erro).toContain('HTTP 500');
   });
 
-  it('retoma a página seguinte da mesma janela e reinicia na primeira ao terminar', async () => {
+  it('reconcilia duas varreduras segmentadas antes de encerrar a pendência', async () => {
+    await clearCoverage();
     const now = () => new Date('2026-12-22T15:00:00Z');
     const estado = { calls: [] as string[] };
-    const opts = { origem: 'agendada' as const, dias: 2, maxPaginas: 1 };
-    const primeiro = await runPncpSync({ ...deps(estado), now }, opts);
-    expect(primeiro.status).toBe('parcial');
+    const opts = { origem: 'agendada' as const, dias: 1, maxPaginas: 1 };
+    for (let i = 0; i < 4; i++) {
+      estado.calls.length = 0;
+      // Uma sincronização ao acessar compartilha a mesma cobertura da agendada.
+      const result = await runPncpSync(
+        { ...deps(estado), now },
+        {
+          ...opts,
+          origem: i === 1 ? 'acesso' : 'agendada',
+        },
+      );
+      expect(result.status).toBe(i === 3 ? 'ok' : 'parcial');
+      const pub = estado.calls.filter((url) => url.includes('/publicacao'));
+      expect(pub).toHaveLength(1);
+      expect(new URL('https://example.test' + pub[0]).searchParams.get('pagina')).toBe(
+        String((i % 2) + 1),
+      );
+    }
     expect(
-      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=1')),
-    ).toBe(true);
+      (
+        await setup.query('SELECT chave FROM cache_fontes WHERE chave LIKE $1', [
+          `pncp:cursor:v2:${platformTenant}:%`,
+        ])
+      ).rowCount,
+    ).toBe(0);
+    await clearCoverage();
+  });
+
+  it('consulta dias separadamente e recupera a pendência antiga fora da janela', async () => {
+    await clearCoverage();
+    const estado = { calls: [] as string[] };
+    const opts = { origem: 'agendada' as const, dias: 2, maxPaginas: 4 };
+    const now = () => new Date('2026-12-22T15:00:00Z');
+    expect((await runPncpSync({ ...deps(estado), now }, opts)).status).toBe('ok');
+    const pub = estado.calls.filter((url) => url.includes('/publicacao'));
+    expect(pub).toHaveLength(4);
+    expect(
+      new Set(
+        pub.map((url) => new URL('https://example.test' + url).searchParams.get('dataInicial')),
+      ),
+    ).toEqual(new Set(['20261221', '20261222']));
+    for (const url of pub) {
+      const query = new URL('https://example.test' + url).searchParams;
+      expect(query.get('dataInicial')).toBe(query.get('dataFinal'));
+    }
+    await runPncpSync({ ...deps(estado), now }, { ...opts, dias: 1, maxPaginas: 1 });
     estado.calls.length = 0;
-    const segundo = await runPncpSync({ ...deps(estado), now }, opts);
-    expect(segundo.status).toBe('parcial');
+    const later = () => new Date('2026-12-25T15:00:00Z');
+    await runPncpSync({ ...deps(estado), now: later }, { ...opts, maxPaginas: 3 });
     expect(
-      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=2')),
+      estado.calls.some(
+        (url) =>
+          url.includes('/publicacao') &&
+          url.includes('dataInicial=20261222') &&
+          url.includes('pagina=2'),
+      ),
     ).toBe(true);
-    estado.calls.length = 0;
-    await runPncpSync({ ...deps(estado), now }, opts);
-    expect(
-      estado.calls.some((url) => url.includes('/publicacao') && url.includes('pagina=1')),
-    ).toBe(true);
-    await setup.query('DELETE FROM cache_fontes WHERE chave LIKE $1', [
-      `pncp:cursor:v1:${platformTenant}:%`,
+    await clearCoverage();
+  });
+
+  it('preserva dias não consultados em caso de HTTP 429 e reabre cursores v1', async () => {
+    await clearCoverage();
+    const oldKey = `pncp:cursor:v1:${platformTenant}:20261220:20261221:publicacao:6`;
+    await setup.query("INSERT INTO cache_fontes VALUES ($1, '2', now() + interval '1 day')", [
+      oldKey,
     ]);
+    const result = await runPncpSync(
+      {
+        ...deps({ calls: [] }),
+        now: () => new Date('2026-12-24T15:00:00Z'),
+        concurrency: 1,
+        fetchImpl: async () => new Response('', { status: 429, headers: { 'Retry-After': '300' } }),
+      },
+      { origem: 'agendada', dias: 2, maxPaginas: 4 },
+    );
+    expect(result.status).toBe('erro');
+    expect(result.tentar_apos_ms).toBeGreaterThan(120_000);
+    const pending = await setup.query<{ chave: string; valor: string }>(
+      'SELECT chave, valor FROM cache_fontes WHERE chave LIKE $1',
+      [`pncp:cursor:v2:${platformTenant}:%`],
+    );
+    expect(pending.rowCount).toBe(6);
+    expect(
+      pending.rows.some(
+        (row) => row.chave.endsWith(':publicacao:6:20261220') && JSON.parse(row.valor).next === 1,
+      ),
+    ).toBe(true);
+    expect(pending.rows.some((row) => row.chave.endsWith(':atualizacao:6:20261223'))).toBe(true);
+    expect(
+      (await setup.query('SELECT 1 FROM cache_fontes WHERE chave = $1', [oldKey])).rowCount,
+    ).toBe(0);
+    await clearCoverage();
+  });
+
+  it('não sobrescreve atualização recente com versão antiga de um dia reconciliado', async () => {
+    const id = `MONOTONICO-${suffix}`;
+    const source =
+      (date: string, situacao: string): typeof fetch =>
+      async (input) => {
+        const publication = new URL(String(input)).pathname.endsWith('/publicacao');
+        return Response.json(
+          publication
+            ? {
+                data: [sample(id, { dataAtualizacao: date, situacaoCompraNome: situacao })],
+                totalPaginas: 1,
+                totalRegistros: 1,
+              }
+            : { data: [], totalPaginas: 0, totalRegistros: 0 },
+        );
+      };
+    const base = deps({ calls: [] });
+    await runPncpSync(
+      { ...base, fetchImpl: source('2026-12-25T12:00:00', 'Suspensa') },
+      { origem: 'manual', dias: 1 },
+    );
+    const replay = await runPncpSync(
+      { ...base, fetchImpl: source('2026-12-23T12:00:00', 'Divulgada') },
+      { origem: 'manual', dias: 1 },
+    );
+    expect(replay.atualizados).toBe(0);
+    expect(
+      (
+        await setup.query('SELECT situacao FROM editais WHERE tenant_id=$1 AND id_externo=$2', [
+          platformTenant,
+          id,
+        ])
+      ).rows[0]?.situacao,
+    ).toBe('Suspensa');
+  });
+
+  it('encerra rodada órfã após obter a trava exclusiva', async () => {
+    const stale = await setup.query<{ id: string }>(
+      "INSERT INTO coleta_pncp_execucoes (origem, janela_inicio, janela_fim, modalidades, lidos) VALUES ('agendada', '2026-12-22', '2026-12-22', ARRAY[6], 2) RETURNING id",
+    );
+    await runPncpSync(deps({ calls: [] }), { origem: 'manual', dias: 1 });
+    expect(
+      (
+        await setup.query(
+          'SELECT status, finalizado_em IS NOT NULL AS encerrada FROM coleta_pncp_execucoes WHERE id = $1',
+          [stale.rows[0]!.id],
+        )
+      ).rows[0],
+    ).toEqual({ status: 'parcial', encerrada: true });
   });
 
   it('resposta malformada da fonte não vira coleta completa de zero registros', async () => {
@@ -367,6 +498,7 @@ suite('coleta do PNCP (PostgreSQL real, fonte simulada)', () => {
     expect(body.modalidades[0]!.codigo).toBe(6);
     expect(body.catalogo.total).toBeGreaterThanOrEqual(3);
     expect(body.execucoes.length).toBeGreaterThan(0);
+    expect(status.json().cobertura).toMatchObject({ estrategia: 'diaria_v2', pendencias: 0 });
   });
 
   it('consulta várias modalidades em paralelo sem perder nem duplicar registros', async () => {

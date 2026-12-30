@@ -138,6 +138,7 @@ type Coleta = {
     abertos: number;
     ultima_publicacao: string | null;
   };
+  cobertura?: { estrategia: string; pendencias: number; dia_mais_antigo: string | null };
   execucoes: Array<{
     id: string;
     origem: string;
@@ -261,6 +262,13 @@ function PncpCollector() {
               . Modalidades: {data.modalidades.map((item) => item.nome).join(', ')}. Fonte:{' '}
               {data.fonte}.
             </p>
+            {data.cobertura ? (
+              <Alert kind="info">
+                {data.cobertura.pendencias > 0
+                  ? `${formatNumber(data.cobertura.pendencias)} janela(s) dia/fonte/modalidade aguardando reconciliação${data.cobertura.dia_mais_antigo ? `; mais antiga: ${formatDate(data.cobertura.dia_mais_antigo)}` : ''}. O progresso é preservado entre rodadas.`
+                  : 'Nenhuma pendência diária registrada pelo novo coletor. Isso não comprova cobertura histórica fora das janelas consultadas.'}
+              </Alert>
+            ) : null}
             {data.catalogo.total === 0 && data.execucoes.length === 0 ? (
               <Alert kind="info">
                 Nenhuma coleta registrada ainda. A primeira roda cerca de 1 minuto depois de o
@@ -300,7 +308,7 @@ function PncpCollector() {
 type Teste = {
   id: string;
   nome: string;
-  estado: 'ok' | 'falha' | 'nao_configurado' | 'sem_dados';
+  estado: 'ok' | 'falha' | 'nao_configurado' | 'sem_dados' | 'parcial';
   detalhe: string;
   ms: number;
 };
@@ -310,6 +318,7 @@ const TESTE_ESTADO = {
   falha: { label: 'Falhou', tone: 'bad' },
   nao_configurado: { label: 'Não configurado', tone: 'warn' },
   sem_dados: { label: 'Sem dados', tone: 'warn' },
+  parcial: { label: 'Parcial', tone: 'warn' },
 } as const;
 
 /** Testa de verdade cada fonte externa (só leitura): serve para conferir a produção. */
@@ -317,12 +326,14 @@ function IntegrationTests() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ testado_em: string; testes: Teste[] } | null>(null);
+  const [catmat, setCatmat] = useState('460789');
+  const catmatValido = /^\d{4,9}$/.test(catmat);
 
   async function run() {
     setBusy(true);
     setError('');
     try {
-      setResult(await send('POST', '/admin/integracoes/testar'));
+      setResult(await send('POST', '/admin/integracoes/testar', { catmat }));
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -337,13 +348,22 @@ function IntegrationTests() {
         <button
           type="button"
           className="ui-btn ui-btn-small"
-          disabled={busy}
+          disabled={busy || !catmatValido}
           onClick={() => void run()}
         >
           {busy ? 'Testando…' : 'Testar agora'}
         </button>
       }
     >
+      <label htmlFor="diagnostico-catmat">CATMAT para testar preços (4 a 9 dígitos)</label>
+      <input
+        id="diagnostico-catmat"
+        className="ui-input"
+        inputMode="numeric"
+        maxLength={9}
+        value={catmat}
+        onChange={(event) => setCatmat(event.target.value.replace(/\D/g, ''))}
+      />
       {error ? <Alert kind="error">{error}</Alert> : null}
       {result ? (
         <>

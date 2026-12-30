@@ -445,6 +445,23 @@ suite('teste grátis, cupons, assinantes e diagnóstico (PostgreSQL real)', () =
     expect(byId.compras_precos?.detalhe).toContain('3 preço');
     expect(byId.asaas?.estado).toBe('ok');
     expect(byId.email?.estado).toBe('nao_configurado');
+    const custom = await app.inject({
+      method: 'POST',
+      url: '/admin/integracoes/testar',
+      headers: team(),
+      payload: { catmat: '123456' },
+    });
+    expect(custom.statusCode).toBe(200);
+    expect(
+      custom.json().testes.find((t: { id: string }) => t.id === 'compras_precos').detalhe,
+    ).toContain('123456');
+    const invalid = await app.inject({
+      method: 'POST',
+      url: '/admin/integracoes/testar',
+      headers: team(),
+      payload: { catmat: 'abc' },
+    });
+    expect(invalid.statusCode).toBe(400);
 
     pingFails = true;
     const failed = await run();
