@@ -149,6 +149,11 @@ export function OportunidadeDetalhe({ id }: Readonly<{ id: string }>) {
                   editalId={data.oportunidade.edital_id}
                   titulo={data.oportunidade.titulo}
                   versao={versao}
+                  mostrarProntidao={
+                    !['proposta', 'ganha', 'perdida', 'arquivada'].includes(
+                      data.oportunidade.status,
+                    ) && data.oportunidade.decisao !== 'nao_participar'
+                  }
                   onChange={() => {
                     setVersao((atual) => atual + 1);
                     reload();

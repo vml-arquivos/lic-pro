@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { errorText, send } from '../../../lib/api';
 import { Alert, Badge, Panel, Resource, useResource } from '../../components/ui';
+import { ProntidaoPanel } from './ProntidaoPanel';
 
 type Passo = {
   codigo: string;
@@ -71,12 +72,14 @@ export function EsteiraPanel({
   editalId,
   titulo,
   versao,
+  mostrarProntidao,
   onChange,
 }: Readonly<{
   id: string;
   editalId: string;
   titulo: string;
   versao: number;
+  mostrarProntidao?: boolean;
   onChange: () => void;
 }>) {
   const [esteira] = useResource<Esteira>(`/opportunities/${id}/esteira?v=${versao}`);
@@ -207,13 +210,17 @@ export function EsteiraPanel({
                   ))}
                 </ul>
               ) : null}
+              {mostrarProntidao ? (
+                <ProntidaoPanel key={versao} id={id} editalId={editalId} />
+              ) : null}
               {dados.tem_checklist ? (
                 <details
                   className="es-docs"
                   open={dados.resumo.faltando + dados.resumo.vencidos > 0}
                 >
                   <summary>
-                    Documentos: {dados.resumo.prontos} de {dados.resumo.total} em dia
+                    Documentos: {dados.documentos.filter((l) => l.situacao === 'ok').length} de{' '}
+                    {dados.resumo.total} com data em dia
                     {dados.resumo.vencidos + dados.resumo.faltando > 0
                       ? ` · ${dados.resumo.vencidos + dados.resumo.faltando} com pendência`
                       : ''}

@@ -79,6 +79,7 @@ import { registerDesempenhoEmpresaRoutes } from './desempenho-empresa.js';
 import { registerMcpRoutes, MCP_CONSULTA_PATH } from './mcp-integracao.js';
 import { registerFilaAcaoRoutes } from './fila-acao-empresa.js';
 import { registerAtencaoContratualRoutes } from './atencao-contratual.js';
+import { registerProntidaoRoutes } from './prontidao-empresa.js';
 import { registerCarteiraEstrategicaRoutes } from './carteira-estrategica.js';
 import {
   areasDoEscopo,
@@ -2315,6 +2316,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerMcpRoutes(app, pool, config.mcpTokenSecret, config.apiUrl);
   registerFilaAcaoRoutes(app, pool);
   registerAtencaoContratualRoutes(app, pool);
+  registerProntidaoRoutes(app, pool);
   registerAlertRoutes(app, { pool, config });
   registerLearningRoutes(app, { pool });
   registerStudentSupportRoutes(app, { pool });

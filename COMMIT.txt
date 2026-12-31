@@ -1,8 +1,8 @@
-feat: integrar atenção contratual ao painel e à gestão pós-vitória
+feat: integrar prontidão prévia à preparação de licitações
 
-- Prioriza vigências, formalizações, execução prevista e alterações em análise.
-- Consolida ações por instrumento, com datas cadastradas, contagens e paginação.
-- Direciona aos registros existentes de contratos, atas, execução e alterações, sem novo menu.
-- Preserva isolamento entre empresas/tenants, papéis, vínculo ativo e RLS.
-- Mantém os fluxos anteriores, sem modificar registros ou inferir situação jurídica.
-- Sem novas migrações, dependências, variáveis ou containers; redeploy de Core API e Web.
+- Antecipa a conferência pelo modelo existente mesmo antes de criar checklist.
+- Cruza itens e cadastros da empresa, distinguindo datas vencidas, anteriores ou iguais ao encerramento, ausentes e divergentes.
+- Separa marcação e presença do cadastro de comprovação técnica e jurídica; não altera registros.
+- Mostra atividade, porte e UF cadastrados, com acesso direto às páginas existentes.
+- Restringe dados à empresa ativa da sessão, vínculo vigente, tenant e RLS.
+- Sem novas migrações, dependências, variáveis, containers ou consumo de IA; redeploy Core API e Web.
