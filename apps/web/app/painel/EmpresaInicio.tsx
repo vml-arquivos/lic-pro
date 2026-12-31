@@ -15,6 +15,7 @@ import {
 } from '../components/ui';
 import { COLUMNS, dueLabel } from '../oportunidades/pipeline-lib';
 import { RecomendacoesResumo } from '../recomendacoes/RecomendacoesResumo';
+import { FilaAcaoEmpresa } from './FilaAcaoEmpresa';
 
 type Home = {
   empresa: { id: string; razao_social: string } | null;
@@ -38,6 +39,7 @@ export function EmpresaInicio({
   hub,
   operacao = false,
   comEstrategia = false,
+  empresaId,
 }: Readonly<{
   nome: string;
   nichos: readonly string[];
@@ -45,6 +47,7 @@ export function EmpresaInicio({
   /** Colaborador da operação: mesmo painel de trabalho, com os nichos travados pela Administração. */
   operacao?: boolean;
   comEstrategia?: boolean;
+  empresaId?: string | null | undefined;
 }>) {
   const [home] = useResource<Home>('/empresa/inicio');
   return (
@@ -98,8 +101,15 @@ export function EmpresaInicio({
 
               <div className="op-home">
                 <Panel title="O que fazer agora">
+                  {!beginner && comEstrategia ? (
+                    <FilaAcaoEmpresa key={empresaId ?? 'sem_empresa'} />
+                  ) : null}
                   {avisos.length === 0 && !beginner ? (
-                    <Empty>Tudo em dia. Quando algo precisar de atenção, aparece aqui.</Empty>
+                    <Empty>
+                      {comEstrategia
+                        ? 'Nenhum aviso geral adicional no momento.'
+                        : 'Tudo em dia. Quando algo precisar de atenção, aparece aqui.'}
+                    </Empty>
                   ) : null}
                   {avisos.length > 0 ? (
                     <ul className="op-steps">

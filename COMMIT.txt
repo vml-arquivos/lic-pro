@@ -1,9 +1,8 @@
-feat: adicionar integração MCP segura e estratégia de liderança
+feat: orientar próximas ações da carteira no painel da empresa
 
-- Integração MCP STDIO local via SDK, com três ferramentas de leitura da mesma carteira/estratégia/agenda.
-- Credencial dedicada, curta, revogável, consentimento explícito, revalidação de vínculo, RLS, auditoria e limites.
-- Controle em Conta somente para admin da empresa ativa; integração desabilitada por padrão.
-- Sem migrations, novos containers ou mudanças nas dependências do Core/Web.
-- CI com teste do protocolo MCP e testes PostgreSQL que cobrem isolamento e revogação.
-- Diagnóstico documentado com referências oficiais e de mercado; roteiro para MCP remoto e integração com terceiros.
-- Após CI verde: redeploy Core API e Web com MCP desabilitado; validar sessão e operação. Habilitar separadamente em ambiente controlado.
+- Consolida datas, situação da fonte, decisão, etapa, agenda e checklist por oportunidade ativa.
+- Mostra uma ação principal por oportunidade, prioridade explicada, contagem total e paginação.
+- Abre a seção existente da oportunidade para resolver a pendência sem novo menu.
+- Revalida vínculo ativo, tenant/empresa, papéis e RLS; consulta apenas leitura, sem consumo de IA.
+- Preserva avisos e módulos legados; falha da nova fila não bloqueia o painel.
+- Sem novas migrações, dependências, variáveis ou containers; redeploy apenas Core API e Web.

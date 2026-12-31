@@ -40,6 +40,7 @@ export default async function PainelPage() {
           nichos={session.nicho_preferencias ?? []}
           hub={<AreaHub area="colaborador" />}
           comEstrategia={['admin', 'operador', 'colaborador'].includes(session.papel)}
+          empresaId={session.empresa_id}
           operacao
         />
       );
@@ -52,6 +53,7 @@ export default async function PainelPage() {
           nichos={session.nicho_preferencias ?? []}
           hub={<AreaHub area="empresa" />}
           comEstrategia={['admin', 'operador', 'colaborador'].includes(session.papel)}
+          empresaId={session.empresa_id}
         />
       );
   }
