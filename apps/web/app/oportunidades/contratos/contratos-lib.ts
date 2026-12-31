@@ -39,9 +39,10 @@ export type Resumo = {
   data: Instrumento[];
 };
 export type Filtro = { tipo: '' | Tipo; status: '' | Status; pagina: number };
-export function caminhoContratos(f: Filtro, oportunidade?: string): string {
+export function caminhoContratos(f: Filtro, oportunidade?: string, instrumento?: string): string {
   const p = new URLSearchParams({ pagina: String(f.pagina) });
   if (oportunidade) p.set('oportunidade_id', oportunidade);
+  if (instrumento) p.set('instrumento_id', instrumento);
   if (f.tipo) p.set('tipo', f.tipo);
   if (f.status) p.set('status', f.status);
   return '/opportunities/contratos?' + p.toString();

@@ -1,8 +1,8 @@
-feat: orientar próximas ações da carteira no painel da empresa
+feat: integrar atenção contratual ao painel e à gestão pós-vitória
 
-- Consolida datas, situação da fonte, decisão, etapa, agenda e checklist por oportunidade ativa.
-- Mostra uma ação principal por oportunidade, prioridade explicada, contagem total e paginação.
-- Abre a seção existente da oportunidade para resolver a pendência sem novo menu.
-- Revalida vínculo ativo, tenant/empresa, papéis e RLS; consulta apenas leitura, sem consumo de IA.
-- Preserva avisos e módulos legados; falha da nova fila não bloqueia o painel.
-- Sem novas migrações, dependências, variáveis ou containers; redeploy apenas Core API e Web.
+- Prioriza vigências, formalizações, execução prevista e alterações em análise.
+- Consolida ações por instrumento, com datas cadastradas, contagens e paginação.
+- Direciona aos registros existentes de contratos, atas, execução e alterações, sem novo menu.
+- Preserva isolamento entre empresas/tenants, papéis, vínculo ativo e RLS.
+- Mantém os fluxos anteriores, sem modificar registros ou inferir situação jurídica.
+- Sem novas migrações, dependências, variáveis ou containers; redeploy de Core API e Web.

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { errorText, send } from '../../../lib/api';
 import { brl } from '../../../lib/money';
 import { Alert, Badge, Empty, Kpi, PageHeader, Panel, useResource } from '../../components/ui';
+import { AtencaoContratual } from './AtencaoContratual';
 import {
   alertaVigencia,
   caminhoContratos,
@@ -20,7 +21,7 @@ import {
   type Tipo,
 } from './contratos-lib';
 
-export function ContratosApp() {
+export function ContratosApp({ instrumento }: Readonly<{ instrumento?: string | undefined }>) {
   return (
     <div className="ui-page">
       <PageHeader
@@ -32,7 +33,14 @@ export function ContratosApp() {
           </Link>
         }
       />
-      <GestaoContratual />
+      {!instrumento ? (
+        <AtencaoContratual />
+      ) : (
+        <Link className="ui-btn ui-btn-ghost" href="/oportunidades/contratos">
+          Ver todos os instrumentos
+        </Link>
+      )}
+      <GestaoContratual key={instrumento ?? 'todos'} instrumento={instrumento} />
     </div>
   );
 }
@@ -61,12 +69,13 @@ export function ContratosDaOportunidade({ id, ganha }: Readonly<{ id: string; ga
 
 function GestaoContratual({
   oportunidade,
+  instrumento,
   podeCriar = false,
-}: Readonly<{ oportunidade?: string; podeCriar?: boolean }>) {
+}: Readonly<{ oportunidade?: string; instrumento?: string | undefined; podeCriar?: boolean }>) {
   const [f, setF] = useState<Filtro>({ tipo: '', status: '', pagina: 1 });
   const [rev, setRev] = useState(0);
   const [saved, setSaved] = useState(false);
-  const path = caminhoContratos(f, oportunidade);
+  const path = caminhoContratos(f, oportunidade, instrumento);
   return (
     <>
       <p className="ui-meta">

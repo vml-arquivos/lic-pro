@@ -13,6 +13,7 @@ const idParams = z.object({ id: z.string().uuid() });
 const filtros = z
   .object({
     oportunidade_id: z.string().uuid().optional(),
+    instrumento_id: z.string().uuid().optional(),
     tipo: tipo.optional(),
     status: status.optional(),
     pagina: z.coerce.number().int().min(1).max(1_000_000).default(1),
@@ -93,6 +94,7 @@ export function registerInstrumentosContratuais(
           FROM base
         ), filtrada AS (
           SELECT * FROM base WHERE ($4::text IS NULL OR tipo = $4) AND ($5::text IS NULL OR status = $5)
+            AND ($7::uuid IS NULL OR id=$7)
         ), contagem AS (
           SELECT count(*)::int AS total FROM filtrada
         ), limites AS (
@@ -114,6 +116,7 @@ export function registerInstrumentosContratuais(
           f.tipo ?? null,
           f.status ?? null,
           f.pagina,
+          f.instrumento_id ?? null,
         ],
       );
       return r.rows[0];

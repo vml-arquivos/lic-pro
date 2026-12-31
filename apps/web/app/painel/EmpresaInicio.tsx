@@ -16,6 +16,7 @@ import {
 import { COLUMNS, dueLabel } from '../oportunidades/pipeline-lib';
 import { RecomendacoesResumo } from '../recomendacoes/RecomendacoesResumo';
 import { FilaAcaoEmpresa } from './FilaAcaoEmpresa';
+import { AtencaoContratual } from '../oportunidades/contratos/AtencaoContratual';
 
 type Home = {
   empresa: { id: string; razao_social: string } | null;
@@ -103,6 +104,9 @@ export function EmpresaInicio({
                 <Panel title="O que fazer agora">
                   {!beginner && comEstrategia ? (
                     <FilaAcaoEmpresa key={empresaId ?? 'sem_empresa'} />
+                  ) : null}
+                  {comEstrategia && (data.pipeline.ganha ?? 0) > 0 ? (
+                    <AtencaoContratual key={empresaId ?? 'sem_empresa'} compacto />
                   ) : null}
                   {avisos.length === 0 && !beginner ? (
                     <Empty>
