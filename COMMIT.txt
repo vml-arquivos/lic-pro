@@ -1,9 +1,9 @@
-feat: integrar visão estratégica à carteira gerencial
+feat: adicionar integração MCP segura e estratégia de liderança
 
-- Agrupa toda a carteira vinculada por UF, modalidade e órgão (CNPJ), com indicadores e editais da mesma fotografia.
-- Mantém visão geral e pipeline legados; permite filtrar, navegar e consultar os editais na mesma carteira.
-- Atalho no painel da empresa e colaborador habilitados; sem novo menu.
-- Consulta somente leitura com revalidação do vínculo ativo, RLS, timeout e paginações limitadas.
-- Taxa descritiva com amostra mínima; distingue dados faltantes, erro e carteira vazia.
-- Inclui testes de integração PostgreSQL e Web, sem migrations, dependências ou configurações.
-- Após CI verde, redeploy Core API e Web e validar a navegação em conta empresarial.
+- Integração MCP STDIO local via SDK, com três ferramentas de leitura da mesma carteira/estratégia/agenda.
+- Credencial dedicada, curta, revogável, consentimento explícito, revalidação de vínculo, RLS, auditoria e limites.
+- Controle em Conta somente para admin da empresa ativa; integração desabilitada por padrão.
+- Sem migrations, novos containers ou mudanças nas dependências do Core/Web.
+- CI com teste do protocolo MCP e testes PostgreSQL que cobrem isolamento e revogação.
+- Diagnóstico documentado com referências oficiais e de mercado; roteiro para MCP remoto e integração com terceiros.
+- Após CI verde: redeploy Core API e Web com MCP desabilitado; validar sessão e operação. Habilitar separadamente em ambiente controlado.

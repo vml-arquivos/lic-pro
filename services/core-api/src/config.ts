@@ -5,6 +5,8 @@ export type RuntimeConfig = {
   jwtIssuer?: string;
   jwtAudience?: string;
   jwtTtlSeconds: number;
+  /** MCP opt-in, chave separada das sessões normais. */
+  mcpTokenSecret?: string;
   databaseUrl?: string;
   redisUrl?: string;
   appUrl?: string;
@@ -214,6 +216,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     termsVersion: env.TERMS_VERSION ?? '2026-12-19',
     privacyVersion: env.PRIVACY_VERSION ?? '2026-12-19',
   };
+  if (
+    clean(env.MCP_ENABLED) === 'true' &&
+    (env.MCP_TOKEN_SECRET?.trim().length ?? 0) >= 32 &&
+    env.MCP_TOKEN_SECRET?.trim() !== config.jwtSecret
+  ) {
+    config.mcpTokenSecret = env.MCP_TOKEN_SECRET!.trim();
+  }
   if (asaasApiKey) config.asaasApiKey = asaasApiKey;
   if (asaasWebhookToken) config.asaasWebhookToken = asaasWebhookToken;
   if (mercadoPagoAccessToken) config.mercadoPagoAccessToken = mercadoPagoAccessToken;

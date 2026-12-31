@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/server.js';
+import { loadConfig } from '../src/config.js';
+import { emitirMcpToken, verificarMcpToken } from '../src/mcp-integracao.js';
 
 const db = process.env.TEST_DATABASE_URL;
 const adminDb = process.env.TEST_ADMIN_DATABASE_URL;
@@ -88,7 +90,15 @@ suite('Carteira estratégica (PostgreSQL real)', () => {
   beforeAll(async () => {
     setup = new Pool({ connectionString: adminDb! });
     pool = new Pool({ connectionString: db! });
-    app = buildApp({ jwtSecret: 'test-secret', logger: false, pool });
+    app = buildApp({
+      jwtSecret: 'test-secret',
+      logger: false,
+      pool,
+      config: {
+        ...loadConfig({ NODE_ENV: 'test' }),
+        mcpTokenSecret: 'fixture-mcp-secret-distinct-from-jwt-123456789',
+      },
+    });
     await app.ready();
     for (const t of [ta, tb, pub])
       await setup.query('INSERT INTO tenants (id,nome,slug) VALUES ($1,$2,$3)', [t, t, 'ce-' + t]);
@@ -318,5 +328,118 @@ suite('Carteira estratégica (PostgreSQL real)', () => {
     } finally {
       await setup.query('UPDATE empresas SET ativo=true WHERE id=$1', [ca]);
     }
+  });
+  it('MCP: exige consentimento, admin e credencial exclusiva; preserva isolamento de empresa e tenant', async () => {
+    const session = (who = A) => ({ authorization: 'Bearer ' + app.jwt.sign(who) });
+    const mint = (who = A, consentimento = true) =>
+      app.inject({
+        method: 'POST',
+        url: '/integracoes/mcp/token',
+        headers: session(who),
+        payload: { consentimento },
+      });
+    const query = (token: string, tool = 'consultar_carteira', args = {}) =>
+      app.inject({
+        method: 'POST',
+        url: '/integracoes/mcp/consulta',
+        headers: { authorization: 'Bearer ' + token },
+        payload: { tool, arguments: args },
+      });
+    expect((await mint(E)).statusCode).toBe(403);
+    expect((await mint(A, false)).statusCode).toBe(400);
+    expect((await query(app.jwt.sign(A))).statusCode).toBe(401);
+    const first = await mint();
+    expect(first.statusCode, first.body).toBe(200);
+    const token = first.json().token as string;
+    expect(first.headers['cache-control']).toContain('no-store');
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/me',
+          headers: { authorization: 'Bearer ' + token },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect((await query(token, 'consultar_carteira', { tenantId: tb })).statusCode).toBe(400);
+    for (const [tool, args] of [
+      ['consultar_carteira', {}],
+      ['consultar_estrategia', { dimensao: 'uf' }],
+      ['consultar_prioridades', {}],
+    ] as const) {
+      const res = await query(token, tool, args);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.body).not.toContain('SEGREDO');
+      expect(res.body).not.toContain(ids['SEGREDO mesma conta']);
+      expect(res.body).not.toContain(ids['SEGREDO outro tenant']);
+    }
+    const other = await mint(A2);
+    expect(other.statusCode, other.body).toBe(200);
+    const otherData = await query(other.json().token);
+    expect(otherData.statusCode, otherData.body).toBe(200);
+    expect(otherData.body).toContain('SEGREDO mesma conta');
+    expect(otherData.body).not.toContain('SEGREDO outro tenant');
+    const replacement = await mint();
+    expect(replacement.statusCode, replacement.body).toBe(200);
+    expect((await query(token)).statusCode).toBe(403);
+    const current = replacement.json().token;
+    expect((await query(current)).statusCode).toBe(200);
+    await setup.query(
+      'UPDATE empresa_usuarios SET ativo=false WHERE usuario_id=$1 AND empresa_id=$2',
+      [ua, ca],
+    );
+    try {
+      expect((await query(current)).statusCode).toBe(403);
+    } finally {
+      await setup.query(
+        'UPDATE empresa_usuarios SET ativo=true WHERE usuario_id=$1 AND empresa_id=$2',
+        [ua, ca],
+      );
+    }
+    const revoke = await app.inject({
+      method: 'POST',
+      url: '/integracoes/mcp/revogar',
+      headers: session(),
+    });
+    expect(revoke.statusCode, revoke.body).toBe(200);
+    expect((await query(current)).statusCode).toBe(403);
+    expect((await query(other.json().token)).statusCode).toBe(200);
+    const rows = await setup.query(
+      "SELECT metadata::text AS metadata FROM auditoria WHERE tenant_id=$1 AND origem='mcp'",
+      [ta],
+    );
+    expect(rows.rows.length).toBeGreaterThan(5);
+    expect(JSON.stringify(rows.rows)).not.toContain(token);
+  });
+
+  it('MCP: configuração desabilitada por padrão e assinatura expirada ou adulterada rejeitada', () => {
+    const secret = 'fixture-mcp-secret-distinct-from-jwt-123456789';
+    expect(
+      loadConfig({ NODE_ENV: 'test', MCP_TOKEN_SECRET: secret }).mcpTokenSecret,
+    ).toBeUndefined();
+    expect(
+      loadConfig({ NODE_ENV: 'test', MCP_ENABLED: 'true', MCP_TOKEN_SECRET: 'short' })
+        .mcpTokenSecret,
+    ).toBeUndefined();
+    expect(
+      loadConfig({
+        NODE_ENV: 'test',
+        MCP_ENABLED: 'true',
+        MCP_TOKEN_SECRET: secret,
+        JWT_SECRET: secret,
+      }).mcpTokenSecret,
+    ).toBeUndefined();
+    expect(
+      loadConfig({ NODE_ENV: 'test', MCP_ENABLED: 'true', MCP_TOKEN_SECRET: secret })
+        .mcpTokenSecret,
+    ).toBe(secret);
+    const now = Math.floor(Date.now() / 1000);
+    const token = emitirMcpToken(
+      { ...A, role: 'admin', grant: randomUUID(), exp: now + 60 },
+      secret,
+    );
+    expect(verificarMcpToken(token, secret, now)?.empresaId).toBe(ca);
+    expect(verificarMcpToken(token, secret, now + 60)).toBeNull();
+    expect(verificarMcpToken(token, secret + 'x', now)).toBeNull();
   });
 });

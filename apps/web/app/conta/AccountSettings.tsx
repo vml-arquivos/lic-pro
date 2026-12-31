@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { McpIntegracao } from './McpIntegracao';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -489,6 +490,10 @@ export function AccountSettings() {
           </Link>
         </section>
       </div>
+
+      {account.papel === 'admin' && account.empresa_id ? (
+        <McpIntegracao key={account.empresa_id} />
+      ) : null}
 
       <section className="account-card account-panels-card">
         <div className="account-card-heading">

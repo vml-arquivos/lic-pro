@@ -68,6 +68,11 @@ jobs:
         run: |
           python -m pip install "openpyxl==3.1.5"
           python3 -I -c "import openpyxl"
+      - name: Validate real MCP STDIO protocol
+        run: |
+          python -m venv /tmp/licite-mcp-ci
+          /tmp/licite-mcp-ci/bin/pip install -r integrations/mcp/requirements.txt
+          /tmp/licite-mcp-ci/bin/python -m unittest discover -s integrations/mcp/tests -v
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Validate runtime environment contract

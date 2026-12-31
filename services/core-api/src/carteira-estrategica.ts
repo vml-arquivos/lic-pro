@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { withTenant } from './db.js';
 import { authContext, requireRoles, sendDatabaseUnavailable } from './request-context.js';
@@ -37,7 +37,7 @@ const UFS = [
   'TO',
 ] as const;
 const pagina = z.coerce.number().int().min(1).max(1_000_000).default(1);
-const filtroSchema = z
+export const filtroEstrategiaSchema = z
   .object({
     dimensao: z.enum(['uf', 'modalidade', 'orgao']),
     grupo: z.string().max(14).optional(),
@@ -84,15 +84,27 @@ export function registerCarteiraEstrategicaRoutes(app: FastifyInstance, pool: Po
   app.get('/opportunities/carteira/estrategia', async (request, reply) => {
     if (!requireRoles(reply, request, ['admin', 'operador', 'colaborador'])) return reply;
     if (!pool) return sendDatabaseUnavailable(reply);
-    const filtro = filtroSchema.parse(request.query);
+    const filtro = filtroEstrategiaSchema.parse(request.query);
     const { tenantId, empresaId, sub } = request.user;
     reply.header('cache-control', 'private, no-store');
     if (!empresaId) return reply.send({ estado: 'sem_empresa' });
 
-    const resposta = await withTenant(pool, authContext(request), async (client) => {
-      await client.query("SET LOCAL statement_timeout = '5s'");
-      const { rows } = await client.query(
-        `WITH vinculo AS MATERIALIZED (
+    const resposta = await withTenant(pool, authContext(request), (client) =>
+      carteiraEstrategica(client, { tenantId, empresaId, sub }, filtro),
+    );
+    return reply.send(resposta);
+  });
+}
+
+/** Reutilizada pela carteira Web e integrações autorizadas; não aceita escopo do cliente. */
+export async function carteiraEstrategica(
+  client: PoolClient,
+  { tenantId, empresaId, sub }: { tenantId: string; empresaId: string; sub: string },
+  filtro: z.infer<typeof filtroEstrategiaSchema>,
+) {
+  await client.query("SET LOCAL statement_timeout = '5s'");
+  const { rows } = await client.query(
+    `WITH vinculo AS MATERIALIZED (
            SELECT 1 FROM empresa_usuarios eu
            JOIN empresas e ON e.id = eu.empresa_id AND e.tenant_id = eu.tenant_id
            WHERE eu.tenant_id = $1 AND eu.empresa_id = $2 AND eu.usuario_id = $3
@@ -188,24 +200,21 @@ export function registerCarteiraEstrategicaRoutes(app: FastifyInstance, pool: Po
                     (d.ganhas + d.perdidas) DESC, d.total DESC, d.grupo ASC) FROM destaques d), '[]'::jsonb)
                 ) AS estrategia
            FROM totais CROSS JOIN paginacao p CROSS JOIN pag_grupos g`,
-        [
-          tenantId,
-          empresaId,
-          sub,
-          filtro.dimensao,
-          filtro.grupo ?? null,
-          filtro.status ?? null,
-          filtro.decisao ?? null,
-          filtro.pagina,
-          CARTEIRA_LIMITE,
-          filtro.pagina_grupos,
-          LIMITE_GRUPOS,
-          UFS,
-        ],
-      );
-      const r = rows[0]!;
-      return r.estado === 'pronto' ? r : { estado: 'sem_empresa' };
-    });
-    return reply.send(resposta);
-  });
+    [
+      tenantId,
+      empresaId,
+      sub,
+      filtro.dimensao,
+      filtro.grupo ?? null,
+      filtro.status ?? null,
+      filtro.decisao ?? null,
+      filtro.pagina,
+      CARTEIRA_LIMITE,
+      filtro.pagina_grupos,
+      LIMITE_GRUPOS,
+      UFS,
+    ],
+  );
+  const r = rows[0]!;
+  return r.estado === 'pronto' ? r : { estado: 'sem_empresa' };
 }

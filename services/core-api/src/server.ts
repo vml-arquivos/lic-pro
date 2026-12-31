@@ -76,6 +76,7 @@ import { registerStudentSupportRoutes } from './aluno-apoio.js';
 import { registerAnaliseRoutes } from './analise.js';
 import { registerProjecaoHistoricaRoutes } from './projecao-historica.js';
 import { registerDesempenhoEmpresaRoutes } from './desempenho-empresa.js';
+import { registerMcpRoutes, MCP_CONSULTA_PATH } from './mcp-integracao.js';
 import { registerCarteiraEstrategicaRoutes } from './carteira-estrategica.js';
 import {
   areasDoEscopo,
@@ -460,6 +461,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       '/webhooks/mercadopago',
     ]);
     const path = request.url.split('?')[0] ?? '';
+    // Credencial MCP dedicada, aceita APENAS no endpoint de consultas explicitamente autorizado.
+    if (config.mcpTokenSecret && request.method === 'POST' && path === MCP_CONSULTA_PATH) return;
     if (publicPaths.has(path)) {
       return;
     }
@@ -2307,6 +2310,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerProjecaoHistoricaRoutes(app, pool);
   registerDesempenhoEmpresaRoutes(app, pool);
   registerCarteiraEstrategicaRoutes(app, pool);
+  registerMcpRoutes(app, pool, config.mcpTokenSecret, config.apiUrl);
   registerAlertRoutes(app, { pool, config });
   registerLearningRoutes(app, { pool });
   registerStudentSupportRoutes(app, { pool });
